@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Pixel rig verification</title><style>body{margin:0;background:#bac2b3;font:16px monospace}canvas{display:block}nav{padding:12px}</style></head><body><nav>DEV fixture: actual drawRig, five skins, lean −1/0/+1, compression 0/0.16/0.32. No storage.<button id="motion">Animate</button></nav><canvas width="1200" height="1000"></canvas><script type="module">
+import {drawRig} from '/src/art.ts';
+import {loadRiderArt,lockedArt} from '/src/campaign-art.ts';
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const ids=[0,25,50,75,100],arts=await Promise.all(ids.map(id=>loadRiderArt(id)));
+let active=false,elapsed=0,previous=0;
+document.querySelector('button').onclick=()=>{active=!active;document.querySelector('button').textContent=active?'Freeze':'Animate';};
+function frame(now){if(active&&!document.hidden)elapsed+=Math.min(90,now-previous);previous=now;
+ctx.clearRect(0,0,1200,1000);
+for(let row=0;row<5;row++)for(let col=0;col<4;col++){
+ const pose=active?Math.sin(elapsed/400):col-1,bend=active?(1-Math.cos(elapsed/250))*.16:Math.min(col,2)*.16;
+ ctx.fillStyle='#16222a';ctx.fillText(`${ids[row]} / ${col===3?'locked':pose.toFixed(1)}`,col*300+12,row*200+20);
+ drawRig(ctx,col===3?lockedArt(arts[row]):arts[row],{x:col*300+150,y:row*200+142,scale:20,angle:0,compression:bend,wheels:{rear:{x:-3.5,y:-bend,angle:elapsed/130},front:{x:3.5,y:-bend,angle:elapsed/130}},rider:{pose}});
+}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+</script></body></html>

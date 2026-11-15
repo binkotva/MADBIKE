@@ -1,0 +1,55 @@
+.game{min-width:320px}.route h1{max-width:360px}.level-title{overflow-wrap:anywhere}.menu-heading p{font-size:17px}.level-time{font-size:16px}
+.reward{display:grid;grid-template-columns:100px 1fr;gap:14px;align-items:center;border-top:1px solid #233c3440;padding:16px 0;margin:18px 0 6px}.game .reward canvas{position:static;width:100px;height:100px;background:transparent}.reward h3{font:700 26px/1.1 "PT Sans Narrow",sans-serif;margin:0 0 7px}.reward p{margin:0;font:700 17px/1.3 "PT Sans Narrow",sans-serif}.reward .eyebrow{font-size:13px;margin:0 0 6px;color:var(--accent)}.result-value{font:700 40px/1.3 "Roboto Mono",monospace;font-variant-numeric:tabular-nums}.finish-panel{width:min(470px,100%)}.finish-panel h2{font-size:44px}.finish-panel .panel-actions{margin-top:20px}.finish-panel .panel-actions .control{font-size:20px}.result-caption{display:flex;flex-direction:column;gap:4px}.result-caption p{margin:0;font:700 18px "PT Sans Narrow",sans-serif}.campaign-total{font:700 24px "PT Sans Narrow",sans-serif;margin:8px 0 16px}.touch-controls button:disabled{opacity:.6}
+@media(max-width:600px) and (orientation:portrait){.panel h2{font-size:38px}.reward{grid-template-columns:90px 1fr;gap:12px;margin-top:14px}.game .reward canvas{width:90px;height:90px}.reward h3{font-size:25px}.reward p{font-size:16px}.finish-panel .panel-actions{gap:12px}.menu-heading p{font-size:16px}.level-title{font-size:22px}.level-row{grid-template-columns:32px minmax(0,1fr) 90px}.menu-bottom p{font-size:14px}}
+@media (max-width: 950px) and (orientation: landscape) {
+  .finish-panel { width: 580px; padding: 20px 24px; }
+  .finish-panel h2 { font-size: 32px; margin-bottom: 16px; }
+  .finish-panel .reward {
+    grid-template-columns: 76px 1fr;
+    gap: 10px;
+    margin: 8px 0 0;
+    padding: 8px 0;
+  }
+  .game .reward canvas { width: 76px; height: 68px; }
+  .reward h3 { font-size: 24px; }
+  .reward p { font-size: 15px; }
+  .result-value { font-size: 24px; }
+  .finish-panel .result-caption p { font-size: 15px; }
+  .finish-panel .panel-actions { margin-top: 4px; }
+  .finish-panel .panel-actions .control { min-height: 48px; font-size: 22px; }
+}
+/* Owner-approved rider selection, 2026-10-22. */
+body[data-screen=riders] .hud,body[data-screen=riders] .footer{display:none}
+.menu-bottom{flex-wrap:wrap}.menu-bottom [data-action=riders]{margin-left:auto}.rider-menu{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;padding:28px 6vw;background:linear-gradient(100deg,#102624f5,#102624ed 65%,#102624c9);color:var(--paper);overflow:auto}
+.rider-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;flex:none}.rider-heading p{font:700 20px/1 "PT Sans Narrow",sans-serif;margin:0 0 12px}.rider-heading h2{font:700 48px/1 "PT Sans Narrow",sans-serif;margin:0}.rider-heading h2:focus{outline:none}.rider-heading .control{min-width:104px;min-height:48px;font-size:22px}
+.rider-content{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:48px;align-items:center;flex:1;min-height:0;max-width:1180px;width:100%;margin:auto}.rider-preview{text-align:center;min-width:0}.game .rider-preview canvas{position:static;display:block;width:100%;height:auto;max-height:370px;object-fit:contain}.rider-preview h3{font:700 34px/1.1 "PT Sans Narrow",sans-serif;margin:8px 0}.rider-preview p{font:700 18px/1.3 "PT Sans Narrow",sans-serif;margin:0;color:#e4dbc3}.rider-progress{font:700 20px/1.2 "PT Sans Narrow",sans-serif;margin:0 0 14px}.rider-list{display:flex;flex-direction:column;gap:10px}.rider-option{width:100%;min-height:64px;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 18px;border:0;border-radius:5px;background:var(--paper);color:var(--ink);text-align:left}.rider-option-name{font:700 25px/1.1 "PT Sans Narrow",sans-serif}.rider-option-state{font:700 18px/1.1 "PT Sans Narrow",sans-serif;color:#526151;white-space:nowrap}.rider-option.chosen{background:#cbd6bc;}.rider-option.previewed:not(.chosen){background:#ecd0b4}.rider-option:hover:not(div){background:#fff7e5}.rider-option:focus-visible:not(:disabled){background:#beb6a3;color:var(--ink)}.rider-option.chosen:focus-visible{background:#aebda2}.rider-option.previewed:not(.chosen):focus-visible{background:#d2b498}.rider-swatch{width:24px;height:24px;display:block;border-radius:3px;background:#c03729}.look-25{background:#39714c}.look-50{background:#286b83}.look-75{background:#833744}.look-100{background:#c4a65f}.rider-help{font:700 14px/1.45 "PT Sans Narrow",sans-serif;color:#c8d2c4;margin:16px 0 0;max-width:440px}
+@media(max-width:600px) and (orientation:portrait){.menu-bottom{flex-direction:row;gap:12px;align-items:center;flex-wrap:nowrap}.menu-bottom .control{width:auto;font-size:18px;padding-inline:14px}.menu-bottom [data-action=resume]{flex:1;min-width:0}.menu-bottom [data-action=riders]{margin-left:0;flex:0 0 87px;padding-inline:8px}.menu-bottom p{flex:1;min-width:140px}.rider-menu{padding:max(20px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom))}.rider-heading p{font-size:16px;margin-bottom:8px}.rider-heading h2{font-size:38px}.rider-heading .control{font-size:20px;min-width:90px}.rider-content{display:flex;flex-direction:column;gap:18px;min-height:auto;justify-content:center}.rider-preview{width:100%}.game .rider-preview canvas{height:205px;max-height:26vh}.rider-preview h3{font-size:28px;margin:0 0 5px}.rider-preview p{font-size:16px}.rider-options{width:100%}.rider-progress{font-size:18px;margin-bottom:10px}.rider-list{gap:8px}.rider-option{min-height:55px;padding:10px 13px;gap:12px}.rider-option-name{font-size:24px}.rider-option-state{font-size:17px}.rider-help{font-size:12px;margin-top:12px}.rider-swatch{height:24px}}
+@media(max-width:950px) and (orientation:landscape){.rider-menu{padding:14px 24px}.rider-heading p{display:none}.rider-heading h2{font-size:32px}.rider-heading .control{min-height:44px;font-size:19px;padding:8px 18px}.rider-content{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:24px;margin-top:10px;align-items:start;min-height:auto}.game .rider-preview canvas{height:180px}.rider-preview h3{font-size:25px;margin:0 0 5px}.rider-preview p{font-size:14px}.rider-progress{font-size:16px;margin-bottom:7px}.rider-list{gap:5px}.rider-option{min-height:44px;padding:7px 11px;gap:10px;grid-template-columns:19px minmax(0,1fr) auto}.rider-option-name{font-size:21px}.rider-option-state{font-size:15px}.rider-swatch{width:19px;height:19px}.rider-help{font-size:12px;line-height:1.3;margin-top:8px}}
+
+/* Closed costumes disclose no colors before unlocking. */
+.rider-option.locked .rider-swatch{background:#000}
+
+/* Keep full Russian names readable between phone and desktop widths. */
+.rider-option-name { overflow-wrap: anywhere; min-width: 0; }
+@media (min-width: 601px) and (max-width: 760px) and (orientation: portrait) {
+  .rider-content { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 22px; }
+  .rider-option { padding: 12px 10px; gap: 8px; }
+  .rider-option-name { font-size: 22px; }
+  .rider-option-state { font-size: 16px; }
+}
+
+
+/* Real source names may be longer than the Figma fixture labels. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .level-time { font-size: 15px; }
+  .panel { padding: 24px; }
+  .panel-actions .control { font-size: 20px; padding-inline: 12px; }
+  .result-value { font-size: 34px; }
+  .rider-content { padding-block: 18px; }
+  .rider-preview { flex: none; }
+}
+@media (max-width: 370px) and (orientation: portrait) {
+  .panel { padding: 22px; }
+  .panel-actions:not(:has([data-action=resume])) { flex-direction: column; }
+  .panel-actions .control { width: 100%; }
+}

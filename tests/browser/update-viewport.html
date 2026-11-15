@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mad Bike viewport fixture</title><style>body{margin:0;background:#888}iframe{border:0;display:block}</style></head><body><iframe title="Mad Bike isolated viewport"></iframe><script>const p=new URLSearchParams(location.search);const frame=document.querySelector('iframe');frame.width=p.get('width')||390;frame.height=p.get('height')||844;frame.src='update-ui.html?'+p.toString();
+// Optional manual resize controls exercise the same live game and its observers.
+if(p.get('resize')==='1') {
+  const controls=document.createElement('nav');
+  for(const [width,height] of [[390,844],[844,390],[1280,720]]) {
+    const button=document.createElement('button');
+    button.textContent=`${width}×${height}`;
+    button.onclick=()=>{frame.width=width;frame.height=height;};
+    controls.append(button);
+  }
+  document.body.prepend(controls);
+}</script></body></html>

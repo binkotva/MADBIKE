@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mad Bike isolated playtest</title>
+<style>
+  body { margin: 16px; font: 16px system-ui; background: #ddd; color: #111; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 12px; }
+  label { display: grid; gap: 4px; } button, select { font: inherit; padding: 6px; }
+  iframe { border: 0; display: block; background: #111; }
+</style></head>
+<body>
+<h1>Isolated Mad Bike playtest</h1>
+<p>Disposable session saves only. Reload preserves this tab's test progress. Reset removes only the selected test profile.
+Returning profile has 25 completions and the Forest rider. Fresh profile has no completions.</p>
+<form id="controls">
+<label>Viewport<select name="viewport"><option>360x800</option><option>667x375</option><option>390x844</option><option>844x390</option><option>1280x720</option></select></label>
+<label>Language<select name="lang"><option value="ru">Русский</option><option value="en">English</option></select></label>
+<label>Profile<select name="profile"><option value="returning">Returning / Forest</option><option value="fresh">Fresh / Classic</option></select></label>
+<label>Start<select name="state"><option value="menu">Normal menu / tutorial</option><option value="play">Live course, initially paused</option><option value="scene">Frozen composition only</option><option value="loading">Held loading scene</option></select></label>
+<label>Course<select name="level"><option>1</option><option>70</option><option selected>71</option><option>80</option><option>81</option></select></label>
+<button type="submit">Apply</button><button type="button" id="resize">Resize only</button>
+<button type="button" id="reload">Reload game</button><button type="button" id="reset">Reset test profile</button>
+</form>
+<p>Live course: press Resume, then use game pedals/grips or arrow keys. Pause and retry are the production controls.
+Frozen composition shows controls for layout inspection while simulation is suspended. It does not verify interaction.</p>
+<iframe title="Isolated Mad Bike game"></iframe>
+<script>
+const form = document.querySelector('form');
+const frame = document.querySelector('iframe');
+function resize() {
+  const [width, height] = form.elements.viewport.value.split('x');
+  frame.width = width; frame.height = height;
+}
+function apply() {
+  resize();
+  const params = new URLSearchParams(new FormData(form));
+  frame.src = 'update-ui.html?' + params.toString();
+}
+form.addEventListener('submit', event => { event.preventDefault(); apply(); });
+document.querySelector('#resize').onclick = resize;
+document.querySelector('#reload').onclick = () => frame.contentWindow.location.reload();
+document.querySelector('#reset').onclick = () => {
+  const prefix = 'mad-bike-update-fixture:' + form.elements.profile.value + ':';
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith(prefix)) sessionStorage.removeItem(key);
+  apply();
+};
+apply();
+</script></body></html>

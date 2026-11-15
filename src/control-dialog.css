@@ -1,0 +1,116 @@
+/* CONTROLS-01: reviewed Tiny5/V6 surfaces, real DOM controls over the game. */
+.control-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  align-items: safe center;
+  padding: 16px;
+  overflow: auto;
+  background: #07111dc4;
+  color: var(--paper);
+  box-sizing: border-box;
+}
+.control-dialog[hidden] { display: none; }
+.controls-surface {
+  width: min(632px, 100%);
+  box-sizing: border-box;
+  background: #0e1b24;
+  border: 4px double #82999e;
+  padding: 10px;
+  box-shadow: 0 0 0 2px #1e3039;
+  font: 400 20px/24px Tiny5, sans-serif;
+}
+.controls-surface h2 {
+  margin: 0 0 18px;
+  text-align: center;
+  font: 400 28px/32px Tiny5, sans-serif;
+  outline: none;
+}
+.controls-surface p { margin: 8px 0; text-align: center; font-size: 18px; line-height: 22px; color: #b2bec2; }
+.controls-surface .controls-active { margin: -8px 0 20px; }
+.layout-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.layout-option {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 174px;
+  border: 0;
+  border-radius: 0;
+  background: #172a36;
+  color: var(--paper);
+  padding: 10px 12px 14px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.layout-option[aria-checked='true'] { background: #5a7081; }
+.layout-name { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 24px; line-height: 26px; }
+.layout-radio { width: 14px; height: 14px; box-sizing: border-box; border: 3px solid var(--paper); flex: 0 0 14px; }
+.layout-option[aria-checked='true'] .layout-radio { box-shadow: inset 0 0 0 2px #172a36; background: var(--paper); }
+.layout-row { display: flex; align-items: center; gap: 10px; margin-top: 2px; line-height: 28px; }
+.layout-row kbd { width: 36px; height: 28px; flex: 0 0 36px; border-radius: 0; box-shadow: none; }
+.layout-row .icon { width: 24px; height: 24px; stroke-width: 3px; }
+.layout-row .pixel-icon { filter: brightness(0); }
+.controls-actions { display: flex; gap: 12px; margin-top: 8px; }
+.controls-actions button {
+  min-width: 0;
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: #172a36;
+  color: var(--paper);
+  text-transform: uppercase;
+  font: 400 22px/26px Tiny5, sans-serif;
+  cursor: pointer;
+}
+.controls-actions button:disabled { background: #5a7081; color: #09151f; cursor: default; }
+.controls-actions button:hover:not(:disabled), .layout-option:hover { background: #42596a; }
+.controls-actions button:active:not(:disabled) { background: #5a7081; }
+.control-dialog button:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.controls-surface .controls-warning { color: #efc84a; }
+.controls-touch { display: none; }
+.control-dialog[data-mode='settings'] .controls-touch { display: block; }
+.controls-status { display: none; }
+.control-dialog[data-warning='true'] .controls-touch { display: none; }
+.control-dialog[data-warning='true'] .layout-option { min-height: 154px; padding-bottom: 10px; }
+.control-dialog[data-warning='true'] .layout-row { line-height: 24px; }
+.control-dialog[data-warning='true'] .layout-row kbd { height: 24px; }
+.controls-retention { color: var(--paper); font: 400 18px/22px Tiny5, sans-serif; margin: 8px 0 0; }
+.menu-bottom .keyboard-entry { flex: 1; }
+body[data-keyboard='false'] .tutorial-keyboard,
+body[data-keyboard='false'] .guidance-keyboard { display: none; }
+body[data-keyboard='false'] .tutorial-touch { display: grid; gap: 24px; position: absolute; left: 20px; right: 20px; top: 88px; }
+body[data-keyboard='true'] .tutorial-keyboard { display: block; }
+body[data-keyboard='true'] .guidance-keyboard { display: block; }
+body[data-keyboard='true'] .tutorial-touch { display: none; }
+.pause-panel.has-keyboard .panel-actions { gap: 8px; }
+@media (max-width: 500px) {
+  .controls-surface { width: 328px; max-width: 100%; padding: 12px 10px 18px; }
+  .layout-options { grid-template-columns: 1fr; }
+  .layout-option { min-height: 180px; }
+  .controls-surface .controls-location { margin-top: 18px; }
+  .controls-touch { display: block; }
+  .controls-status { display: block; }
+  .draft-summary { display: none; }
+  .control-dialog[data-warning='true'] .layout-option { min-height: 180px; }
+  .control-dialog[data-warning='true'] .layout-row { line-height: 28px; }
+  .control-dialog[data-warning='true'] .layout-row kbd { height: 28px; }
+  .controls-surface .controls-touch { margin-top: 20px; }
+  .controls-surface .controls-status { margin-top: 12px; }
+  .controls-actions { margin-top: 30px; }
+  .controls-surface .controls-warning:not([hidden]) + .controls-actions { margin-top: 12px; }
+  body[data-keyboard='true'] .tutorial-panel { height: 360px; }
+  body[data-keyboard='true'] .tutorial-panel .panel-actions { top: 280px; }
+}
+@media (max-height: 450px) and (min-width: 501px) {
+  .controls-surface { padding: 8px 10px; }
+  .controls-surface p { margin: 4px 0; font-size: 17px; line-height: 20px; }
+  .controls-surface .controls-active { margin: -12px 0 10px; }
+  .controls-actions { margin-top: 6px; }
+}
+@media (max-height: 620px) and (max-width: 500px) {
+  .control-dialog { place-items: start center; }
+}

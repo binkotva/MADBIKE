@@ -1,0 +1,1251 @@
+{
+  "artOrigin": "Existing game artwork: generated landscape/rig atlases and authored pixel-art, UI, city and animation exports. Original pixels are unchanged. Export conversion hashes are recorded in production-assets/provenance.json.",
+  "soundtrack": [
+    {
+      "id": "sappheiros-lights",
+      "title": "Lights",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-lights.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-lights.mp3",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "file": "audio/soundtrack/sappheiros-lights.m4a",
+      "sha256": "dad86498a0f1db4a68b5b0e15d23807bd47c63db9026e2ac0f940ffa1c45c6e6",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3380472,
+      "export_sha256": "50d3f8bbec8a921ab706d7d24e737cda65c826181a333768707859e6245225f1"
+    },
+    {
+      "id": "sappheiros-embrace",
+      "title": "Embrace",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-embrace.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-embrace.mp3",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "file": "audio/soundtrack/sappheiros-embrace.m4a",
+      "sha256": "56c488d31e08c902fc0541b3fbc896c15391ce719068d408bd08a509e45331ea",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 4485465,
+      "export_sha256": "d8eaba9c6df829b6aeb72cb2c8bbaa2fc6afe33f34ca57c31014348c37349a5d"
+    },
+    {
+      "id": "sappheiros-seasons",
+      "title": "Seasons",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-seasons.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-seasons.mp3",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "file": "audio/soundtrack/sappheiros-seasons.m4a",
+      "sha256": "ab4251a60d1bcfa5d99fb27515801d9439ed1647d075af909b6e14977ea61afa",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3791014,
+      "export_sha256": "1319a432b24c3e87f1f8c57e0c0f2e93dce6f3aa28d455d0214330454af7dd52"
+    },
+    {
+      "id": "sappheiros-distant",
+      "title": "Distant",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-distant.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-distant.mp3",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "file": "audio/soundtrack/sappheiros-distant.m4a",
+      "sha256": "553eb758f2c0ee90a5a0a21514ed0e02a4d0138dd50d8a83bf52255bbda85373",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3608403,
+      "export_sha256": "60da7aed3cbe03c1f5ddc64af5bdbf5414a1fe5c7c62ffea83f6bd78a8ec8b2d"
+    },
+    {
+      "id": "sappheiros-stay",
+      "title": "Stay",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-stay.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-stay.mp3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "audio/soundtrack/sappheiros-stay.m4a",
+      "sha256": "3b7d6bdb1eb4ff0d3518c5e62b571d702c75f5bbd11e305aeead043b9bbd9809",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3662653,
+      "export_sha256": "b105dabb5c9207094eace6ae9e41257b72de3c9023e291e65eb33c2e2548a066"
+    },
+    {
+      "id": "sappheiros-descent",
+      "title": "Descent",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-descent.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-descent.mp3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "audio/soundtrack/sappheiros-descent.m4a",
+      "sha256": "497354e108b1cded2a5025b90f02679146a8ac5f248f70ba79b515a0a5c54a96",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3059247,
+      "export_sha256": "cd35e79e7c3cba59af66ef1674e975db00d9110e620957c6cf6c6c5ccaf43463"
+    },
+    {
+      "id": "sappheiros-halcyon",
+      "title": "Halcyon",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-halcyon.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-halcyon.mp3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "audio/soundtrack/sappheiros-halcyon.m4a",
+      "sha256": "f116d02ed945648b9c772b75b9067e9444736540efc58002aee73ab12d581f59",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3889849,
+      "export_sha256": "1633742883ef6e0d510bbcd2581624cdb6d4b613859c6ec58052b41d8b03d981"
+    },
+    {
+      "id": "sappheiros-affection",
+      "title": "Affection",
+      "artist": "Sappheiros",
+      "artist_url": "https://soundcloud.com/sappheirosmusic",
+      "source_page": "https://www.free-stock-music.com/sappheiros-affection.html",
+      "download_url": "https://www.free-stock-music.com/music/sappheiros/mp3/sappheiros-affection.mp3",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "file": "audio/soundtrack/sappheiros-affection.m4a",
+      "sha256": "1926e0df43cdac7268fd66573b5745c6a987cc78f150b0a5bbc1304a1d6f1b82",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3681676,
+      "export_sha256": "bd7642720e7c2f86190bb8e82b3c6291c55bb6931afb7b295c28d0566b04ed19"
+    },
+    {
+      "id": "surf-house-productions-waves",
+      "title": "Waves",
+      "artist": "Surf House Productions",
+      "artist_url": "https://surf-house-productions.bandcamp.com",
+      "source_page": "https://www.free-stock-music.com/surf-house-productions-waves.html",
+      "download_url": "https://www.free-stock-music.com/music/surf-house-productions/mp3/surf-house-productions-waves.mp3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "audio/soundtrack/surf-house-productions-waves.m4a",
+      "sha256": "bda8ada5ac7a362b9cca4994d7a2d429a8b4e0631056ed45839b9b8f675f3d20",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 2951684,
+      "export_sha256": "c43c6164eb0823b70f774372e4563ef50979b513b6bd7c59a99e1dd6514c207e"
+    },
+    {
+      "id": "yoitrax-the-reason",
+      "title": "The Reason",
+      "artist": "yoitrax",
+      "artist_url": "https://soundcloud.com/yoitrax",
+      "source_page": "https://www.free-stock-music.com/yoitrax-the-reason.html",
+      "download_url": "https://www.free-stock-music.com/music/yoitrax/mp3/yoitrax-the-reason.mp3",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "file": "audio/soundtrack/yoitrax-the-reason.m4a",
+      "sha256": "97f3814847bb3ec2e647a667456950a0f2642c1f075b4826414bb081a8c0210b",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 2258753,
+      "export_sha256": "95b5b5d8e6c3520b288fe5dfb4332225058ee21a1c75d5828606bd23653c31d0"
+    },
+    {
+      "id": "alex-productions-ambient-beat-dune",
+      "title": "Dune",
+      "artist": "Alex-Productions",
+      "artist_url": "https://onsound.eu/",
+      "source_page": "https://www.free-stock-music.com/alex-productions-ambient-beat-dune.html",
+      "download_url": "https://www.free-stock-music.com/music/alex-productions/mp3/alex-productions-ambient-beat-dune.mp3",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "file": "audio/soundtrack/alex-productions-ambient-beat-dune.m4a",
+      "sha256": "608ebec074e5013653fb9f831849f42b77c768946236fcdedee61e80ff04cc9e",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 2926017,
+      "export_sha256": "313d368e36c639dc21f17ee4a32464a65527617bf53bcc77b3bdea1c5368173c"
+    },
+    {
+      "id": "in-the-zone",
+      "title": "In The Zone",
+      "artist": "FSM Team",
+      "artist_url": "https://www.free-stock-music.com",
+      "source_page": "https://www.free-stock-music.com/in-the-zone.html",
+      "download_url": "https://www.free-stock-music.com/music/fsm-team/mp3/in-the-zone.mp3",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "file": "audio/soundtrack/in-the-zone.m4a",
+      "sha256": "305668d1fbe74fab4e5726c7c47189d16741881201cc7f2bed26fd8933ea0b14",
+      "modifications": "Transcoded from MP3 to AAC-LC at 128000 bit/s with Apple afconvert. No trimming or normalization. Runtime volume and 300 ms location fade-out.",
+      "export_bytes": 3972660,
+      "export_sha256": "9175a37f7f7416475dae4d7196c56c5936534a91a239b86cd0cf64106f56a7ef"
+    }
+  ],
+  "assets": [
+    {
+      "file": "art/city-v2/day-backdrop.png",
+      "sha256": "bcc1b10b453b87f01a4678cb6cfa96528eae125752a6695a4bba92b4171f563c"
+    },
+    {
+      "file": "art/city-v2/day-road.png",
+      "sha256": "94c8417640ef89ac021ebae2fe3946697ee06a7ca76d6e7bac8b4aa9a59baa78"
+    },
+    {
+      "file": "art/city-v2/night-backdrop.png",
+      "sha256": "3c92bb310bf8cdc9cb474762bd423a74e8c406ffe916440868619d7eb54afdff"
+    },
+    {
+      "file": "art/city-v2/night-road.png",
+      "sha256": "1262044835106310e1d0adf06a2d4df2710739cda847d32d1fb2c611f4ba685c"
+    },
+    {
+      "file": "art/edges.png",
+      "sha256": "e18258fad2f899f9cbcced53c2060be86283bbc654a85de67fcd36df3a4d1e81"
+    },
+    {
+      "file": "art/environments/alpine-layers.png",
+      "sha256": "7b40ef41bc9359f97ccca876368f18b1b79a5b06c61a4c37828631d97d274ae3"
+    },
+    {
+      "file": "art/environments/autumn-layers.png",
+      "sha256": "5eaecb862488f1656071c8ff59f7af3458074558c48ba238371251a14877b807"
+    },
+    {
+      "file": "art/environments/coast-distance-v2.png",
+      "sha256": "7520b6375750827369b7ae5c6f938cb1dbc16194e9c58fe84841876cd0e85424"
+    },
+    {
+      "file": "art/environments/coast-layers.png",
+      "sha256": "74a545bc438da9d8556025d7d0756db77b949b6f60cfe2b3f03113751ef835a1"
+    },
+    {
+      "file": "art/environments/dawn-layers.png",
+      "sha256": "feb81b5899e90dbfa5258fb8492ab0421b3f7bd7138f68c99013f25cf2d9b9de"
+    },
+    {
+      "file": "art/environments/dusk-layers.png",
+      "sha256": "aee1400443bead518bb20ac0670f525cfca124db05a5e8b0d6a6ea6a4afd6a18"
+    },
+    {
+      "file": "art/environments/dusk-mid.png",
+      "sha256": "200aef5ebf3a7135eaebdfb5fb46553aa7419ecac0edab45f168d7c608d41a56"
+    },
+    {
+      "file": "art/environments/glacier-layers.png",
+      "sha256": "7ead52651afee25f9494a2712a31307bcae97da9387fc7b72cfbc33dab56dc86"
+    },
+    {
+      "file": "art/environments/quarry-layers.png",
+      "sha256": "0ba31bab944d54998f8abdef9a8a97ef54d649f2653572dd4aae5719c87e3d1e"
+    },
+    {
+      "file": "art/environments/volcanic-layers-v2.png",
+      "sha256": "96c3435b945d539d05e2259e00c86371805ad7881b2be274f45a0ce5b00f79fe"
+    },
+    {
+      "file": "art/fonts/Barlow-BlackItalic.ttf",
+      "sha256": "109ad3b4fff5bfd338d0fbc908e68d601893b97b9b1d8ae698aaab2209f6a618"
+    },
+    {
+      "file": "art/fonts/RussoOne-Regular.ttf",
+      "sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df"
+    },
+    {
+      "file": "art/fonts/r22-provenance.json",
+      "sha256": "cc389d8afa448634eae140e6285ed65590a59725b9c90f41a3d153c16e34d549"
+    },
+    {
+      "file": "art/gates.png",
+      "sha256": "8d092b6ae91f81ec3edd3ce2a48e092c7504f79d700ca5f8f73435ca03a92caa"
+    },
+    {
+      "file": "art/landscapes.png",
+      "sha256": "15ca277cc1fc0def557216e0e445d29ace8f34352004869448b5e7f923f5698e"
+    },
+    {
+      "file": "art/pixel-v6/effects/anchors.json",
+      "sha256": "4b566cba27f006872779055cc2c869e9616a184d14f274dacef10a1da0069762"
+    },
+    {
+      "file": "art/pixel-v6/effects/dust-earth-sheet.json",
+      "sha256": "8a3c619ef676a5409a177b785d6c59cce75db286698eb1ecad2b7860f19f3093"
+    },
+    {
+      "file": "art/pixel-v6/effects/dust-earth-sheet.png",
+      "sha256": "bfc280ddce1f54a4c036d6ba93367a3f54e63c0471717339131eb5403edf9cc9"
+    },
+    {
+      "file": "art/pixel-v6/effects/dust-sand-sheet.json",
+      "sha256": "71e9f26282430bbcb6a680a9aa7424fa432ebe62c1ccfd8c9fb6227ee2cc5fb3"
+    },
+    {
+      "file": "art/pixel-v6/effects/dust-sand-sheet.png",
+      "sha256": "459d02868234268a02a1f79664d65051732966a04587455ed1c7959e578ef998"
+    },
+    {
+      "file": "art/pixel-v6/effects/dust-snow-sheet.json",
+      "sha256": "e5a65d108f097664f0236409f3c66871e2263eb5a5d86527b9239fb6567c6e7c"
+    },
+    {
+      "file": "art/pixel-v6/effects/dust-snow-sheet.png",
+      "sha256": "a4239de630940c3193cc274be9ef1ef32a2998d7fd068fe2cea2105beadcb762"
+    },
+    {
+      "file": "art/pixel-v6/effects/finish-alpine-sheet.json",
+      "sha256": "baa29c60990cfa51ca13dd502a72c167dd333da308e4392ce45c9ea7baf10e10"
+    },
+    {
+      "file": "art/pixel-v6/effects/finish-alpine-sheet.png",
+      "sha256": "26408640e58bc305ab593bbb01ea12c68055065fc6194db78e14128e7449d0cf"
+    },
+    {
+      "file": "art/pixel-v6/effects/finish-canyon-sheet.json",
+      "sha256": "f6ebb3cf8c375090606a870996455fc11c4c4dc65acd6019cea9aba3415557ff"
+    },
+    {
+      "file": "art/pixel-v6/effects/finish-canyon-sheet.png",
+      "sha256": "eacb939838a985f7512d870c90fe3a0c82525c99d16bdc5c86b2b45dfde2a92e"
+    },
+    {
+      "file": "art/pixel-v6/effects/finish-forest-sheet.json",
+      "sha256": "6caa1b6e0d67e50c59ad8d88578a75d581cdb32281cd45946328429e4b6f4e17"
+    },
+    {
+      "file": "art/pixel-v6/effects/finish-forest-sheet.png",
+      "sha256": "fc64471b91e448c22e594b467b4b6e7c64984ea1adead824ecde9f66f36c643d"
+    },
+    {
+      "file": "art/pixel-v6/effects/loading-sheet.json",
+      "sha256": "98f587ba4d2bac6ef99052a59b36e061a9cdfb8383a19a5b63e348bb84a579f7"
+    },
+    {
+      "file": "art/pixel-v6/effects/loading-sheet.png",
+      "sha256": "afc50242530f81e7dc610e59eac81ee6dae89ab011360c6718be75ac366eb053"
+    },
+    {
+      "file": "art/pixel-v6/environments/alpine-background.png",
+      "sha256": "142575e7cfa82121100d4f50d570b80d888ec616836e8ea40ef83dbc140a4d84"
+    },
+    {
+      "file": "art/pixel-v6/environments/alpine-near.png",
+      "sha256": "4188db93af0c923513e8a655b205442a1ac4f9cc11dbf8d427eb9b5197714860"
+    },
+    {
+      "file": "art/pixel-v6/environments/autumn-background.png",
+      "sha256": "6e0e7087d8041e3d45f50df24cfba1dcbf58f1586d063110ca6964c89846edcc"
+    },
+    {
+      "file": "art/pixel-v6/environments/autumn-near.png",
+      "sha256": "1427c2c53563fa757cf0e40262c6bcc6d00e42a62fcc5ec8452e97543cff23d7"
+    },
+    {
+      "file": "art/pixel-v6/environments/canyon-background.png",
+      "sha256": "4dd0ccde5c7bf0cec9e264ae196043db82cd22cf260a7886f1b8939837e3524e"
+    },
+    {
+      "file": "art/pixel-v6/environments/canyon-near.png",
+      "sha256": "0cb2fadc61d3bd47b9d8ed93b3eb0669dc796df7063aa0350a148f5bf909d377"
+    },
+    {
+      "file": "art/pixel-v6/environments/coast-background.png",
+      "sha256": "564a2c7a6f7a7a2118d9fc9697cc56a05f86f961296db7c63171a40d66cce8df"
+    },
+    {
+      "file": "art/pixel-v6/environments/coast-near.png",
+      "sha256": "623ad79fa55b9264fb2dc8e242a805ec8fe9e3167e26536d473da32002329927"
+    },
+    {
+      "file": "art/pixel-v6/environments/dawn-background.png",
+      "sha256": "a5fbc4d1efa57e2ff71ce1a4a93ac7fac00da9a5ffbbf0da476a774ac2f6e71c"
+    },
+    {
+      "file": "art/pixel-v6/environments/dawn-near.png",
+      "sha256": "80c6a7503d0eb22212b9ddc1711097bf31a73cd327cb4ef7dbb98b8437d9eb15"
+    },
+    {
+      "file": "art/pixel-v6/environments/dusk-background.png",
+      "sha256": "ac658fc858676c15edcb703515f72032bede69f4dd19ea021eb1c4fa664dcab4"
+    },
+    {
+      "file": "art/pixel-v6/environments/dusk-near.png",
+      "sha256": "6e1af94dde06afa3523020b55dbf1fce33b3fa02af10c67512f85b3480c3e78b"
+    },
+    {
+      "file": "art/pixel-v6/environments/forest-background.png",
+      "sha256": "f47b7d6264f2a18c97caf62aa2c44593672ee00bde41ff509d28cdaf6c136320"
+    },
+    {
+      "file": "art/pixel-v6/environments/forest-near.png",
+      "sha256": "a61f6a226be1a3386a66fa9ad1440b59710cc17d404b7346ed14721c858eae44"
+    },
+    {
+      "file": "art/pixel-v6/environments/glacier-background.png",
+      "sha256": "6612c1ecb9616faafddeea806485d643a9f82f155f3068cdc50f14d8916bfed9"
+    },
+    {
+      "file": "art/pixel-v6/environments/glacier-near.png",
+      "sha256": "9b8816a5aa362cde7b79d60709db1adb34a037f2fbc777595ba6862c82f713d4"
+    },
+    {
+      "file": "art/pixel-v6/environments/quarry-background.png",
+      "sha256": "e2d8a9d93756266de7b372619b9299c0c6ef6a02b7ada8d6d9be668e7e98df0b"
+    },
+    {
+      "file": "art/pixel-v6/environments/quarry-near.png",
+      "sha256": "8dabc542636e9692e423f57cebb958fd77552c7e7ad385498f0a296a6a05ab19"
+    },
+    {
+      "file": "art/pixel-v6/environments/volcanic-background.png",
+      "sha256": "a11e7721a2fe06bb76038352020de9d3d8ad82cf77730be7aed5e1df778b662d"
+    },
+    {
+      "file": "art/pixel-v6/environments/volcanic-near.png",
+      "sha256": "95d567926733053b98df7ab4dd9c9c7e3035c74305dee0d51ba36919206e0079"
+    },
+    {
+      "file": "art/pixel-v6/fonts/Tiny5-Regular.ttf",
+      "sha256": "eb4206abc0c73e9fe4fe93c034ea270578859c40a7e740c6207322413c5c4c91"
+    },
+    {
+      "file": "art/pixel-v6/rig/anchors.json",
+      "sha256": "1fc6a5546c48a2bddc5c22ced301b06589cc907992a4112bb48f2f40e1d47770"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-chassis.png",
+      "sha256": "978ed1e2765239b5d7482ad73ff032c3974e8a99cdbc8e67bf7bbadfe5c1ec5c"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-forearm.png",
+      "sha256": "c73cfd8e7e9e4c67cfafa45341d11af72f990a25ca69f525604913f8c37e9575"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-fork.png",
+      "sha256": "8e8228a63f2c78414fe323d938a071c534c7df3364d283a1a2546c030e5e6c7e"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-front-wheel.png",
+      "sha256": "eb07fb5351648251875d267288aa0088b783638343ebd46f8248fbd04135b86f"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-handlebar.png",
+      "sha256": "b2dfffbb28058d372b1a0bc5c6f94573c8582e1e994490cff1271fe4a7b88a03"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-helmet.png",
+      "sha256": "de60fd3541d13c784577366195f75a777720e2b595567bb38ada12135633c115"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-rear-wheel.png",
+      "sha256": "dcf379cee935fac8d3c8be5f8c4faff8cd77583565cbf50bb8034c3ab70d602f"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-shin.png",
+      "sha256": "737d17d22a3a292259e1a322a4e6e0128a86e6391d84c7d0e53209be30d431cc"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-shock.png",
+      "sha256": "0e5070135bd294b0e9785e254015e7f6f6e4242f6503e6ff249c58eca6e137b1"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-swingarm.png",
+      "sha256": "bcf33541afa096011347606a61a40e3aa821dbb77ea8c7683a0d9686b88fea85"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-thigh.png",
+      "sha256": "dec1fa61e29b6e0990cc077903780fd6faf040caa5c44838d5ef2f6f24919cac"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-torso.png",
+      "sha256": "0854c0a9b4c928ad4be90129b2d5deb1f2758f4e6e2d06b7a9378229116bd0f8"
+    },
+    {
+      "file": "art/pixel-v6/rig/burgundy-upper-arm.png",
+      "sha256": "2a18e9b7116ba074550cbd0d2c79db1e742b9e074f81253bf68f1d30ca755a12"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-chassis.png",
+      "sha256": "978ed1e2765239b5d7482ad73ff032c3974e8a99cdbc8e67bf7bbadfe5c1ec5c"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-forearm.png",
+      "sha256": "f4983cc53b3379cef3de75e5a4be58874166d095269246239ed24f24b4060573"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-fork.png",
+      "sha256": "8e8228a63f2c78414fe323d938a071c534c7df3364d283a1a2546c030e5e6c7e"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-front-wheel.png",
+      "sha256": "eb07fb5351648251875d267288aa0088b783638343ebd46f8248fbd04135b86f"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-handlebar.png",
+      "sha256": "b2dfffbb28058d372b1a0bc5c6f94573c8582e1e994490cff1271fe4a7b88a03"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-helmet.png",
+      "sha256": "a00191c6e6651b1ef46bd50fc13424331e782e3390ff7a7b5a371e6b7c9bf614"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-rear-wheel.png",
+      "sha256": "dcf379cee935fac8d3c8be5f8c4faff8cd77583565cbf50bb8034c3ab70d602f"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-shin.png",
+      "sha256": "2670d638b3062fb8e7b5e34aeac4d7e0664daf86c960e4918c1c702904c76d34"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-shock.png",
+      "sha256": "0e5070135bd294b0e9785e254015e7f6f6e4242f6503e6ff249c58eca6e137b1"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-swingarm.png",
+      "sha256": "bcf33541afa096011347606a61a40e3aa821dbb77ea8c7683a0d9686b88fea85"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-thigh.png",
+      "sha256": "c326528ffcdb971955331769239e7267ea1ac9023fcee13a1707dbfa11355524"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-torso.png",
+      "sha256": "6daf5f3a7f0548c36df35ca48b4f707c2063d573193599fab82cc9945a886a0f"
+    },
+    {
+      "file": "art/pixel-v6/rig/champion-upper-arm.png",
+      "sha256": "f6d2c71601c6db3dd3fd141383b9a4c43e7baf62397304b9b59a4d452e8ad63b"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-chassis.png",
+      "sha256": "978ed1e2765239b5d7482ad73ff032c3974e8a99cdbc8e67bf7bbadfe5c1ec5c"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-forearm.png",
+      "sha256": "60b542e1aeecb2e134ed9fc3baad076a9b2997890d4c07d5b2d3a3870eb1d6e9"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-fork.png",
+      "sha256": "8e8228a63f2c78414fe323d938a071c534c7df3364d283a1a2546c030e5e6c7e"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-front-wheel.png",
+      "sha256": "eb07fb5351648251875d267288aa0088b783638343ebd46f8248fbd04135b86f"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-handlebar.png",
+      "sha256": "b2dfffbb28058d372b1a0bc5c6f94573c8582e1e994490cff1271fe4a7b88a03"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-helmet.png",
+      "sha256": "6362960eca2b186f01a3ddad2b47ea1057a47c853d939ffbcda672011281300c"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-rear-wheel.png",
+      "sha256": "dcf379cee935fac8d3c8be5f8c4faff8cd77583565cbf50bb8034c3ab70d602f"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-shin.png",
+      "sha256": "c1ac911ad619664f218b8ae0a5874a829465471348c239598864bcc605249be5"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-shock.png",
+      "sha256": "0e5070135bd294b0e9785e254015e7f6f6e4242f6503e6ff249c58eca6e137b1"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-swingarm.png",
+      "sha256": "bcf33541afa096011347606a61a40e3aa821dbb77ea8c7683a0d9686b88fea85"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-thigh.png",
+      "sha256": "ce3c4f084444fdfabc284d5b44de34e869157279e2f02bd2e1add523602c1626"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-torso.png",
+      "sha256": "8e59cf25b92483f853d9d99e0deca9d4377a70482ecffbd93bf1b3c0a8050bee"
+    },
+    {
+      "file": "art/pixel-v6/rig/classic-upper-arm.png",
+      "sha256": "98f747f75fa17413a9d31be784b72b76a6e744d771b7cada1514d56ccebb3bc2"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-chassis.png",
+      "sha256": "978ed1e2765239b5d7482ad73ff032c3974e8a99cdbc8e67bf7bbadfe5c1ec5c"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-forearm.png",
+      "sha256": "aee60c38928ef72adbde85b759190ce5b1b9778c99ddac0497826c0cf4833e0f"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-fork.png",
+      "sha256": "8e8228a63f2c78414fe323d938a071c534c7df3364d283a1a2546c030e5e6c7e"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-front-wheel.png",
+      "sha256": "eb07fb5351648251875d267288aa0088b783638343ebd46f8248fbd04135b86f"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-handlebar.png",
+      "sha256": "b2dfffbb28058d372b1a0bc5c6f94573c8582e1e994490cff1271fe4a7b88a03"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-helmet.png",
+      "sha256": "3fb43f07c15fbe4ac26b28b3809d0c1b40c05651eb8be238de7bad37dd72dae0"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-rear-wheel.png",
+      "sha256": "dcf379cee935fac8d3c8be5f8c4faff8cd77583565cbf50bb8034c3ab70d602f"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-shin.png",
+      "sha256": "39a07e477ae8b10c96e559317deae8cd882bcc9354b1366fe2588a75563e4aa4"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-shock.png",
+      "sha256": "0e5070135bd294b0e9785e254015e7f6f6e4242f6503e6ff249c58eca6e137b1"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-swingarm.png",
+      "sha256": "bcf33541afa096011347606a61a40e3aa821dbb77ea8c7683a0d9686b88fea85"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-thigh.png",
+      "sha256": "d987770fa7797b329296b4613d2b9e4be7d940b5b2b57df86ac95bcfb5b7c345"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-torso.png",
+      "sha256": "f1dbf5614ebe512a4f5101ba598d1fefe2cd7f0e7437f6ac0753008307f86689"
+    },
+    {
+      "file": "art/pixel-v6/rig/forest-upper-arm.png",
+      "sha256": "9e4e4a1bb294c4e42362c7e39b21152c95d375c16546531dffb51068f3966853"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-chassis.png",
+      "sha256": "978ed1e2765239b5d7482ad73ff032c3974e8a99cdbc8e67bf7bbadfe5c1ec5c"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-forearm.png",
+      "sha256": "f42ccaa80efc9e83568c05e40e9f69338c3a6eab1f634902817954e545250cea"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-fork.png",
+      "sha256": "8e8228a63f2c78414fe323d938a071c534c7df3364d283a1a2546c030e5e6c7e"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-front-wheel.png",
+      "sha256": "eb07fb5351648251875d267288aa0088b783638343ebd46f8248fbd04135b86f"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-handlebar.png",
+      "sha256": "b2dfffbb28058d372b1a0bc5c6f94573c8582e1e994490cff1271fe4a7b88a03"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-helmet.png",
+      "sha256": "7fda2fecf1ad2769cc68e34fc4d96c7bebd96b57e1fbbd7a1833fef241045ec7"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-rear-wheel.png",
+      "sha256": "dcf379cee935fac8d3c8be5f8c4faff8cd77583565cbf50bb8034c3ab70d602f"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-shin.png",
+      "sha256": "ee7f3173f5ba5502f8465e68b1a2111a21a38aedbe48d117318a20038a4a7ce4"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-shock.png",
+      "sha256": "0e5070135bd294b0e9785e254015e7f6f6e4242f6503e6ff249c58eca6e137b1"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-swingarm.png",
+      "sha256": "bcf33541afa096011347606a61a40e3aa821dbb77ea8c7683a0d9686b88fea85"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-thigh.png",
+      "sha256": "434ea86dbdf7b1a75f610e0f1e87f5b91f76ac6b72763fa4986e614efc4e9e14"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-torso.png",
+      "sha256": "075b0d2a42b40e0cf56459e33326a50d0dcfb93698e79c5b084de7a63a79f4d8"
+    },
+    {
+      "file": "art/pixel-v6/rig/rally-upper-arm.png",
+      "sha256": "22862d312354cf488c0eeabdc789bdd2996ea42713362fb7286e064c2ebf80c7"
+    },
+    {
+      "file": "art/pixel-v6/terrain/alpine-edge-1.png",
+      "sha256": "73ea54e8f248bc13cbc9c65e001d9e14737d8192f8f53b12b1a4fbf26ffe81fd"
+    },
+    {
+      "file": "art/pixel-v6/terrain/alpine-gravel.png",
+      "sha256": "beef3b9c5d305b67b667eb5551ef45714219976faa192d683b23bad0323430e5"
+    },
+    {
+      "file": "art/pixel-v6/terrain/alpine-rock.png",
+      "sha256": "9bf78c6d1d1c9d96a36da2794946dd89b83fa675e363c7ee1ebd9f8700192867"
+    },
+    {
+      "file": "art/pixel-v6/terrain/alpine-soil.png",
+      "sha256": "fb213f0a7b71c422052bf87a1389dfc3430f0639b4c0767d066410c0de4e7b50"
+    },
+    {
+      "file": "art/pixel-v6/terrain/autumn-edge-1.png",
+      "sha256": "ea886e55ad3ff2ad3888ca6b1880b9559095516efd9800d5b8819609676749a5"
+    },
+    {
+      "file": "art/pixel-v6/terrain/autumn-gravel.png",
+      "sha256": "602efece78ab11c3380bede4e21da4049bf73dd0a69c33d41c2519df9e5ed752"
+    },
+    {
+      "file": "art/pixel-v6/terrain/autumn-rock.png",
+      "sha256": "0020936cbcf7f64d13e3fcb9f0b5e66c13c5eb710b6412e237f44bfaa11b79fd"
+    },
+    {
+      "file": "art/pixel-v6/terrain/autumn-soil.png",
+      "sha256": "b5811944e7c01036c70967aca4afe0ed28a53310cbe61a0d78dba496336a6f65"
+    },
+    {
+      "file": "art/pixel-v6/terrain/canyon-edge-1.png",
+      "sha256": "49543b7a0694993036030670a9b5f737dd02dd8d58428f494b433b7559fa2b6a"
+    },
+    {
+      "file": "art/pixel-v6/terrain/canyon-gravel.png",
+      "sha256": "8b5e2afcce4d31fda158dddbce1f1bfbcd69605eb1174e4eccc8db4e8f98aa27"
+    },
+    {
+      "file": "art/pixel-v6/terrain/canyon-rock.png",
+      "sha256": "70b5e1649bb191a5eef91e84c301d5bf62198034846a8a709466446ccbc7f7d5"
+    },
+    {
+      "file": "art/pixel-v6/terrain/canyon-soil.png",
+      "sha256": "77e3a198b6459d24cdf0ea6c71ef0c64d9de5fb88c16ff104659869682bc5de2"
+    },
+    {
+      "file": "art/pixel-v6/terrain/coast-edge-1.png",
+      "sha256": "76500cbe1547511ba2b13d08106db7568a377241e0037d1f051eb4928a0ead1d"
+    },
+    {
+      "file": "art/pixel-v6/terrain/coast-gravel.png",
+      "sha256": "e4f3229746979771ff0fa553d4405692fee6945fbd8ff76cd4f297f75f594ea1"
+    },
+    {
+      "file": "art/pixel-v6/terrain/coast-rock.png",
+      "sha256": "262a563b6811571815a9769a639907184a79b7f3d01ef85c746a9f39d66d3e77"
+    },
+    {
+      "file": "art/pixel-v6/terrain/coast-soil.png",
+      "sha256": "9130b6008bdb6908d27bf05f5d494bfd9960fa5754bd048d1c40bcd27cf8efd9"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dawn-edge-1.png",
+      "sha256": "0d329b7a5c2c37844735709854ce8b301e6a971348585474d4a9879d82992955"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dawn-gravel.png",
+      "sha256": "249b006b2de3585bcdf0b8c92c25d1e6635cc22a9fa5247bc765fc132701bae9"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dawn-rock.png",
+      "sha256": "6696a1a0a52286d32955a8230bfe80f09312ec2d1ef9da5d5868265993beb0c9"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dawn-soil.png",
+      "sha256": "ba9b77e5dbbb8d0e8b5f7b02ca66e71d06bce18727bd63aa4c7bf202bd32ec2b"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dusk-edge-1.png",
+      "sha256": "7d9d0e23a8a74d726883ae88934739053720452d1f9c9318d6d8a1d19b20b52d"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dusk-gravel.png",
+      "sha256": "08d8981d4e85606402fbf67b675ea5805558a5d89f5ea2ad6ea67058f462277f"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dusk-rock.png",
+      "sha256": "2e8bd3facff7e6adbc57345545ce5f5f90ae8d7950cb5da70e24b2bb86b1706a"
+    },
+    {
+      "file": "art/pixel-v6/terrain/dusk-soil.png",
+      "sha256": "007db2eae9c256813ae9db47a5e4cbe42512e53d84c5f4829e947188aff02247"
+    },
+    {
+      "file": "art/pixel-v6/terrain/forest-edge-1.png",
+      "sha256": "9ceb0c3dc8e7ba6ad2c1ab07f7f8c491cde673b8441e9d0365a719acc37fc096"
+    },
+    {
+      "file": "art/pixel-v6/terrain/forest-gravel.png",
+      "sha256": "d275607ddcc047475bacacb5835014d707496fd0408a812e4f4a9a5e061b5111"
+    },
+    {
+      "file": "art/pixel-v6/terrain/forest-rock.png",
+      "sha256": "bd17c9110e6ac9c201fde6e6ea57c3e20f11a100f67c3a6804703ef91cbaeeb3"
+    },
+    {
+      "file": "art/pixel-v6/terrain/forest-soil.png",
+      "sha256": "99b5740690ab5d2730e0f76aad3a7e2b36abe0ae448f3573bc4a8cb67ba8bed8"
+    },
+    {
+      "file": "art/pixel-v6/terrain/glacier-edge-1.png",
+      "sha256": "417c8577b9ae872e8716e94376622f6dadffc14576081578bdd4a890789a3de0"
+    },
+    {
+      "file": "art/pixel-v6/terrain/glacier-gravel.png",
+      "sha256": "59d94217fd6d4a9a62aee8d02c4c52e20376ae4580804509ca0e9187dc763874"
+    },
+    {
+      "file": "art/pixel-v6/terrain/glacier-rock.png",
+      "sha256": "9b98f98d1ba35af4203d1e02641519138a999894ed14e1aaa13431163057adf8"
+    },
+    {
+      "file": "art/pixel-v6/terrain/glacier-soil.png",
+      "sha256": "aae58d10093f3bec02125a52874f86a9ac8c308de3e6a1ddbe0fdcb9f68d72da"
+    },
+    {
+      "file": "art/pixel-v6/terrain/quarry-edge-1.png",
+      "sha256": "5bcdc28d66d068737da31bc78365ee18a0b373fba7ad7e53a23a38bb9f53272c"
+    },
+    {
+      "file": "art/pixel-v6/terrain/quarry-gravel.png",
+      "sha256": "22bbf8d8c952346409789ec2f3e32500202e79ff770c169a4f0dedab1546e2f9"
+    },
+    {
+      "file": "art/pixel-v6/terrain/quarry-rock.png",
+      "sha256": "8793d6fc8ab50a054b70b0d3fc6c8822cf8c4e0ad8ae6a607f1dd85056e81d13"
+    },
+    {
+      "file": "art/pixel-v6/terrain/quarry-soil.png",
+      "sha256": "82e33e7e6c71a5e4893168f39c2ba97e1783552ec42d274bd25de68486fe772c"
+    },
+    {
+      "file": "art/pixel-v6/terrain/volcanic-edge-1.png",
+      "sha256": "ac3d22b8d1961f4257fed1e620208ae3e21bb41a6d9732622ebf5339ce00a82e"
+    },
+    {
+      "file": "art/pixel-v6/terrain/volcanic-gravel.png",
+      "sha256": "97a21da430b6e1094fe34505ae3f65d576f38578e49b686ae070794c6d58426a"
+    },
+    {
+      "file": "art/pixel-v6/terrain/volcanic-rock.png",
+      "sha256": "ded79f8032c4a687e7615dbb7b06420d9160b06c30c751e8a867457ecb49daa6"
+    },
+    {
+      "file": "art/pixel-v6/terrain/volcanic-soil.png",
+      "sha256": "68d6cf6059d4cef56ffec8c880aa5af17749189f583356bfb3ff1e9c64422fd9"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-left-default.png",
+      "sha256": "0eb8a4cc7621fe3ea2da1c919f23c43c9e41f4f15ee9bcf6f55125d48b9f1e6c"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-left-disabled.png",
+      "sha256": "1873e2d30591fb47d8fba400491b006bea1a32c6cc9a83e01307878e822340b4"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-left-focus.png",
+      "sha256": "f92a702e62649cb716f534998103d175e984482d304e76d12d13b2e99f1af4e3"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-left-pressed.png",
+      "sha256": "2bcba75dd90ba022804effb15f9f1a5a772b23b10eaca54236678085acfb1b6b"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-right-default.png",
+      "sha256": "038967dccb17a526956e600cad01afc2c1404fbc5f2c577b6176508dcfa3cea4"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-right-disabled.png",
+      "sha256": "8f37f128f408dd2d94088a8645c972f33e339d45f06f32e5586daa9eddc1f7a4"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-right-focus.png",
+      "sha256": "3d5157d629f5c0cd1802de28a07c8d22faec3a2cb4e2db81cfaa869bbf1953a1"
+    },
+    {
+      "file": "art/pixel-v6/ui/grip-right-pressed.png",
+      "sha256": "c5f97abf581eda0c0a1c54d1b050dbe479df9c438639674fc0351a5d1a80150a"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-check.png",
+      "sha256": "cf60f86fbf806076352b20784977f87dcf5919eecb819aba07e2da6ad9105920"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-close.png",
+      "sha256": "05e34a9d9a762770af1f68c389cf46441e49c18475c17e8917e43ee4677722c3"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-error.png",
+      "sha256": "05e34a9d9a762770af1f68c389cf46441e49c18475c17e8917e43ee4677722c3"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-home.png",
+      "sha256": "de6b25e4100b531a00637c31803bf6caa546cd4b1081f087b64dda0791e2c933"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-left.png",
+      "sha256": "006ac412af2606f1b2559a6e7825bb392f6d737a0166bf4803caa578134bfaab"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-loading.png",
+      "sha256": "89351cbf6fff51bf6969209af0aac48fb2e23d62e5933f07bf696bbbde7ef467"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-lock.png",
+      "sha256": "18a1dda1456706f53d23ca588e5ad518a22f1189a7fee4387f8546b2cbcedeb8"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-play.png",
+      "sha256": "1fbed0e8088d93832e6db8172f0225ba615cdd0f13174bfcb005e0396f9292e9"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-right.png",
+      "sha256": "69bad02cd0542b9642d23bdd1354ba9c8b196c0ae450f312ca4c850453daa411"
+    },
+    {
+      "file": "art/pixel-v6/ui/icon-trophy.png",
+      "sha256": "fdfa6e7104e2079e4a80656efc63d3c9e0ae3c3d8e5c4d4f7f9f9d186d971ee5"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-brake-default.png",
+      "sha256": "5a7b2188660155f67983cb235dda2839c7d8d10ec0d69ec518d18fd5165284b5"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-brake-disabled.png",
+      "sha256": "771052dbdafd22a22e13366406cd1684ce1d8c0f1c53f5704919baf541936bd4"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-brake-focus.png",
+      "sha256": "b5b39fa1c01c9fb6b5f31b3581819643815789bfffa925384834e42500ef10ee"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-brake-pressed.png",
+      "sha256": "23474bd743bc3626eb0e3b0278398d1c33586a1ad64cdcca158ee730ebf3015a"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-gas-default.png",
+      "sha256": "b13b68439fabd44a0046ee5bbf0b229941308ea34144677673ea7eee67383329"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-gas-disabled.png",
+      "sha256": "bd170d2d29c378b344e3e49445b922b049dec648ae1f58198f4525c3e9c5f8be"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-gas-focus.png",
+      "sha256": "b2b106c6ad44c8dfe87854fe36a765756c306241bc094d8a0160cc6aa87bf0c8"
+    },
+    {
+      "file": "art/pixel-v6/ui/pedal-gas-pressed.png",
+      "sha256": "45432abd50b60da95a448cabc3c52af92055be8416f906309cbc9a4d769b68b4"
+    },
+    {
+      "file": "art/pixel-v6/ui/plate-hud.png",
+      "sha256": "febe5d17027e47c4ad109a45777e42d873d59170dd31e73dc18d1191a2fb97a5"
+    },
+    {
+      "file": "art/pixel-v6/ui/plate-landscape.png",
+      "sha256": "ae62604e40455f4453c86c6de2bccfe6b607a8865daf911c5350e16a4d81d9b2"
+    },
+    {
+      "file": "art/pixel-v6/ui/plate-modal.png",
+      "sha256": "41172e39c84867b8ba36eb21d7b51fdfe235d0d3e2380a8b90d70583ec497f11"
+    },
+    {
+      "file": "art/pixel-v6/ui/plate-phone.png",
+      "sha256": "7fdda66f0260504121ea4266fa191a410df45d244c9fdb168086403da7638f3c"
+    },
+    {
+      "file": "art/pixel-v6/ui/plate-small.png",
+      "sha256": "4f89d2c7873c13b0f99df4b17d0e333efa022f934ed1c8ca14d8c6a723a0e64a"
+    },
+    {
+      "file": "art/pixel-v6/ui/plate-track.png",
+      "sha256": "e94faa083318c7a1ae6614b980813422a686cd7c7a03ebacb15c2b2a97c016ed"
+    },
+    {
+      "file": "art/pixel-v6/ui/plate-wide.png",
+      "sha256": "440916b1dc3f16c4f76b0df3740a14267dcf2f57b669206836cb8eeaef507c56"
+    },
+    {
+      "file": "art/pixel-v6/ui/restart-v6-default.svg",
+      "sha256": "7419a36202a14c8c3407ea512770a3c539d4ee5a1eb7f959482a313110822db6"
+    },
+    {
+      "file": "art/pixel-v6/ui/restart-v6-disabled.svg",
+      "sha256": "c4b70cf798cbb62a034abb5ba1d6eb71849c2cdca2b88ac95f8dfb2872591351"
+    },
+    {
+      "file": "art/pixel-v6/ui/restart-v6-focus.svg",
+      "sha256": "f55b8469dc037b970b018f5e8931609631ac0dae099f6992a72cc0f8d01fe849"
+    },
+    {
+      "file": "art/pixel-v6/ui/restart-v6-pressed.svg",
+      "sha256": "9ee5d91061d846248439f2e3f90de66719ed291c841fcad901dfdb836605878c"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-music-default.png",
+      "sha256": "7425f4d9dd95e3ea8bab464e0821dafda4963fb660934d7f95f5d3083124e6a0"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-music-disabled.png",
+      "sha256": "7edc3b0b08b08abd5344c95baa3e6a53f9570077ae062262982f64c2d9b810e1"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-music-focus.png",
+      "sha256": "f59d0323862cd43bd59a7ea654141019ecaa3e8911b9a79d5953779374c65662"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-music-pressed.png",
+      "sha256": "8a391ce3378bd0b270835b9b54ae97b8b1d515218332065da9210d6f46946fe8"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-mute-default.png",
+      "sha256": "7a009040392a075a2eaffdb7880053f79842232803cc94b1cf9c59a1b4d6c591"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-mute-disabled.png",
+      "sha256": "8451e9311b426af6b710fc00372044506c93594794a3e180d546ffd6cf2ba4a9"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-mute-focus.png",
+      "sha256": "6e1457c14e25d045c419c210152d36371bb98dd485ba36d82f65d3541b896ed1"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-mute-pressed.png",
+      "sha256": "d50cfb256ecc69689bd345a85e57cc6f61eb97e68c3033e9afef0e94f2091d1b"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-pause-default.png",
+      "sha256": "5117b4a5a4ee4311d006b1b65d80e01b3cd5519251871d3b65926c2a67b8b5f6"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-pause-disabled.png",
+      "sha256": "197464bb33925cbcbc836998cc199661e9fe1ba231c0e3a588ad093bfec7664a"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-pause-focus.png",
+      "sha256": "940b9fe06c886064c7b5bf7416a3e808f3abc7024db1596e8efbedfc7dec7002"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-pause-pressed.png",
+      "sha256": "0d04b4bd0047a9e6e188d39b9857ea6f0ea5ec4203621003853acc07182b160a"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-restart-default.png",
+      "sha256": "cc26eba41069b0960007c49d038c8ccedcaba7d482b263bace0d46a15d108de4"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-restart-disabled.png",
+      "sha256": "68c4290eb64f7c2a15b8ee58c4fe30e74bec8fffe9cfbe258c3c36e30c78d1c1"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-restart-focus.png",
+      "sha256": "76267bcc238320490b9ac1a82b16e3f9c03ee4dfeb3995152b938636419bcdf5"
+    },
+    {
+      "file": "art/pixel-v6/ui/switch-restart-pressed.png",
+      "sha256": "b6ba77f1bad4b12e6b1f2767ce288584024c138e355252548f197b84d3d56af0"
+    },
+    {
+      "file": "art/rider-v8.png",
+      "sha256": "76484f8098fa06d86c324df0c13e818ff3046c742b787d2c4feae282822fb5d6"
+    },
+    {
+      "file": "art/rider-v9.png",
+      "sha256": "47a6c8cdff72c2e454cb3362fca0a7b599bdc795c468bcab8fea23bc262f5521"
+    },
+    {
+      "file": "art/riders/100-head.png",
+      "sha256": "a06dff78a64c30cd71cdd908a77fc4253b7646dd7c6f47083d511098bfeea0a4"
+    },
+    {
+      "file": "art/riders/100-limbs.png",
+      "sha256": "40ee72dfd2c11296fc172d522b287abd2881f449a6145789e2c58104cf1d123c"
+    },
+    {
+      "file": "art/riders/25-head.png",
+      "sha256": "9f766dd5ecd2f447a0b21a931f8eceefb1f3f85a6ecb7aea8e3e4c6e98614a11"
+    },
+    {
+      "file": "art/riders/25-limbs.png",
+      "sha256": "2f0a9c15d72c9d159733dc09e5ce0f1b1433072098cc0c216430b5ba9ab2c835"
+    },
+    {
+      "file": "art/riders/50-head.png",
+      "sha256": "37c59ab424ef73bc490801d8a491cd87cf927705b65c94708bee193f4076c769"
+    },
+    {
+      "file": "art/riders/50-limbs.png",
+      "sha256": "8848132d2bd819679f7f6f76e7c1e8b4e66afd799e1dee4eeac0bb37129850d4"
+    },
+    {
+      "file": "art/riders/75-head.png",
+      "sha256": "6d9e134a8c28ee92b02fb6c5e3754e5b980f81f88032636b64405f469f6230e1"
+    },
+    {
+      "file": "art/riders/75-limbs.png",
+      "sha256": "1006d15801b7dad1a4dd07cca74e14bb3be4108df69ecdd3176bab07324c5663"
+    },
+    {
+      "file": "art/ridges.png",
+      "sha256": "73bf0cdf830f5a8bb16c9ddedab56435156d3168aa0d1d7bda363c6cf198892c"
+    },
+    {
+      "file": "art/rig-extra.png",
+      "sha256": "8696e90e09c142a472cae2fef1260b8bb4ea923a7ea702d77cafefd7ba8bdccb"
+    },
+    {
+      "file": "art/rig.png",
+      "sha256": "1de3c4017d64e30bbd773d08545d306d75c8b78e09eccdd023dfdcf776e3d8d4"
+    },
+    {
+      "file": "art/terrain.png",
+      "sha256": "cbab5df1d7daabbbb84814f85262dfc378f79af1beff09fea3017c7403bb29da"
+    },
+    {
+      "file": "art/ui-r22/grip-left-default.svg",
+      "sha256": "51cf95eba2a29c224c241b7de9f3711df29b2a06d5e6fc8d20a56d04703fd413"
+    },
+    {
+      "file": "art/ui-r22/grip-left-disabled.svg",
+      "sha256": "51cf95eba2a29c224c241b7de9f3711df29b2a06d5e6fc8d20a56d04703fd413"
+    },
+    {
+      "file": "art/ui-r22/grip-left-focus.svg",
+      "sha256": "51cf95eba2a29c224c241b7de9f3711df29b2a06d5e6fc8d20a56d04703fd413"
+    },
+    {
+      "file": "art/ui-r22/grip-left-pressed.svg",
+      "sha256": "e5ad9af2b748c482a037b6604a43d212a923b64699ceca1d58beda4e1293e407"
+    },
+    {
+      "file": "art/ui-r22/grip-right-default.svg",
+      "sha256": "8040a1262e4cade38fa78920a9c5ac16780fe863e6aff929388521a760f8e232"
+    },
+    {
+      "file": "art/ui-r22/grip-right-disabled.svg",
+      "sha256": "8040a1262e4cade38fa78920a9c5ac16780fe863e6aff929388521a760f8e232"
+    },
+    {
+      "file": "art/ui-r22/grip-right-focus.svg",
+      "sha256": "8040a1262e4cade38fa78920a9c5ac16780fe863e6aff929388521a760f8e232"
+    },
+    {
+      "file": "art/ui-r22/grip-right-pressed.svg",
+      "sha256": "2402e942c02c530823538b8c4081c3ba8ed6872439ae82a2b1ba1db9a6f6ad1c"
+    },
+    {
+      "file": "art/ui-r22/pedal-brake-default.svg",
+      "sha256": "9e0c7022a0dd3e45282962cd245501a22291daa853d64c87efd5b27effc5bdc6"
+    },
+    {
+      "file": "art/ui-r22/pedal-brake-disabled.svg",
+      "sha256": "6b51dab7eb1a6b0c7bccc86789dd6dd5d8b90d14714418de0043d550f533a6f3"
+    },
+    {
+      "file": "art/ui-r22/pedal-brake-focus.svg",
+      "sha256": "6876bcc5bd3ef9da3d83e72b172b65cabb13dd9de13b11589079f149b69b32f6"
+    },
+    {
+      "file": "art/ui-r22/pedal-brake-pressed.svg",
+      "sha256": "599397041125373d2da2618038ba3be27b7bd3e116c83b2c7f501a66ab351360"
+    },
+    {
+      "file": "art/ui-r22/pedal-gas-default.svg",
+      "sha256": "df0f03b4414c0e9317344ed1ad9b31743493edb2cb0dbcd959fe879a0c8c3d33"
+    },
+    {
+      "file": "art/ui-r22/pedal-gas-disabled.svg",
+      "sha256": "7a810e0bf95f3f7ca353bb6eabd817a644d8a79b2b58eb1ce30d5fa560b79dcf"
+    },
+    {
+      "file": "art/ui-r22/pedal-gas-focus.svg",
+      "sha256": "15ecf6791382401b6a35e695afcd487e4908b08c96e9fef69d5fff927ad5e511"
+    },
+    {
+      "file": "art/ui-r22/pedal-gas-pressed.svg",
+      "sha256": "477f12e59f7255bc526ae77a80d94d519e9ffe06514ec9f95f8d537bd13eacfd"
+    },
+    {
+      "file": "art/ui-r22/plate-landscape.svg",
+      "sha256": "e590b2146442047c120237e6611e9f7593bfebc1c1ebbdb51d0fa1c271ba81bd"
+    },
+    {
+      "file": "art/ui-r22/plate-phone.svg",
+      "sha256": "ba5375f6af7bc89d7c28adb56250817977eaa1313bab6a6fdc67a237b3d42601"
+    },
+    {
+      "file": "art/ui-r22/plate-small.svg",
+      "sha256": "187c3367c5f60c781586cdbc93b824a96658ab49a57cfb7362d6763ab2698805"
+    },
+    {
+      "file": "art/ui-r22/plate-wide.svg",
+      "sha256": "7d96fd87d279a6ae3c7564433c796ce20cadbfdfc931b3f33772c3a68b66919c"
+    },
+    {
+      "file": "art/ui-r22/rider-illustration.png",
+      "sha256": "841b844f3f13ebe5af3093cd81b234165314a843ec6af291b6b173c9839c7da6"
+    },
+    {
+      "file": "art/ui-r22/switch-music-default.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-music-disabled.svg",
+      "sha256": "17eb1e51733945e0bd3d8ae37f6d007e7a59ad5a475ef1dce740c288bb56777a"
+    },
+    {
+      "file": "art/ui-r22/switch-music-focus.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-music-pressed.svg",
+      "sha256": "15e446490f787a8669f5c878a9dafef5cddc577ce7fc2263bacc6dcdc482b7ff"
+    },
+    {
+      "file": "art/ui-r22/switch-mute-default.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-mute-disabled.svg",
+      "sha256": "17eb1e51733945e0bd3d8ae37f6d007e7a59ad5a475ef1dce740c288bb56777a"
+    },
+    {
+      "file": "art/ui-r22/switch-mute-focus.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-mute-pressed.svg",
+      "sha256": "15e446490f787a8669f5c878a9dafef5cddc577ce7fc2263bacc6dcdc482b7ff"
+    },
+    {
+      "file": "art/ui-r22/switch-pause-default.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-pause-disabled.svg",
+      "sha256": "17eb1e51733945e0bd3d8ae37f6d007e7a59ad5a475ef1dce740c288bb56777a"
+    },
+    {
+      "file": "art/ui-r22/switch-pause-focus.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-pause-pressed.svg",
+      "sha256": "15e446490f787a8669f5c878a9dafef5cddc577ce7fc2263bacc6dcdc482b7ff"
+    },
+    {
+      "file": "art/ui-r22/switch-restart-default.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-restart-disabled.svg",
+      "sha256": "17eb1e51733945e0bd3d8ae37f6d007e7a59ad5a475ef1dce740c288bb56777a"
+    },
+    {
+      "file": "art/ui-r22/switch-restart-focus.svg",
+      "sha256": "25daf31d0ef1bf169e50ba2086d81a504bf3b1d6ca6afe3ba9fabe822b4f7b74"
+    },
+    {
+      "file": "art/ui-r22/switch-restart-pressed.svg",
+      "sha256": "15e446490f787a8669f5c878a9dafef5cddc577ce7fc2263bacc6dcdc482b7ff"
+    }
+  ]
+}

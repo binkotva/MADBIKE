@@ -1,0 +1,610 @@
+{
+  "schemaVersion": 1,
+  "coordinateSystem": "frame-local pixels, origin top-left, x right, y down",
+  "frameIndexBase": 0,
+  "effects": {
+    "dust-earth": {
+      "sheet": "dust-earth-sheet.png",
+      "source": "../../sources/effects/dust-earth.aseprite",
+      "frameSize": [
+        128,
+        64
+      ],
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            128,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            256,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            384,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            512,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            640,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            768,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            896,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 80
+        }
+      ],
+      "durationMs": 500,
+      "loop": false,
+      "groundAnchor": [
+        105,
+        56
+      ],
+      "emissionCenter": [
+        105,
+        52
+      ],
+      "scaleReference": {
+        "riderCanvas": [
+          371,
+          265
+        ],
+        "riderWheelRadius": 53,
+        "notes": "At scale1 effect pixels match source rider pixels. Dust groundAnchor marks the bottom of the initial burst. Finish groundAnchor is the pole base. Apply the same art scale as the rig, or a documented visual multiplier."
+      },
+      "mirrorXAboutAnchor": true,
+      "lastFrameEmpty": true
+    },
+    "dust-sand": {
+      "sheet": "dust-sand-sheet.png",
+      "source": "../../sources/effects/dust-sand.aseprite",
+      "frameSize": [
+        128,
+        64
+      ],
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            128,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            256,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            384,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            512,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            640,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            768,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            896,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 80
+        }
+      ],
+      "durationMs": 500,
+      "loop": false,
+      "groundAnchor": [
+        105,
+        56
+      ],
+      "emissionCenter": [
+        105,
+        52
+      ],
+      "scaleReference": {
+        "riderCanvas": [
+          371,
+          265
+        ],
+        "riderWheelRadius": 53,
+        "notes": "At scale1 effect pixels match source rider pixels. Dust groundAnchor marks the bottom of the initial burst. Finish groundAnchor is the pole base. Apply the same art scale as the rig, or a documented visual multiplier."
+      },
+      "mirrorXAboutAnchor": true,
+      "lastFrameEmpty": true
+    },
+    "dust-snow": {
+      "sheet": "dust-snow-sheet.png",
+      "source": "../../sources/effects/dust-snow.aseprite",
+      "frameSize": [
+        128,
+        64
+      ],
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            128,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            256,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            384,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            512,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            640,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            768,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 60
+        },
+        {
+          "rect": [
+            896,
+            0,
+            128,
+            64
+          ],
+          "durationMs": 80
+        }
+      ],
+      "durationMs": 500,
+      "loop": false,
+      "groundAnchor": [
+        105,
+        56
+      ],
+      "emissionCenter": [
+        105,
+        52
+      ],
+      "scaleReference": {
+        "riderCanvas": [
+          371,
+          265
+        ],
+        "riderWheelRadius": 53,
+        "notes": "At scale1 effect pixels match source rider pixels. Dust groundAnchor marks the bottom of the initial burst. Finish groundAnchor is the pole base. Apply the same art scale as the rig, or a documented visual multiplier."
+      },
+      "mirrorXAboutAnchor": true,
+      "lastFrameEmpty": true
+    },
+    "finish-forest": {
+      "sheet": "finish-forest-sheet.png",
+      "source": "../../sources/effects/finish-forest.aseprite",
+      "frameSize": [
+        96,
+        128
+      ],
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            96,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            192,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            288,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            384,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            480,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            576,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            672,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        }
+      ],
+      "durationMs": 800,
+      "loop": true,
+      "groundAnchor": [
+        24,
+        123
+      ],
+      "emissionCenter": null,
+      "scaleReference": {
+        "riderCanvas": [
+          371,
+          265
+        ],
+        "riderWheelRadius": 53,
+        "notes": "At scale1 effect pixels match source rider pixels. Dust groundAnchor marks the bottom of the initial burst. Finish groundAnchor is the pole base. Apply the same art scale as the rig, or a documented visual multiplier."
+      },
+      "mirrorXAboutAnchor": false,
+      "lastFrameEmpty": false
+    },
+    "finish-canyon": {
+      "sheet": "finish-canyon-sheet.png",
+      "source": "../../sources/effects/finish-canyon.aseprite",
+      "frameSize": [
+        96,
+        128
+      ],
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            96,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            192,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            288,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            384,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            480,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            576,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            672,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        }
+      ],
+      "durationMs": 800,
+      "loop": true,
+      "groundAnchor": [
+        24,
+        123
+      ],
+      "emissionCenter": null,
+      "scaleReference": {
+        "riderCanvas": [
+          371,
+          265
+        ],
+        "riderWheelRadius": 53,
+        "notes": "At scale1 effect pixels match source rider pixels. Dust groundAnchor marks the bottom of the initial burst. Finish groundAnchor is the pole base. Apply the same art scale as the rig, or a documented visual multiplier."
+      },
+      "mirrorXAboutAnchor": false,
+      "lastFrameEmpty": false
+    },
+    "finish-alpine": {
+      "sheet": "finish-alpine-sheet.png",
+      "source": "../../sources/effects/finish-alpine.aseprite",
+      "frameSize": [
+        96,
+        128
+      ],
+      "frames": [
+        {
+          "rect": [
+            0,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            96,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            192,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            288,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            384,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            480,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            576,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        },
+        {
+          "rect": [
+            672,
+            0,
+            96,
+            128
+          ],
+          "durationMs": 100
+        }
+      ],
+      "durationMs": 800,
+      "loop": true,
+      "groundAnchor": [
+        24,
+        123
+      ],
+      "emissionCenter": null,
+      "scaleReference": {
+        "riderCanvas": [
+          371,
+          265
+        ],
+        "riderWheelRadius": 53,
+        "notes": "At scale1 effect pixels match source rider pixels. Dust groundAnchor marks the bottom of the initial burst. Finish groundAnchor is the pole base. Apply the same art scale as the rig, or a documented visual multiplier."
+      },
+      "mirrorXAboutAnchor": false,
+      "lastFrameEmpty": false
+    }
+  }
+}

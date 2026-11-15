@@ -1,0 +1,22 @@
+{
+  "name": "gravity-trial",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-2.0",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm typecheck && vite build",
+    "build:stage": "pnpm typecheck && vite build --mode stage",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "preview": "vite preview --host 127.0.0.1",
+    "build:yandex": "pnpm typecheck && vite build --mode yandex --outDir dist-yandex",
+    "build:playgama": "pnpm typecheck && vite build --mode playgama --outDir dist-playgama",
+    "build:crazygames": "pnpm typecheck && vite build --mode crazygames --outDir dist-crazygames"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.3.1"
+  }
+}

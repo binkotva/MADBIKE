@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Mad Bike</title>
+</head>
+<body>
+  <main class="game" aria-label="Mad Bike">
+    <canvas id="scene"></canvas>
+    <header class="hud">
+      <div class="brand hud-brand">MAD BIKE</div>
+      <div class="instrument">
+        <div class="route"><small id="level"></small><h1 id="name" class="sr-only"></h1></div>
+        <div class="clock" id="clock"><p id="status" class="sr-only"></p><output id="time">00:00<span class="centis">.00</span></output></div>
+        <nav class="hud-actions">
+          <button class="switch music" id="music" disabled aria-pressed="false"><span class="icon-slot" data-icon="music"></span><span class="music-label sr-only"></span></button>
+          <button class="switch" id="retry" disabled><span class="icon-slot" data-icon="retry"></span></button>
+          <button class="switch" id="pause" disabled><span class="icon-slot" data-icon="pause"></span></button>
+        </nav>
+      </div>
+    </header>
+    <div class="finish-note" id="finish-note" hidden><span></span></div>
+    <section class="overlay" id="overlay" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></section>
+    <section id="level-menu" class="level-menu" hidden aria-labelledby="menu-title"></section>
+    <section id="rider-menu" class="rider-menu" hidden aria-labelledby="rider-title"></section>
+    <section class="touch-controls" hidden>
+      <div class="input-pair" data-input-group="lean"></div>
+      <div class="input-pair" data-input-group="speed"></div>
+    </section>
+    <span class="sr-only" id="climate"></span>
+  </main>
+  <script type="module">
+    // Isolated synthetic saves: this fixture never reads or writes player localStorage.
+    import { RECORDS_KEY, RIDERS_KEY } from '/src/records.ts';
+    const { PROGRESS_KEY } = await import('/src/progress.ts');
+    const params = new URLSearchParams(location.search);
+    const state = params.get('state');
+    if (state === 'loading') {
+      // Hold only the fixture's archive request so real loading UI can be inspected.
+      const fetchResource = window.fetch.bind(window);
+      window.fetch = (resource, options) => String(resource).includes('.mrg')
+        ? new Promise(() => {}) : fetchResource(resource, options);
+    }
+    if (state === 'scene') {
+      // Frozen composition fixture: show the production controls while simulation
+      // is suspended. This does not prove interaction or physical-phone behavior.
+      const style = document.createElement('style');
+      style.textContent = '.touch-controls[hidden] { display: flex !important; }';
+      document.head.append(style);
+      const lift = Number(params.get('lift') ?? 0);
+      if (Number.isFinite(lift) && lift > 0) {
+        const { Renderer } = await import('/src/renderer.ts');
+        const draw = Renderer.prototype.draw;
+        Renderer.prototype.draw = function(track, bodies, pose, hud) {
+          draw.call(this, track, bodies.map(body => ({ ...body, y: body.y + lift })), pose, hud);
+        };
+      }
+    }
+    const fresh = params.get('profile') === 'fresh';
+    const prefix = state === 'reward' ? 'mad-bike-reward-fixture:'
+      : fresh ? 'mad-bike-update-fixture:fresh:' : 'mad-bike-update-fixture:returning:';
+    const storage = {
+      getItem: key => sessionStorage.getItem(prefix + key),
+      setItem: (key, value) => sessionStorage.setItem(prefix + key, value),
+    };
+    if (state === 'reward' || !storage.getItem('initialized')) {
+      if (state === 'reward') storage.setItem(PROGRESS_KEY, JSON.stringify({version: 2, completed: [], times: {}, legacy: {}}));
+      storage.setItem(RECORDS_KEY, JSON.stringify(Object.fromEntries(Array.from({length: fresh ? 0 : state === 'reward' ? 24 : 25}, (_, i) => [i + 1, 10000]))));
+      storage.setItem(RIDERS_KEY, JSON.stringify(state === 'reward' || fresh ? {selected: 0, granted: [], unseen: []} : {selected: 25, granted: [25], unseen: []}));
+      if (!fresh) storage.setItem('gravity:tutorial:completed:v1', 'true');
+      storage.setItem('initialized', 'true');
+    }
+    Object.defineProperty(window, 'localStorage', {value: storage});
+    // Optional deterministic visual states use the real main renderer. They do not
+    // simulate SDK success. Reward writes synthetic completion only to fixture sessionStorage.
+    if (['crashed', 'finished', 'complete', 'paused', 'reward', 'scene', 'play'].includes(state)) {
+      const { Session } = await import('/src/session.ts');
+      const present = Session.prototype.present;
+      let seeded = false;
+      Session.prototype.present = function(deltaMs) {
+        if (!seeded) {
+          seeded = true;
+          const requestedLevel = Number(params.get('level') ?? 1);
+          this.selectLevel(state === 'reward' ? 24 : ['scene', 'play'].includes(state) ? requestedLevel - 1 : 98);
+          this.phase = ['paused', 'reward', 'scene', 'play'].includes(state) ? 'running' : state;
+          if (state === 'scene') this.suspensions.add('platform');
+          this.paused = state === 'paused' || state === 'play';
+          if (state === 'complete') this.results = new Map(Array.from({length: 100}, (_, index) => [index, 36820 + index * 20]));
+          this.elapsedMs = 36820;
+          this.waitForNext = true;
+        }
+        if (state === 'reward') this.waitForNext = true;
+        present.call(this, deltaMs);
+      };
+      if (state === 'reward') {
+        const tick = Session.prototype.tick;
+        Session.prototype.tick = function() {
+          return tick.call(this, {status: 1, wheelContact: true});
+        };
+      }
+      if (params.get('ad') === '1') {
+        const { Advertising } = await import('/src/advertising.ts');
+        Object.defineProperty(Advertising.prototype, 'busy', { get: () => true });
+      }
+    }
+    if (state === 'error') {
+      const { Platform } = await import('/src/platform.ts');
+      Platform.prototype.boot = async () => { throw new Error('Isolated visual fixture'); };
+    }
+    await import('/src/main.ts');
+    if (params.get('checkRanges') === '1') await import('./range-checks.js');
+    if (params.get('checkPixel') === '1') await import('./pixel-checks.js');
+  </script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Pixel environment regression</title>
+<body><pre id="report">RUNNING</pre><canvas width="390" height="844"></canvas>
+<script type="module">
+import { drawPixelEnvironment } from '/src/pixel-environment.ts';
+const report = document.querySelector('#report');
+const canvas = document.querySelector('canvas');
+const context = canvas.getContext('2d', {willReadFrequently: true});
+const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'dusk', 'glacier', 'dawn'];
+let assertions = 0;
+const failures = [];
+function check(value, message) {
+  assertions++;
+  if (!value) failures.push(message);
+}
+async function load(path) {
+  const image = new Image();
+  image.src = `/art/pixel-v6/${path}.png`;
+  await image.decode();
+  return image;
+}
+try {
+  for (const name of names) {
+    const [background, near, rock, soil, gravel, edge] = await Promise.all([
+      `environments/${name}-background`, `environments/${name}-near`,
+      `terrain/${name}-rock`, `terrain/${name}-soil`, `terrain/${name}-gravel`, `terrain/${name}-edge-1`,
+    ].map(load));
+    for (const [w, h] of [[390, 844], [844, 390]]) {
+      canvas.width = w;
+      canvas.height = h;
+      for (const camera of [-2137.13, -0.11, 0, 478.37, 2183.91]) {
+        context.clearRect(0, 0, w, h);
+        const scale = w / 56;
+        const ground = x => h * .6 + x * .12;
+        drawPixelEnvironment(context, {background, near, rock, soil, gravel, edge}, {
+          w, h, camera, scale, ground, scene: 0,
+          terrainOriginX: -camera * scale, terrainOriginY: h * .6,
+          contour: [{x: -2, y: ground(-2)}, {x: w + 4, y: ground(w + 4)}],
+        });
+        const pixels = context.getImageData(0, 0, w, h).data;
+        let holes = 0;
+        for (let index = 3; index < pixels.length; index += 4) {
+          if (pixels[index] !== 255) holes++;
+        }
+        check(holes === 0, `${name} ${w}×${h} camera=${camera}: ${holes} translucent pixels`);
+      }
+    }
+  }
+  report.textContent = `${failures.length ? 'FAIL' : 'PASS'}: ${assertions} full-canvas coverage checks, 10 environments, two viewports, five camera offsets.\n${failures.join('\n')}`;
+  report.dataset.status = failures.length ? 'fail' : 'pass';
+} catch (error) {
+  report.textContent = `FAIL: ${error.message}`;
+  report.dataset.status = 'fail';
+}
+</script></body></html>

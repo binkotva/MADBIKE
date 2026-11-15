@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Mad Bike</title>
+</head>
+<body>
+  <main class="game" aria-label="Mad Bike">
+    <canvas id="scene"></canvas>
+    <header class="hud">
+      <div class="brand hud-brand">MAD BIKE</div>
+      <div class="instrument">
+        <div class="route"><small id="level"></small><h1 id="name" class="sr-only"></h1></div>
+        <div class="clock" id="clock"><p id="status" class="sr-only"></p><output id="time">00:00<span class="centis">.00</span></output></div>
+        <nav class="hud-actions">
+          <button class="switch music" id="music" disabled aria-pressed="false"><span class="icon-slot" data-icon="music"></span><span class="music-label sr-only"></span></button>
+          <button class="switch" id="retry" disabled><span class="icon-slot" data-icon="retry"></span></button>
+          <button class="switch" id="pause" disabled><span class="icon-slot" data-icon="pause"></span></button>
+        </nav>
+      </div>
+    </header>
+    <div class="finish-note" id="finish-note" hidden><span></span></div>
+    <section class="overlay" id="overlay" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></section>
+    <section id="level-menu" class="level-menu" hidden aria-labelledby="menu-title"></section>
+    <section id="rider-menu" class="rider-menu" hidden aria-labelledby="rider-title"></section>
+    <section class="touch-controls" hidden>
+      <div class="input-pair" data-input-group="lean"></div>
+      <div class="input-pair" data-input-group="speed"></div>
+    </section>
+    <span class="sr-only" id="climate"></span>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

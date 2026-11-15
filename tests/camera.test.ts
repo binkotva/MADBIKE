@@ -1,0 +1,200 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Renderer } from '../src/renderer.ts';
+import { Physics } from '../src/physics.ts';
+import { Scheduler } from '../src/scheduler.ts';
+import { RenderMotion } from '../src/render-motion.ts';
+import { loadSourceTracks } from '../src/tracks.ts';
+import { rigParts, type Art } from '../src/art.ts';
+
+import { archive, tracks } from './fixtures/courses.ts';
+const viewports = [[1280, 720], [390, 844], [360, 800], [667, 375]];
+
+// A command sink checks geometry only. It neither rasterizes nor verifies browser layout.
+function numericCommand(...args: unknown[]): void {
+  for (const argument of args) {
+    if (typeof argument === 'number') assert.ok(Number.isFinite(argument), 'finite canvas coordinate');
+  }
+}
+const context = new Proxy<Record<string, unknown>>({}, {
+  get(target, key: string) {
+    if (key === 'createLinearGradient') return (...args: unknown[]) => {
+      numericCommand(...args);
+      return { addColorStop: numericCommand };
+    };
+    return target[key] ?? numericCommand;
+  },
+});
+Object.defineProperty(globalThis, 'window', {
+  configurable: true, value: { devicePixelRatio: 1, matchMedia: () => ({ matches: false }) },
+});
+Object.defineProperty(globalThis, 'document', {
+  configurable: true, value: { createElement: () => ({ width: 1, height: 1, getContext: () => context }) },
+});
+const image = { width: 1536, height: 1536 };
+const art = Object.fromEntries(rigParts.map(key => [key, image])) as unknown as Art;
+
+function fixture(width: number, height: number) {
+  const canvas = { clientWidth: width, clientHeight: height, width, height, getContext: () => context };
+  const renderer = new Renderer(canvas as unknown as HTMLCanvasElement, art, {
+    riders: new Map(),
+    environments: Array.from({ length: 10 }, () => ({
+      background: image as HTMLImageElement, near: image as HTMLImageElement,
+      rock: image as HTMLImageElement, soil: image as HTMLImageElement,
+      gravel: image as HTMLImageElement, edge: image as HTMLImageElement,
+    })),
+    effects: { dust: Array(3).fill(image), finish: Array(3).fill(image) },
+  });
+  return { renderer, canvas };
+}
+
+function projection(renderer: Renderer, x: number, y: number) {
+  // Inspect the actual renderer projection without copying its camera calculation.
+  return Reflect.get(renderer, 'screen').call(renderer, { x, y }) as { x: number; y: number };
+}
+
+test('camera exposes forward and reverse route and keeps all 100 native spawns below its numeric headroom bound', () => {
+  for (const [width, height] of viewports) {
+    const { renderer } = fixture(width, height);
+    for (const track of tracks) {
+      const bodies = new Physics(archive, track).bodies;
+      renderer.reset();
+      renderer.draw(track, bodies, 0);
+      const center = projection(renderer, bodies[0].x, bodies[0].y);
+      const forward = projection(renderer, bodies[0].x + (width > height ? 80 : 40), bodies[0].y);
+      const reverse = projection(renderer, bodies[0].x - (width > height ? 28 : 14), bodies[0].y);
+      const head = projection(renderer, bodies[0].x, bodies[0].y + 7);
+      assert.ok(center.x > 0 && center.x < width, `level ${track.id}: rider in frame`);
+      assert.ok(forward.x <= width, `level ${track.id}: anticipation distance`);
+      assert.ok(reverse.x >= 0, `level ${track.id}: reverse distance`);
+      assert.ok(head.y >= Math.min(160, height * .32) - 1e-8, `level ${track.id}: headroom`);
+    }
+  }
+});
+
+test('camera remains steady while stopped and paused, tracks reverse motion, and recovers after a high jump', () => {
+  const { renderer } = fixture(390, 844);
+  const track = tracks[0];
+  const bodies = new Physics(archive, track).bodies;
+  renderer.draw(track, bodies, 0);
+  const original = projection(renderer, bodies[0].x, bodies[0].y);
+  for (let frame = 0; frame < 30; frame++) {
+    renderer.advance(16, true);
+    renderer.draw(track, bodies, 0);
+    assert.deepEqual(projection(renderer, bodies[0].x, bodies[0].y), original);
+  }
+  const reversing = bodies.map(body => ({ ...body, x: body.x - 20 }));
+  renderer.draw(track, reversing, 0);
+  assert.equal(projection(renderer, reversing[0].x, reversing[0].y).x, original.x);
+  const airborne = bodies.map(body => ({ ...body, y: body.y + 120 }));
+  renderer.draw(track, airborne, 0);
+  const airPosition = projection(renderer, airborne[0].x, airborne[0].y);
+  assert.ok(projection(renderer, airborne[0].x, airborne[0].y + 7).y >= 160 - 1e-8);
+  renderer.advance(1000, false);
+  renderer.draw(track, airborne, 0);
+  assert.deepEqual(projection(renderer, airborne[0].x, airborne[0].y), airPosition);
+  for (let frame = 0; frame < 120; frame++) {
+    renderer.advance(16, true);
+    renderer.draw(track, bodies, 0);
+  }
+  assert.ok(Math.abs(projection(renderer, bodies[0].x, bodies[0].y).y - original.y) < .01);
+});
+
+test('resize and retry discard previous camera height and match a fresh renderer', () => {
+  const { renderer, canvas } = fixture(390, 844);
+  const track = tracks[0];
+  const bodies = new Physics(archive, track).bodies;
+  renderer.draw(track, bodies.map(body => ({ ...body, y: body.y + 120 })), 0);
+  for (const [width, height] of viewports) {
+    renderer.advance(1000, false);
+    canvas.clientWidth = width;
+    canvas.clientHeight = height;
+    renderer.draw(track, bodies, 0);
+    assert.equal(canvas.width, width);
+    assert.equal(canvas.height, height);
+    const fresh = fixture(width, height).renderer;
+    fresh.draw(track, bodies, 0);
+    assert.deepEqual(projection(renderer, bodies[0].x, bodies[0].y), projection(fresh, bodies[0].x, bodies[0].y));
+    renderer.draw(track, bodies.map(body => ({ ...body, y: body.y + 120 })), 0);
+    renderer.reset();
+    renderer.draw(track, bodies, 0);
+    assert.deepEqual(projection(renderer, bodies[0].x, bodies[0].y), projection(fresh, bodies[0].x, bodies[0].y));
+  }
+});
+
+
+test('camera clears an overlapping desktop timer at native spawn and synthetic high jump', () => {
+  const { renderer } = fixture(1280, 720);
+  const track = tracks[0];
+  const bodies = new Physics(archive, track).bodies;
+  const timer = { left: 30, right: 350, top: 117, bottom: 230 };
+  for (const rise of [0, 120]) {
+    const pose = bodies.map(body => ({ ...body, y: body.y + rise }));
+    renderer.draw(track, pose, 0, [timer]);
+    assert.ok(projection(renderer, pose[0].x, pose[0].y + 7).y >= timer.bottom + 12 - 1e-8);
+    assert.ok(projection(renderer, pose[0].x + 80, pose[0].y).x <= 1280);
+  }
+  renderer.reset();
+  renderer.draw(track, bodies, 0, [{ ...timer, left: 800, right: 1000 }]);
+  const fresh = fixture(1280, 720).renderer;
+  fresh.draw(track, bodies, 0);
+  assert.deepEqual(projection(renderer, bodies[0].x, bodies[0].y), projection(fresh, bodies[0].x, bodies[0].y));
+});
+
+
+test('track 49 free fall has no alternating screen rebounds between native batches at 60 and 120 Hz', () => {
+  const measure = (hz: number, interpolate: boolean) => {
+    const track = loadSourceTracks(archive)[48];
+    const physics = new Physics(archive, track);
+    const scheduler = new Scheduler();
+    const motion = new RenderMotion(physics.bodies, physics.core.riderPose);
+    const { renderer } = fixture(1280, 720);
+    let previousY = 0;
+    let maximumRebound = 0;
+    for (let frame = 0; frame < hz; frame++) {
+      renderer.advance(1000 / hz, true);
+      scheduler.advance(1000 / hz, () => {
+        const observation = physics.step({ throttle: 0, lean: 0 });
+        assert.equal(observation.wheelContact, false, 'fixture stays in free fall');
+      }, () => motion.capture(physics.bodies, physics.core.riderPose));
+      const scene = interpolate ? motion.sample(scheduler.fraction)
+        : { bodies: physics.bodies, pose: physics.core.riderPose };
+      renderer.draw(track, scene.bodies, scene.pose);
+      const y = projection(renderer, scene.bodies[0].x, scene.bodies[0].y).y;
+      if (frame > hz * .15) maximumRebound = Math.max(maximumRebound, previousY - y);
+      previousY = y;
+    }
+    return maximumRebound;
+  };
+  assert.ok(measure(60, false) > 1, 'negative control reproduces the old sawtooth');
+  for (const hz of [60, 120]) assert.ok(measure(hz, true) < 1e-8, `${hz} Hz: no upward rebound`);
+});
+
+
+test('pixel effects freeze on pause, expire on active time, clear on retry and respect reduced motion', () => {
+  const { renderer } = fixture(390, 844);
+  const track = tracks[0];
+  const bodies = new Physics(archive, track).bodies;
+  renderer.observe(bodies, 6, track);
+  const moved = bodies.map(body => ({ ...body, x: body.x + 1 }));
+  renderer.advance(60, true);
+  renderer.observe(moved, 6, track);
+  assert.equal(Reflect.get(renderer, 'particles').length, 2);
+  const time = Reflect.get(renderer, 'time');
+  renderer.advance(5000, false);
+  assert.equal(Reflect.get(renderer, 'time'), time, 'flag and dust use a paused clock');
+  assert.equal(Reflect.get(renderer, 'particles').length, 2);
+  for (let frame = 0; frame < 6; frame++) renderer.advance(90, true);
+  assert.equal(Reflect.get(renderer, 'particles').length, 0);
+  renderer.observe(bodies, 6, track);
+  assert.equal(Reflect.get(renderer, 'particles').length, 2);
+  Reflect.get(renderer, 'reducedMotion').matches = true;
+  const reducedTime = Reflect.get(renderer, 'time');
+  renderer.advance(60, true);
+  renderer.observe(moved, 6, track);
+  assert.equal(Reflect.get(renderer, 'particles').length, 0);
+  assert.equal(Reflect.get(renderer, 'time'), reducedTime);
+  renderer.reset();
+  assert.equal(Reflect.get(renderer, 'time'), 0);
+  assert.equal(Reflect.get(renderer, 'previousBodies'), undefined);
+});

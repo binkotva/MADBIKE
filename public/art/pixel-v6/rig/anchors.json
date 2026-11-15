@@ -1,0 +1,324 @@
+{
+  "schemaVersion": 1,
+  "canvas": [
+    371,
+    265
+  ],
+  "coordinateSystem": "source pixels, origin top-left, x right, y down",
+  "wheelbase": 197,
+  "parts": {
+    "rear-wheel": {
+      "center": [
+        86,
+        195
+      ],
+      "radius": 53,
+      "kind": "wheel",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-rear-wheel.png",
+      "skinDependent": false
+    },
+    "front-wheel": {
+      "center": [
+        283,
+        195
+      ],
+      "radius": 54,
+      "kind": "wheel",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-front-wheel.png",
+      "skinDependent": false
+    },
+    "chassis": {
+      "kind": "rigid",
+      "rearAxle": [
+        86,
+        195
+      ],
+      "frontAxle": [
+        283,
+        195
+      ],
+      "swingarmPivot": [
+        144,
+        190
+      ],
+      "headTube": [
+        244,
+        122
+      ],
+      "peg": [
+        174,
+        190
+      ],
+      "grip": [
+        242,
+        103
+      ],
+      "shockTop": [
+        129,
+        151
+      ],
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-chassis.png",
+      "skinDependent": false
+    },
+    "swingarm": {
+      "a": [
+        144,
+        190
+      ],
+      "b": [
+        86,
+        195
+      ],
+      "kind": "segment",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-swingarm.png",
+      "skinDependent": false
+    },
+    "shock": {
+      "a": [
+        129,
+        151
+      ],
+      "b": [
+        143,
+        185
+      ],
+      "kind": "segment",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-shock.png",
+      "skinDependent": false
+    },
+    "fork": {
+      "a": [
+        244,
+        122
+      ],
+      "b": [
+        283,
+        195
+      ],
+      "kind": "segment",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-fork.png",
+      "skinDependent": false
+    },
+    "handlebar": {
+      "a": [
+        244,
+        122
+      ],
+      "b": [
+        242,
+        103
+      ],
+      "kind": "segment",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-handlebar.png",
+      "skinDependent": false
+    },
+    "helmet": {
+      "neck": [
+        166,
+        70
+      ],
+      "kind": "rigid",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-helmet.png",
+      "skinDependent": true
+    },
+    "torso": {
+      "a": [
+        137,
+        122
+      ],
+      "b": [
+        164,
+        79
+      ],
+      "kind": "segment",
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-torso.png",
+      "skinDependent": true
+    },
+    "upper-arm": {
+      "a": [
+        164,
+        79
+      ],
+      "b": [
+        190,
+        104
+      ],
+      "kind": "segment",
+      "overlapRadius": [
+        10,
+        9
+      ],
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-upper-arm.png",
+      "skinDependent": true
+    },
+    "forearm": {
+      "a": [
+        190,
+        104
+      ],
+      "b": [
+        242,
+        103
+      ],
+      "kind": "segment",
+      "overlapRadius": [
+        8,
+        0
+      ],
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-forearm.png",
+      "skinDependent": true
+    },
+    "thigh": {
+      "a": [
+        137,
+        122
+      ],
+      "b": [
+        181,
+        136
+      ],
+      "kind": "segment",
+      "overlapRadius": [
+        10,
+        9
+      ],
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-thigh.png",
+      "skinDependent": true
+    },
+    "shin": {
+      "a": [
+        181,
+        136
+      ],
+      "b": [
+        174,
+        190
+      ],
+      "ankle": [
+        161,
+        178
+      ],
+      "kind": "segment",
+      "overlapRadius": [
+        8,
+        0
+      ],
+      "rect": [
+        0,
+        0,
+        371,
+        265
+      ],
+      "file": "classic-shin.png",
+      "skinDependent": true
+    }
+  },
+  "layerOrderBackToFront": [
+    "rear-wheel",
+    "front-wheel",
+    "shock",
+    "swingarm",
+    "chassis",
+    "fork",
+    "handlebar",
+    "thigh",
+    "shin",
+    "torso",
+    "upper-arm",
+    "forearm",
+    "helmet"
+  ],
+  "skins": [
+    "classic",
+    "forest",
+    "rally",
+    "burgundy",
+    "champion"
+  ],
+  "filePattern": "{skin}-{part}.png",
+  "sourcePattern": "../../sources/rig/{skin}.aseprite",
+  "neutralCompositePattern": "{skin}.png",
+  "jointConvention": "a attaches to the proximal joint; b attaches to the distal joint. Transform the full untrimmed rectangle using both anchors. Helmet rotates about neck. The shin b is the foot contact at [174,190], not the ankle.",
+  "rendering": "nearest sampling for rotating parts; never floor world-space anchors before interpolation. All PNG alpha is 0/255.",
+  "poseStudy": "pose-study.json",
+  "oldMenuPoses": "../../assets/skins/*-sheet.png remain historical menu pose keys; do not drive the articulated rig with those frames.",
+  "notes": [
+    "Bike parts are identical across all five skins. Only rider clothing color changes.",
+    "Use the wheel centers and angles from the existing physics. This manifest does not change physics.",
+    "Two-link joints and suspension transforms are presentation only. Rest lengths derive from a/b.",
+    "Do not stretch the complete hero image to two wheel contacts. Transform independent parts.",
+    "Layer masks for locked cosmetics affect rider parts only; preserve bike colors."
+  ]
+}

@@ -1,0 +1,600 @@
+/* Existing V6 artwork. Export hashes and attribution live in asset-provenance.json. */
+@font-face {
+  font-family: Tiny5;
+  src: url('/art/pixel-v6/fonts/Tiny5-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+:root { font-family: Tiny5, sans-serif; --paper: #eee9ca; --yellow: #efc84a; }
+.brand { font: 400 60px/1 Tiny5, sans-serif; height: 60px; text-shadow: none; }
+.brand::after { display: none; }
+.control, .range-label, .menu-hero, .level-list, .level-row { border-radius: 0; }
+.control, .range-label {
+  height: 48px; padding: 0 8px 3px; font-size: 20px; line-height: 24px;
+  box-shadow: none; background: #eee9ca; color: #09151f;
+}
+.control::before { display: none; }
+.control.utility { background: #263746; }
+.control:disabled { box-shadow: none; }
+.range-label, .instrument {
+  border-style: solid; border-width: 6px 6px 9px;
+  border-image: url('/art/pixel-v6/ui/plate-hud.png') 6 6 9 6 fill / 6px 6px 9px 6px / 0 stretch;
+  background: none; image-rendering: pixelated;
+}
+.range-label { padding: 0; }
+.pixel-icon { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.level-menu { background: #09151fe8; }
+.menu-brand { left: 32px; top: 32px; width: 300px; }
+.level-menu .tagline { display: block; left: 32px; top: 100px; font-size: 20px; line-height: 24px; }
+/* The rig's tire contact is at 85% of its fitted slot. Keep its existing scale
+   while anchoring the menu road at the approved 81% of the window height. */
+.menu-hero {
+  display: block; left: 32px; top: 81%; width: 36%;
+  height: min(260px, calc(36vw * 630 / 1022)); transform: translateY(-85%); background: #142330;
+}
+.menu-progress { display: block; left: 32px; top: calc(81% + 24px); width: 36%; }
+.menu-progress h3, .menu-progress progress { display: none; }
+.menu-progress p { margin: 0; font: 400 20px/24px Tiny5, sans-serif; }
+.level-sheet { display: flex; position: absolute; left: 42%; right: 32px; top: 24px; bottom: 32px; }
+.menu-heading { position: static; width: auto; min-height: 48px; }
+.menu-heading h2 { font-size: 40px; line-height: 48px; }
+.level-pages { position: static; margin: 16px 0 0; flex: 0 0 48px; }
+.list-head { position: static; height: 40px; padding: 12px 12px 4px; font-size: 20px; line-height: 24px; }
+.list-head span:last-child { text-align: right; }
+.level-list { position: static; }
+.level-row { min-height: 64px; padding: 8px 12px; gap: 8px; background: #162633; }
+.level-row::after { left: 0; right: 0; background: #2e4050; }
+.level-row[aria-current='true'] { background: #5a7081; }
+.level-no { flex-basis: 30px; font-size: 20px; line-height: 24px; }
+.level-title { font-size: 20px; line-height: 24px; }
+.level-time { flex-basis: 90px; font-size: 20px; line-height: 24px; }
+.menu-bottom { position: static; width: auto; padding-top: 12px; }
+.menu-notices { left: 32px; bottom: 8px; top: auto; width: 36%; max-width: 36%; font-size: 12px; }
+.hud-brand { display: none; }
+.instrument { left: auto; right: 20px; top: 20px; width: 360px; height: 68px; }
+/* Absolute children start at the padding edge, inside the 6px border. */
+.route { left: 10px; top: 0; width: 180px; color: #09151f; }
+.route small { font-size: 20px; line-height: 24px; }
+.clock { left: 10px; top: 20px; color: #09151f; }
+#time { font-size: 30px; line-height: 30px; }
+.hud-actions { left: 206px; right: auto; top: 0; gap: 0; }
+.switch { width: 44px; height: 48px; background-size: 40px 44px; image-rendering: pixelated; }
+.switch .icon-slot, .switch::after, #music::before { display: none; }
+.switch:disabled { opacity: 1; }
+.switch:focus-visible { outline: none; }
+#retry { background-size: 44px 48px; }
+.touch-controls { left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
+.input-pair { gap: 0; }
+.input-pair[data-input-group='speed'] { gap: 8px; }
+.ride-control { width: 105px; height: 72px; padding: 3px 0; }
+.ride-control.pedal-brake, .ride-control.pedal-gas { width: 56px; height: 76px; padding: 4px; }
+.mechanical-art { image-rendering: pixelated; }
+.ride-control:focus-visible .mechanical-art { filter: none; }
+@media (max-height: 450px) and (min-width: 501px) {
+  .menu-brand {
+    left: 24px; top: 28px; width: calc(40% - 48px); height: 40px;
+    font-size: clamp(30px, 6vw, 40px);
+  }
+  .level-menu .tagline { display: none; }
+  .menu-hero { left: 24px; width: calc(38% - 40px); height: min(calc(100dvh - 220px), calc((38vw - 40px) * 630 / 1022)); }
+  .menu-progress { left: 24px; top: calc(81% + 16px); bottom: auto; width: calc(38% - 40px); }
+  .level-sheet { left: 40%; right: 24px; top: 16px; bottom: 12px; }
+  .menu-heading { min-height: 32px; }
+  .menu-heading h2 { font-size: 30px; line-height: 32px; }
+  .level-pages { margin-top: 8px; }
+  .list-head { height: 32px; padding-top: 4px; }
+  .level-row { min-height: 48px; padding-top: 0; padding-bottom: 0; }
+  .menu-bottom { padding-top: 10px; }
+  .menu-bottom .control { height: 48px; }
+  .menu-bottom:has([data-action='resume']) { grid-template-columns: 1fr 1fr; }
+  .menu-notices { left: 24px; width: calc(38% - 40px); max-width: none; bottom: 8px; }
+}
+@media (max-width: 900px) and (min-height: 451px), (max-width: 500px) {
+  .menu-brand { left: 24px; top: 28px; width: 280px; }
+  .level-menu .tagline { left: 24px; top: 88px; }
+  .menu-hero { display: none; }
+  .menu-progress { left: 24px; top: 174px; width: calc(100% - 48px); }
+  .level-sheet { left: 24px; right: 24px; top: 128px; bottom: 32px; }
+  .menu-heading { min-height: 48px; }
+  .menu-heading .back { position: fixed; top: 28px; right: 24px; }
+  .level-pages { margin-top: 36px; }
+  .list-head { height: 52px; padding-top: 20px; }
+  .level-row {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: 48px 24px;
+    gap: 0 8px; min-height: 84px; padding: 6px 12px;
+  }
+  .level-no { align-self: start; padding-top: 6px; }
+  .level-title { align-self: start; padding-top: 2px; font-size: 30px; line-height: 36px; }
+  .level-title.compact { font-size: 20px; line-height: 24px; padding-top: 0; }
+  .level-time { grid-column: 2; text-align: right; }
+  .menu-bottom { padding-top: 24px; }
+  .menu-bottom:has([data-action='resume']) { grid-template-columns: 1fr 1fr; }
+  .menu-notices { left: 24px; right: 24px; width: auto; max-width: none; top: auto; bottom: 8px; }
+  .menu-notices:has([role='status']) { background: #09151f; }
+}
+@media (max-width: 500px) {
+  .instrument { left: 50%; right: auto; transform: translateX(-50%); }
+}
+@media (max-width: 379px) {
+  .instrument { width: calc(100vw - 16px); }
+  .hud-actions { left: auto; right: 4px; }
+  .route { width: calc(100vw - 180px); }
+  .level-title { font-size: 20px; line-height: 24px; padding-top: 0; }
+}
+
+.grip-left { --art-default: url('/art/pixel-v6/ui/grip-left-default.png'); --art-focus: url('/art/pixel-v6/ui/grip-left-focus.png'); --art-pressed: url('/art/pixel-v6/ui/grip-left-pressed.png'); --art-disabled: url('/art/pixel-v6/ui/grip-left-disabled.png'); }
+
+.grip-right { --art-default: url('/art/pixel-v6/ui/grip-right-default.png'); --art-focus: url('/art/pixel-v6/ui/grip-right-focus.png'); --art-pressed: url('/art/pixel-v6/ui/grip-right-pressed.png'); --art-disabled: url('/art/pixel-v6/ui/grip-right-disabled.png'); }
+
+.pedal-brake { --art-default: url('/art/pixel-v6/ui/pedal-brake-default.png'); --art-focus: url('/art/pixel-v6/ui/pedal-brake-focus.png'); --art-pressed: url('/art/pixel-v6/ui/pedal-brake-pressed.png'); --art-disabled: url('/art/pixel-v6/ui/pedal-brake-disabled.png'); }
+
+.pedal-gas { --art-default: url('/art/pixel-v6/ui/pedal-gas-default.png'); --art-focus: url('/art/pixel-v6/ui/pedal-gas-focus.png'); --art-pressed: url('/art/pixel-v6/ui/pedal-gas-pressed.png'); --art-disabled: url('/art/pixel-v6/ui/pedal-gas-disabled.png'); }
+#music { --switch-default: url('/art/pixel-v6/ui/switch-music-default.png'); --switch-focus: url('/art/pixel-v6/ui/switch-music-focus.png'); --switch-pressed: url('/art/pixel-v6/ui/switch-music-pressed.png'); --switch-disabled: url('/art/pixel-v6/ui/switch-music-disabled.png'); }
+#music[aria-pressed='false'] { --switch-default: url('/art/pixel-v6/ui/switch-mute-default.png'); --switch-focus: url('/art/pixel-v6/ui/switch-mute-focus.png'); --switch-pressed: url('/art/pixel-v6/ui/switch-mute-pressed.png'); --switch-disabled: url('/art/pixel-v6/ui/switch-mute-disabled.png'); }
+#retry { --switch-default: url('/art/pixel-v6/ui/restart-v6-default.svg'); --switch-focus: url('/art/pixel-v6/ui/restart-v6-focus.svg'); --switch-pressed: url('/art/pixel-v6/ui/restart-v6-pressed.svg'); --switch-disabled: url('/art/pixel-v6/ui/restart-v6-disabled.svg'); }
+#pause { --switch-default: url('/art/pixel-v6/ui/switch-pause-default.png'); --switch-focus: url('/art/pixel-v6/ui/switch-pause-focus.png'); --switch-pressed: url('/art/pixel-v6/ui/switch-pause-pressed.png'); --switch-disabled: url('/art/pixel-v6/ui/switch-pause-disabled.png'); }
+
+/* Remaining screens reuse the approved V6 frame, font and control family. */
+kbd {
+  border: solid transparent;
+  border-width: 6px 6px 9px;
+  border-image: url('/art/pixel-v6/ui/plate-small.png') 6 6 9 6 / 6px 6px 9px 6px / 0 stretch;
+  border-radius: 0;
+  image-rendering: pixelated;
+  background: #eee9ca;
+  color: #09151f;
+  box-shadow: none;
+}
+.control, .control.primary, .control.utility, .rider-option {
+  border: 0; border-image: none; border-radius: 0; box-shadow: none;
+  padding: 8px 10px;
+  background: #162633;
+  color: var(--paper);
+}
+.rider-option.chosen { background: #5a7081; color: var(--paper); }
+.control:disabled { background: #5a7081; color: #263746; opacity: 1; }
+.control:active:not(:disabled), button.rider-option:active:not(:disabled) { background: #405767; }
+/* Automatic focus preserves activation without decorating the whole control.
+   Tab navigation marks only the label, or a small point for icon-only actions. */
+.control:focus-visible, .rider-option:focus-visible, .level-row:focus-visible,
+.switch:focus-visible, .ride-control:focus-visible {
+  outline: none; box-shadow: none;
+}
+.keyboard-navigation .control:focus-visible > span,
+.keyboard-navigation .music-toggle:focus-visible,
+.keyboard-navigation .rider-option:focus-visible .rider-option-name,
+.keyboard-navigation .level-row:focus-visible .level-title {
+  text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+.keyboard-navigation :is(.control.back, .control[data-page], .switch, .ride-control):focus-visible::after,
+.keyboard-navigation #music:focus-visible::after {
+  content: ''; display: block; position: absolute;
+  top: auto; bottom: 1px; left: calc(50% - 3px); right: auto;
+  width: 6px; height: 6px; background: var(--paper); border-radius: 0;
+  pointer-events: none;
+}
+.control .icon { max-height: 28px; }
+.overlay { background: #09151fb8; }
+.panel.panel {
+  display: flex; flex-direction: column; gap: 16px;
+  width: min(600px, calc(100vw - 32px)); height: auto; min-height: 0;
+  padding: 20px; border: solid transparent; border-width: 6px 6px 9px;
+  border-image: url('/art/pixel-v6/ui/plate-modal.png') 6 6 9 6 fill / 6px 6px 9px 6px / 0 stretch;
+  border-radius: 0; background: none; box-shadow: none; image-rendering: pixelated;
+}
+.panel::before, .panel.panel .panel-brand { display: none; }
+.panel.panel :is(.panel-kicker, h2, .result-caption, .panel-actions, .dialog-art, .reward, .campaign-total, .results, .loading-meter, .tutorial-keyboard, .tutorial-touch) {
+  position: static; width: auto; height: auto; min-height: 0; margin: 0; padding: 0;
+}
+.panel.panel .panel-kicker { justify-content: center; flex-wrap: wrap; font-size: 24px; line-height: 28px; text-align: center; gap: 4px 12px; }
+.panel .panel-course-name { max-width: 100%; font-size: 20px; line-height: 24px; }
+.panel.panel h2 { font-size: 36px; line-height: 40px; text-align: center; }
+.panel .result-caption { text-align: center; }
+.panel .result-caption p { font-size: 20px; line-height: 24px; }
+.panel .result-value { margin-top: 4px; font-size: 44px; line-height: 48px; }
+.panel.panel .dialog-art { width: 100%; height: 156px; }
+.panel.panel.ad-pending .dialog-art, .panel.panel.error-panel .dialog-art { display: none; }
+.panel.panel .panel-actions { display: grid; gap: 12px; }
+.panel .control { min-height: 48px; height: auto; }
+.panel .reward { gap: 16px; min-height: 128px; }
+.panel .reward canvas { height: 128px; }
+.panel .reward :is(p, h3) { font-size: 20px; line-height: 24px; }
+.panel .reward h3 { font-size: 28px; line-height: 32px; }
+.panel .campaign-total, .panel .results li { font-size: 20px; line-height: 24px; }
+.panel.panel .results { max-height: 35dvh; flex: 1; }
+.panel.panel .loading-meter { height: 12px; min-height: 12px; border-radius: 0; }
+.panel .ad-wait, .panel .ad-wait p + p, .pause-music p { font-size: 20px; line-height: 24px; }
+.rider-option { height: 64px; padding: 6px 10px; }
+.rider-option-name, .rider-option-state, .rider-selection p, .rider-progress { font-size: 20px; line-height: 24px; }
+.rider-option.locked { color: #a0b1b9; }
+@media (max-height: 450px) and (min-width: 501px) {
+  .panel.panel { width: min(780px, calc(100vw - 32px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; padding: 16px; }
+  .panel.panel > :not(.panel-actions) { grid-column: 1; }
+  .panel.panel .panel-actions { grid-column: 2; grid-row: 1 / span 6; align-self: center; }
+  .panel.panel .dialog-art { display: none; }
+  .panel.panel .reward { min-height: 0; }
+  .panel.panel .panel-kicker { font-size: 20px; line-height: 24px; }
+  .panel.panel h2 { font-size: 30px; line-height: 32px; }
+  .panel.panel.loading-panel > * { grid-column: 1 / -1; }
+  .panel.panel.loading-panel .dialog-art { display: block; height: 100px; }
+  .panel.panel .result-value { font-size: 36px; line-height: 40px; }
+  .panel .action-pair { grid-template-columns: 1fr; }
+}
+
+/* Keep the native range semantics and 44px hit area with pixel geometry. */
+#music-volume { appearance: none; -webkit-appearance: none; background: transparent; border-radius: 0; }
+#music-volume::-webkit-slider-runnable-track { height: 4px; background: #7d929d; border-radius: 0; }
+#music-volume::-moz-range-track { height: 4px; background: #7d929d; border-radius: 0; }
+#music-volume::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none; width: 12px; height: 20px;
+  margin-top: -8px; border: 2px solid #09151f; border-radius: 0; background: #f4cb66;
+}
+#music-volume::-moz-range-thumb {
+  box-sizing: border-box; width: 12px; height: 20px;
+  border: 2px solid #09151f; border-radius: 0; background: #f4cb66;
+}
+#music-volume:focus-visible { outline: 2px solid #f4cb66; outline-offset: 2px; }
+
+@media (min-width: 901px) and (min-height: 451px) {
+  .rider-menu .tagline { top: 110px; line-height: 24px; }
+  .rider-preview > canvas { top: 154px; }
+}
+
+@media (max-width: 374px) {
+  .touch-controls { left: max(12px, env(safe-area-inset-left)); }
+  .input-pair[data-input-group='lean'] .ride-control {
+    width: min(98px, calc((100vw - 164px) / 2));
+    height: auto;
+    aspect-ratio: 105 / 72;
+    padding: 2.8px 0;
+  }
+}
+
+/* The loading scene uses the approved full-frame day composition. Other
+   decorative previews retain their existing panel and action layouts. */
+.panel.panel.loading-panel {
+  position: fixed; inset: 0; display: block; width: 100vw; height: 100dvh;
+  max-height: none; margin: 0; padding: 0; border: 0; border-image: none; background: #8eb5ce;
+}
+.panel.panel.loading-panel .dialog-art {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  object-fit: fill; z-index: 0;
+}
+.panel.panel.loading-panel .panel-brand {
+  position: absolute; display: block; top: max(20px, env(safe-area-inset-top));
+  left: 50%; width: min(70vw, 300px); height: auto; transform: translateX(-50%); z-index: 1;
+}
+.panel.panel.loading-panel .panel-kicker { display: none; }
+.panel.panel.loading-panel h2 {
+  position: absolute; top: auto; bottom: 16%; margin: 0; left: 16px; width: calc(100% - 32px); z-index: 1;
+  color: #fff5d3; text-shadow: 2px 2px #142330;
+}
+.panel.panel.loading-panel .loading-meter {
+  position: absolute; top: auto; bottom: 10%; left: 20%; width: 60%; z-index: 1;
+}
+
+.tutorial-guidance {
+  position: fixed; z-index: 5; bottom: 35%;
+  width: min(300px, calc(100vw - 32px)); padding: 10px 12px;
+  background: #101d2ef2; border: 0; color: #fff4d4;
+  font-size: 20px; line-height: 1.2; pointer-events: none;
+}
+.tutorial-guidance[hidden] { display: none; }
+.tutorial-guidance[data-step="gas"] { right: max(16px, env(safe-area-inset-right)); }
+.tutorial-guidance[data-step="lean"] { left: max(16px, env(safe-area-inset-left)); }
+.tutorial-guidance p { margin: 0; }
+.tutorial-guidance .guidance-keyboard { margin-top: 6px; font-size: 18px; color: #b9ced9; }
+.input-pair[data-guided="true"] { outline: 2px solid #efd067; outline-offset: 4px; }
+@media (pointer: coarse) { .tutorial-guidance .guidance-keyboard { display: none; } }
+@media (max-height: 450px) and (min-width: 501px) {
+  .tutorial-guidance { top: 104px; bottom: auto; width: min(280px, 44vw); font-size: 18px; padding: 8px 10px; }
+  .tutorial-guidance .guidance-keyboard { font-size: 16px; }
+}
+
+/* Intro content participates in panel layout in both control presentations. */
+.panel.panel .tutorial-touch { gap: 12px; font-size: 20px; line-height: 24px; }
+.panel.panel :is(.tutorial-touch, .tutorial-keyboard) p { margin: 0; }
+.panel.panel .tutorial-keyboard > p { margin-top: 12px; font-size: 20px; line-height: 24px; }
+@media (max-height: 450px) and (min-width: 501px) {
+  .panel.panel .tutorial-touch { gap: 8px; font-size: 18px; line-height: 22px; }
+}
+
+/* Decorative city fills its existing owner; the original slot still sizes the rig. */
+.city-scene { isolation: isolate; }
+.city-scene > .city-scene-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: -1; pointer-events: none; object-fit: fill;
+}
+.city-scene .city-rider-slot { opacity: 0; }
+.city-scene .menu-hero { background: transparent; }
+
+.panel.panel > .city-scene-canvas { grid-area: auto; }
+
+/* Footer content reserves space; only the track list normally scrolls. The
+   sheet itself remains scrollable when browser chrome leaves very little height. */
+.level-sheet { overflow: auto; padding-bottom: env(safe-area-inset-bottom); }
+.menu-heading, .list-head, .menu-bottom, .menu-notices { flex-shrink: 0; }
+.level-list { min-height: 48px; }
+.menu-bottom { grid-template-columns: minmax(0, 1fr); }
+.menu-bottom:has([data-action='resume']) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.menu-bottom .control { min-height: 48px; height: auto; overflow-wrap: anywhere; }
+.menu-notices {
+  position: static; width: auto; max-width: none; margin-top: 8px;
+  font-size: 12px; line-height: 1.4;
+}
+.menu-notices p { margin: 0 0 4px; background: none; }
+
+/* Approved menu typography and native full-screen attribution view. */
+.music-credits { border: 0; padding: 0; background: none; cursor: pointer; }
+.credits-dialog {
+  box-sizing: border-box; position: fixed; inset: 0; width: 100%; height: 100%;
+  max-width: none; max-height: none; margin: 0; border: 0; overflow: hidden;
+}
+.credits-dialog[open] { display: flex; }
+.credits-dialog:not([open]) { display: none; }
+.credits-dialog::backdrop { background: #142330; }
+.credits-body > p { margin: 0 0 24px; }
+.credits-body > p[hidden] { display: none; }
+.credits-copy { min-height: 44px; }
+
+.level-menu .menu-brand {
+  width: 38%;
+  font-size: clamp(60px,7.5vw,96px);
+  height: 96px;
+  line-height: 1;
+}
+.level-menu .tagline {
+  top: calc(40px + clamp(60px,7.5vw,96px));
+  width: 36%;
+  font: 400 28px/32px Tiny5,sans-serif;
+  color: var(--yellow);
+}
+.level-menu .menu-progress p {
+  font: 400 28px/32px Tiny5,sans-serif;
+  color: var(--paper);
+}
+.level-menu .menu-progress .progress-value {
+  display: block;
+  font: 400 44px/44px Tiny5,sans-serif;
+  color: var(--paper);
+  white-space: nowrap;
+}
+.level-menu .menu-notices {
+  font: 400 24px/28px Tiny5,sans-serif;
+  margin-top: 8px;
+}
+.level-menu .music-credits {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--paper);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+}
+.music-credits:hover {
+  color: var(--yellow);
+}
+.music-credits:focus-visible,.credits-dialog a:focus-visible,.credits-back:focus-visible {
+  outline: 3px solid #efc84a;
+  outline-offset: 3px;
+}
+.credits-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #142330;
+  color: #eee9ca;
+  font: 400 24px/30px Tiny5,sans-serif;
+  flex-direction: column;
+  padding: 24px max(24px,calc((100vw - 1040px)/2));
+  box-sizing: border-box;
+}
+.credits-dialog[hidden] {
+  display: none;
+}
+.credits-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 4px solid #607784;
+  flex-shrink: 0;
+}
+.credits-dialog header > h2 {
+  font: 400 48px/48px Tiny5,sans-serif;
+  margin: 0;
+}
+.credits-back {
+  font: 400 28px/32px Tiny5,sans-serif;
+  color: #142330;
+  background: #eee9ca;
+  border: 4px solid #a8b0a2;
+  border-bottom-color: #788577;
+  padding: 6px 20px;
+  min-height: 52px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #091720;
+  flex-shrink: 0;
+}
+.credits-back:hover {
+  background: #fff5cf;
+}
+.credits-back:active {
+  transform: translate(2px,2px);
+  box-shadow: 2px 2px 0 #091720;
+}
+.credits-body {
+  overflow: auto;
+  min-height: 0;
+  padding: 20px 12px 24px 0;
+  overscroll-behavior: contain;
+  scrollbar-color: #eee9ca #2d4253;
+  scrollbar-width: thin;
+}
+.credits-content>p {
+  margin: 0 0 24px;
+  max-width: 880px;
+}
+.credits-content article {
+  padding: 20px 0;
+  border-top: 2px solid #42596a;
+  max-width: 880px;
+}
+.credits-content h2 {
+  font: 400 32px/36px Tiny5,sans-serif;
+  margin: 0 0 8px;
+}
+.credits-content article p {
+  margin: 8px 0 0;
+}
+.credits-body a {
+  color: #efc84a;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.credits-content article p:first-of-type {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.credits-content article p:first-of-type a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.source-url {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 0;
+}
+.source-url input {
+  min-width: 120px;
+  flex: 1;
+  background: #213949;
+  border: 2px solid #607784;
+  color: #eee9ca;
+  font: 20px/28px Tiny5,sans-serif;
+  padding: 8px;
+}
+.source-url button {
+  font: 24px/28px Tiny5,sans-serif;
+  background: #eee9ca;
+  color: #142330;
+  border: 2px solid #a8b0a2;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.source-url span {
+  flex-basis: 100%;
+}
+@media(min-width:901px) and (min-height:451px) and (max-height:620px) {
+  .level-menu .menu-progress p {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .level-menu .menu-progress .progress-value {
+    font-size: 36px;
+    line-height: 36px;
+  }
+}
+@media(max-height:450px) and (min-width:501px) {
+  .level-menu .menu-brand {
+    width: calc(40% - 48px);
+    font-size: 48px;
+    height: 48px;
+  }
+  .level-menu .menu-progress p {
+    font-size: 20px;
+    line-height: 22px;
+  }
+  .level-menu .menu-progress .progress-value {
+    display: block;
+    font-size: 28px;
+    line-height: 28px;
+    margin-left: 0;
+  }
+  .level-menu .menu-notices {
+    font-size: 20px;
+    line-height: 24px;
+  }
+  .credits-dialog {
+    padding: 12px 24px;
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .credits-dialog header {
+    padding-bottom: 12px;
+  }
+  .credits-dialog header > h2 {
+    font-size: 36px;
+    line-height: 40px;
+  }
+  .credits-body {
+    padding-top: 12px;
+  }
+  .credits-content h2 {
+    font-size: 28px;
+    line-height: 32px;
+  }
+}
+@media(max-width:900px) and (min-height:451px),(max-width:500px) {
+  .level-menu .menu-brand {
+    width: calc(100% - 48px);
+    font-size: 60px;
+    height: 60px;
+  }
+  .level-menu .tagline {
+    top: 88px;
+    width: calc(100% - 48px);
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .level-menu .menu-progress p {
+    font-size: 24px;
+    line-height: 28px;
+  }
+  .level-menu .menu-progress .progress-value {
+    display: inline;
+    font-size: 28px;
+    line-height: 28px;
+    margin-left: 6px;
+  }
+  .level-menu .menu-notices {
+    font-size: 22px;
+    line-height: 26px;
+  }
+  .credits-dialog {
+    padding: 20px;
+    font-size: 22px;
+    line-height: 28px;
+  }
+  .credits-dialog header {
+    align-items: flex-start;
+    gap: 16px;
+    padding-bottom: 16px;
+  }
+  .credits-dialog header > h2 {
+    font-size: 32px;
+    line-height: 34px;
+  }
+  .credits-back {
+    font-size: 24px;
+    line-height: 28px;
+    padding: 6px 12px;
+    min-height: 48px;
+  }
+  .credits-content h2 {
+    font-size: 28px;
+    line-height: 32px;
+  }
+}
+.source-url input {
+  box-sizing: border-box;
+  user-select: text;
+}
