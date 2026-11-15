@@ -1,5 +1,5 @@
 import { t } from './i18n.ts';
-import { icon } from './controls.ts';
+import { physicalKeyGlyph } from './physical-key.ts';
 import { keyForAction, layoutHintValues, type ControlLayout, type DrivingKey } from './control-layout.ts';
 
 export function logo(className = ''): string {
@@ -12,7 +12,7 @@ export function button(label: string, action: string, primary = false): string {
 }
 
 export function tutorialMarkup(layout: ControlLayout = 'classic'): string {
-  const key = (action: DrivingKey) => icon(keyForAction(action, layout).slice(5).toLowerCase());
+  const key = (action: DrivingKey) => physicalKeyGlyph(keyForAction(action, layout));
   const rows = [
     `<div class="tutorial-keys"><kbd>${key('ArrowUp')}</kbd></div><span>${t('controls.gas')}</span>`,
     `<div class="tutorial-keys"><kbd>${key('ArrowDown')}</kbd></div><span>${t('controls.brake')}</span>`,
