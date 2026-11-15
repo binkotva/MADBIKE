@@ -101,6 +101,15 @@ test('RU and EN guidance is generated from the same keyboard mapping, not touch 
     assert.equal(translate('layout.entry', language), language === 'ru' ? 'Управление' : 'Controls');
     assert.equal(translate('layout.entry', language), translate('layout.title', language));
     assert.equal(translate('layout.choose', language), language === 'ru' ? 'Выберите управление' : 'Choose controls');
+    for (const [key, ru, en] of [
+      ['layout.classic', 'Классическое', 'Classic'],
+      ['layout.alternative', 'Альтернативное', 'Alternative'],
+    ] as const) {
+      const name = translate(key, language);
+      const expected = language === 'ru' ? ru : en;
+      assert.equal(name, expected);
+      assert.equal(translate('layout.active', language, { name }), `${language === 'ru' ? 'Сейчас' : 'Active'}: ${expected}`);
+    }
     assert.match(translate('tutorial.gas_key', language, layoutHintValues('alternative')), /→/);
     assert.match(translate('tutorial.lean_key', language, layoutHintValues('alternative')), /↓ \/ ↑/);
     assert.doesNotMatch(translate('tutorial.lean_key', language, layoutHintValues('alternative')), /\{/);
