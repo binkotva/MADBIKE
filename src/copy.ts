@@ -349,7 +349,7 @@ export const copy = {
   },
   "layout.choose": { "ru": "Выберите управление", "en": "Choose controls" },
   "layout.title": { "ru": "Управление", "en": "Controls" },
-  "layout.entry": { "ru": "Клавиатура", "en": "Keyboard" },
+  "layout.entry": { "ru": "Управление", "en": "Controls" },
   "layout.classic": { "ru": "Классическая", "en": "Classic" },
   "layout.alternative": { "ru": "Альтернативная", "en": "Alternative" },
   "layout.active": { "ru": "Сейчас: {name}", "en": "Active: {name}" },
