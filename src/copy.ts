@@ -353,6 +353,7 @@ export const copy = {
   "key.ArrowLeft": { "ru": "Стрелка влево", "en": "Left arrow" },
   "key.ArrowRight": { "ru": "Стрелка вправо", "en": "Right arrow" },
   "key.pair": { "ru": "{arrow} или {letter}", "en": "{arrow} or {letter}" },
+  "key.or": { "ru": "или", "en": "or" },
   "layout.title": { "ru": "Управление", "en": "Controls" },
   "layout.entry": { "ru": "Управление", "en": "Controls" },
   "layout.classic": { "ru": "Классическое", "en": "Classic" },

@@ -47,9 +47,18 @@ test('chooser and Settings show both alias maps but only arrows navigate radio c
       const applied: string[] = [];
       const dialog = new sandbox.exports.ControlDialog({ inert: false }, prefs, value => applied.push(value));
       dialog.show(firstChoice, () => {});
-      const aliases = [...surface.innerHTML.matchAll(/class="key-alias"[^>]*>\/ ([WASD])<\/span>/g)]
+      const aliases = [...surface.innerHTML.matchAll(/<text\b[^>]*>([WASD])<\/text>/g)]
         .map(match => match[1]);
       assert.deepEqual(aliases, ['W', 'S', 'A', 'D', 'D', 'A', 'S', 'W']);
+      assert.equal((surface.innerHTML.match(/<kbd\b/g) ?? []).length, 16, 'two equivalent keycaps per named action');
+      assert.equal((surface.innerHTML.match(new RegExp(`class="key-alternative"[^>]*>${language === 'ru' ? 'или' : 'or'}<`, 'g')) ?? []).length, 8);
+      assert.doesNotMatch(surface.innerHTML, /key-alias|\/ [WASD]</, 'rejected slash/plain-letter representation is gone');
+      const applyLabel = language === 'ru' ? (firstChoice ? 'Подтвердить' : 'Применить') : (firstChoice ? 'Confirm' : 'Apply');
+      assert.ok(surface.innerHTML.includes(`data-controls-action="apply">${applyLabel}</button>`));
+      if (firstChoice) {
+        assert.match(surface.innerHTML, /class="controls-location"/);
+        assert.doesNotMatch(surface.innerHTML, /data-controls-action="back"/);
+      } else assert.match(surface.innerHTML, /data-controls-action="back"/);
       assert.doesNotMatch(surface.innerHTML, /aria-label="(?:Arrow|Key)/);
       focused.length = 0;
       for (const code of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) {
@@ -90,7 +99,7 @@ test('production assets exclude local provenance reports while retaining game as
   assert.ok(!names.includes('art/pixel-v6/rig/articulation-study.png'));
 });
 
-test('physical keyboard hints preserve the complete filled-cell family in both layouts and locales', async () => {
+test('C03 tutorial names four actions with equivalent caps and preserves every arrow cell in both layouts and locales', async () => {
   const result = await build({
     root, configFile: false, envDir: false, publicDir: false, logLevel: 'silent',
     build: { ssr: 'src/ui.ts', write: false, emptyOutDir: false, rollupOptions: { output: { format: 'cjs' } } },
@@ -119,11 +128,23 @@ test('physical keyboard hints preserve the complete filled-cell family in both l
       alternative: ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'],
     })) {
       const markup = sandbox.exports.tutorialMarkup(layout);
-      const aliases = [...markup.matchAll(/class="key-alias"[^>]*>\/ ([WASD])<\/span>/g)]
+      const aliases = [...markup.matchAll(/<text\b[^>]*>([WASD])<\/text>/g)]
         .map(match => match[1]);
       assert.deepEqual(aliases, layout === 'classic' ? ['W', 'S', 'A', 'D'] : ['D', 'A', 'S', 'W']);
       assert.match(markup, language === 'ru' ? /Стрелка вверх или W/ : /Up arrow or W/);
-      const keys = [...markup.matchAll(/<kbd\b[^>]*>(.*?)<\/kbd>/gs)].map(match => match[1]!);
+      assert.equal((markup.match(/<kbd\b/g) ?? []).length, 8);
+      assert.equal((markup.match(/class="tutorial-row"/g) ?? []).length, 4);
+      const labels = [...markup.matchAll(/class="tutorial-action">([^<]+)</g)].map(match => match[1]);
+      assert.deepEqual(labels, language === 'ru'
+        ? ['Газ', 'Тормоз', 'Наклон назад', 'Наклон вперёд'] : ['Accelerate', 'Brake', 'Lean back', 'Lean forward']);
+      const layoutName = language === 'ru' ? (layout === 'classic' ? 'Классическое' : 'Альтернативное')
+        : (layout === 'classic' ? 'Classic' : 'Alternative');
+      assert.ok(markup.includes(`class="tutorial-layout">${layoutName}</p>`));
+      assert.equal((markup.match(new RegExp(`class="key-alternative"[^>]*>${language === 'ru' ? 'или' : 'or'}<`, 'g')) ?? []).length, 4);
+      assert.match(markup, /class="tutorial-touch"><p>.+<\/p><p>.+<\/p><\/div>/);
+      assert.match(markup, /data-action="begin"/);
+      assert.doesNotMatch(markup, /key-alias|\/ [WASD]</);
+      const keys = [...markup.matchAll(/<kbd class="arrow-key"[^>]*>(.*?)<\/kbd>/gs)].map(match => match[1]!);
       assert.equal(keys.length, 4);
       keys.forEach((key, index) => {
         assert.doesNotMatch(key, /<img\b|<image\b|<path\b|[↑↓←→]/, `${language}/${layout}/${order[index]}`);

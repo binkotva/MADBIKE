@@ -74,15 +74,15 @@
 }
 .physical-key-glyph { display: block; width: 36px; height: 28px; pointer-events: none; }
 .physical-key-pair { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.key-alias { white-space: nowrap; }
+.key-alternative { width: 32px; flex: 0 0 32px; text-align: center; white-space: nowrap; color: #b5c1c5; font: 400 16px/20px Tiny5, sans-serif; }
+.physical-key-letter { display: block; position: absolute; left: 0; top: 0; pointer-events: none; }
 .layout-row > span:last-child { min-width: 0; }
 .layout-row .physical-key-glyph { position: absolute; left: 0; top: 0; }
-.tutorial-keys kbd { position: relative; }
-.tutorial-keyboard .tutorial-row { flex-wrap: wrap; gap: 0 12px; }
-.tutorial-keyboard .tutorial-keys { width: 176px; }
-.tutorial-keyboard .key-alias { font-size: 20px; }
+.tutorial-keys kbd { position: relative; width: 48px; height: 48px; flex: 0 0 48px; }
+.tutorial-keys .key-alternative { width: 40px; flex-basis: 40px; font-size: 18px; line-height: 22px; }
 /* Absolute offsets start inside the preserved 6px top/side tutorial rim. */
 .tutorial-keys .physical-key-glyph { position: absolute; left: 0; top: 2px; }
+.tutorial-keys .physical-key-letter { left: -6px; top: -6px; }
 .controls-actions { display: flex; gap: 12px; margin-top: 8px; }
 .controls-actions button {
   min-width: 0;
@@ -108,6 +108,7 @@
 .control-dialog[data-warning='true'] .layout-option { min-height: 154px; padding-bottom: 10px; }
 .control-dialog[data-warning='true'] .layout-row { line-height: 26px; margin-top: 0; }
 .control-dialog[data-warning='true'] .layout-row kbd { height: 26px; }
+.control-dialog[data-warning='true'] .layout-row .physical-key-letter { top: -1px; }
 .controls-retention { color: var(--paper); font: 400 18px/22px Tiny5, sans-serif; margin: 8px 0 0; }
 .menu-bottom .keyboard-entry { flex: 1; }
 body[data-keyboard='false'] .tutorial-keyboard,
@@ -116,6 +117,29 @@ body[data-keyboard='false'] .tutorial-touch { display: grid; gap: 24px; position
 body[data-keyboard='true'] .tutorial-keyboard { display: block; }
 body[data-keyboard='true'] .guidance-keyboard { display: block; }
 body[data-keyboard='true'] .tutorial-touch { display: none; }
+.tutorial-layout { display: none; }
+/* C03 keyboard tutorial: four action-owned groups in flow, never a fixed-height
+   combined-lean row. This overrides only this panel's inherited short layout. */
+body[data-keyboard='true'] .panel.panel.tutorial-panel {
+  display: flex;
+  width: min(680px, calc(100vw - 32px));
+  height: auto;
+  padding: 6px 18px 2px;
+  gap: 0;
+}
+body[data-keyboard='true'] .tutorial-panel h2 { font-size: 30px; line-height: 34px; }
+body[data-keyboard='true'] .tutorial-panel > * { flex-shrink: 0; }
+body[data-keyboard='true'] .tutorial-layout { display: block; margin: 1px 0 0; text-align: center; color: #b5c1c5; font: 400 18px/22px Tiny5, sans-serif; }
+body[data-keyboard='true'] .panel.panel .tutorial-keyboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 28px;
+  margin-top: 15px;
+}
+.tutorial-keyboard .tutorial-row { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 78px; font: 400 22px/22px Tiny5, sans-serif; }
+.tutorial-keyboard .tutorial-keys { width: 144px; }
+body[data-keyboard='true'] .panel.panel.tutorial-panel .panel-actions { grid-column: auto; grid-row: auto; align-self: stretch; margin-top: 28px; }
+body[data-keyboard='true'] .tutorial-panel .panel-actions .control { min-height: 44px; }
 .pause-panel.has-keyboard .panel-actions { gap: 8px; }
 @media (max-width: 500px) {
   .controls-surface { width: 328px; max-width: 100%; padding: 12px 10px 18px; }
@@ -128,22 +152,29 @@ body[data-keyboard='true'] .tutorial-touch { display: none; }
   .control-dialog[data-warning='true'] .layout-option { min-height: 180px; }
   .control-dialog[data-warning='true'] .layout-row { line-height: 28px; margin-top: 2px; }
   .control-dialog[data-warning='true'] .layout-row kbd { height: 28px; }
+  .control-dialog[data-warning='true'] .layout-row .physical-key-letter { top: 0; }
   .controls-surface .controls-touch { margin-top: 20px; }
   .controls-surface .controls-status { margin-top: 12px; }
   .controls-actions { margin-top: 30px; }
   .controls-surface .controls-warning:not([hidden]) + .controls-actions { margin-top: 12px; }
-  body[data-keyboard='true'] .tutorial-panel { height: 360px; }
-  body[data-keyboard='true'] .tutorial-panel .panel-actions { top: 280px; }
+  body[data-keyboard='true'] .panel.panel .tutorial-keyboard { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 }
 @media (max-height: 450px) and (min-width: 501px) {
   .controls-surface { padding: 8px 10px; }
   .controls-surface p { margin: 4px 0; font-size: 17px; line-height: 20px; }
   .controls-surface .controls-active { margin: -12px 0 10px; }
   .controls-actions { margin-top: 6px; }
+  /* Match the accepted compact Settings state without removing chooser copy,
+     imposing its height on portrait, or hiding wrapped EN warnings. */
+  .control-dialog[data-mode='settings'][data-warning='true'] .controls-surface {
+    display: flex; flex-direction: column; width: min(635px, 100%); min-height: 343px; padding: 8px 12px 7px;
+  }
+  .control-dialog[data-mode='settings'][data-warning='true'] .controls-surface h2 { margin-bottom: 3px; }
+  .control-dialog[data-mode='settings'][data-warning='true'] .controls-active { margin: 0 0 9px; font-size: 18px; line-height: 22px; }
+  .control-dialog[data-mode='settings'][data-warning='true'] .layout-name { margin-bottom: 2px; }
+  .control-dialog[data-mode='settings'][data-warning='true'] .controls-warning { margin: 7px 0 0; font-size: 18px; line-height: 22px; }
+  .control-dialog[data-mode='settings'][data-warning='true'] .controls-actions { margin-top: auto; padding-top: 12px; }
 }
 @media (max-height: 620px) and (max-width: 500px) {
   .control-dialog { place-items: start center; }
-}
-@media (max-width: 360px) {
-  .tutorial-keyboard .tutorial-keys { width: auto; min-width: 84px; }
 }

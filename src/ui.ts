@@ -1,6 +1,6 @@
 import { t } from './i18n.ts';
 import { physicalKeyHint } from './physical-key.ts';
-import { keyForAction, type ControlLayout, type ArrowKey } from './control-layout.ts';
+import { keyForAction, type ControlLayout } from './control-layout.ts';
 
 export function logo(className = ''): string {
   return `<div class="brand ${className}" aria-label="Mad Bike">MAD BIKE</div>`;
@@ -12,13 +12,12 @@ export function button(label: string, action: string, primary = false): string {
 }
 
 export function tutorialMarkup(layout: ControlLayout = 'classic'): string {
-  const key = (action: ArrowKey) => physicalKeyHint(keyForAction(action, layout));
-  const rows = [
-    `<div class="tutorial-keys">${key('ArrowUp')}</div><span>${t('controls.gas')}</span>`,
-    `<div class="tutorial-keys">${key('ArrowDown')}</div><span>${t('controls.brake')}</span>`,
-    `<div class="tutorial-keys">${key('ArrowLeft')}${key('ArrowRight')}</div><span>${t('controls.lean_group')}</span>`,
-  ];
-  return `<h2 id="panel-title">${t('tutorial.title')}</h2><div class="tutorial-keyboard">${rows.map(row => `<div class="tutorial-row">${row}</div>`).join('')}</div>
+  const actions = [
+    ['ArrowUp', 'controls.gas'], ['ArrowDown', 'controls.brake'],
+    ['ArrowLeft', 'controls.back'], ['ArrowRight', 'controls.forward'],
+  ] as const;
+  const rows = actions.map(([action, label]) => `<div class="tutorial-row"><span class="tutorial-action">${t(label)}</span><div class="tutorial-keys">${physicalKeyHint(keyForAction(action, layout), 'tutorial')}</div></div>`);
+  return `<h2 id="panel-title">${t('tutorial.title')}</h2><p class="tutorial-layout">${t(`layout.${layout}`)}</p><div class="tutorial-keyboard">${rows.join('')}</div>
     <div class="tutorial-touch"><p>${t('tutorial.touch_intro')}</p><p>${t('tutorial.brake')}</p></div>
     <div class="panel-actions">${button(t('tutorial.start'), 'begin', true)}</div>`;
 }

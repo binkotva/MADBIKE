@@ -28,9 +28,21 @@ export function physicalKeyGlyph(key: ArrowKey): string {
   return `<svg class="physical-key-glyph" width="36" height="28" viewBox="0 0 36 28" fill="#09151F" stroke="none" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${rectangles}</svg>`;
 }
 
-/** The alias is adjacent text; neither glyph geometry nor its keycap is changed. */
-export function physicalKeyHint(key: ArrowKey): string {
+/** A baseline-positioned Tiny5 glyph avoids inheriting the surrounding line box.
+ * C03 uses the actual font advance/ink, not a centered CSS text box. Regular
+ * controls add 1px over the compact 24px face; the compact CSS removes it.
+ */
+function physicalLetterGlyph(letter: ReturnType<typeof keyAlias>, context: 'controls' | 'tutorial'): string {
+  const tutorial = context === 'tutorial';
+  const x = tutorial ? (letter === 'W' ? 14.5 : letter === 'D' ? 17.5 : 16.5) : (letter === 'W' ? 11 : 12.5);
+  const width = tutorial ? 48 : 36;
+  const height = tutorial ? 48 : 28;
+  return `<svg class="physical-key-letter" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" fill="#09151F" aria-hidden="true" focusable="false"><text x="${x}" y="${tutorial ? 31.5 : 20}" font-family="Tiny5" font-size="${tutorial ? 28 : 24}" font-weight="400">${letter}</text></svg>`;
+}
+
+/** Equivalent inputs share a cap family; the action owner supplies their context. */
+export function physicalKeyHint(key: ArrowKey, context: 'controls' | 'tutorial' = 'controls'): string {
   const letter = keyAlias(key);
   const label = t('key.pair', { arrow: t(`key.${key}`), letter });
-  return `<span class="physical-key-pair" role="img" aria-label="${label}"><kbd aria-hidden="true">${physicalKeyGlyph(key)}</kbd><span class="key-alias" aria-hidden="true">/ ${letter}</span></span>`;
+  return `<span class="physical-key-pair" role="img" aria-label="${label}"><kbd class="arrow-key" aria-hidden="true">${physicalKeyGlyph(key)}</kbd><span class="key-alternative" aria-hidden="true">${t('key.or')}</span><kbd class="letter-key" aria-hidden="true">${physicalLetterGlyph(letter, context)}</kbd></span>`;
 }
