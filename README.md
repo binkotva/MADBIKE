@@ -17,11 +17,20 @@ pnpm build:stage
 
 ## Controls
 
-Classic: Up accelerates, Down brakes, Left/Right lean backward/forward. Alternative: Right accelerates, Left brakes, Down/Up lean backward/forward. Touch actions are independent of the keyboard layout. R retries; Escape pauses/resumes outside modal navigation.
+Arrows and physical WASD work together without a separate setting. W/S/A/D mirror Up/Down/Left/Right before applying the selected layout:
+
+| Action | Classic | Alternative |
+| --- | --- | --- |
+| Accelerate | Up or W | Right or D |
+| Brake | Down or S | Left or A |
+| Lean backward | Left or A | Down or S |
+| Lean forward | Right or D | Up or W |
+
+WASD refers to physical English-keyboard positions, independent of the typed character or current keyboard language. Held aliases have independent lifetimes and never double an action; opposing actions neutralize. Touch actions are independent of the keyboard layout. R retries; Escape pauses/resumes outside modal navigation. WASD does not replace arrow navigation in dialogs.
 
 Keyboard settings appear only after keyboard applicability. Apply activates the selected layout and stays in Settings. Back/Escape discards unapplied draft changes and returns without resuming. An unconfirmed save displays a retention warning rather than claiming cloud confirmation.
 
-Touch/ambiguous startup does not prompt or write a default. A fresh eligible gameplay arrow promotes keyboard availability, pauses the retained attempt and requests a choice only if needed. Explicit Resume and fresh input are required. Applicability is reassessed on each opening; it is not hardware detection.
+Touch/ambiguous startup does not prompt or write a default. A fresh eligible gameplay arrow or WASD key promotes keyboard availability, pauses the retained attempt and requests a choice only if needed. Explicit Resume and fresh input are required. Applicability is reassessed on each opening; it is not hardware detection.
 
 ## Build inputs and attribution
 

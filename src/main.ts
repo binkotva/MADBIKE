@@ -425,7 +425,7 @@ function renderTutorialGuidance(): void {
   tutorialGuidance.dataset.step = step ?? '';
   if (step) {
     tutorialGuidance.innerHTML = `<p>${t(step === 'gas' ? 'tutorial.gas_hint' : 'tutorial.lean_hint')}</p>
-      <p class="guidance-keyboard">${t(step === 'gas' ? 'tutorial.gas_key' : 'tutorial.lean_key', layoutHintValues(controlPreferences.active ?? 'classic'))}</p>`;
+      <p class="guidance-keyboard">${t(step === 'gas' ? 'tutorial.gas_key' : 'tutorial.lean_key', layoutHintValues(controlPreferences.active ?? 'classic', locale))}</p>`;
   }
   for (const group of document.querySelectorAll<HTMLElement>('[data-input-group]')) {
     group.dataset.guided = String(step === 'gas' ? group.dataset.inputGroup === 'speed'

@@ -73,8 +73,14 @@
   background: #596c78;
 }
 .physical-key-glyph { display: block; width: 36px; height: 28px; pointer-events: none; }
+.physical-key-pair { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.key-alias { white-space: nowrap; }
+.layout-row > span:last-child { min-width: 0; }
 .layout-row .physical-key-glyph { position: absolute; left: 0; top: 0; }
 .tutorial-keys kbd { position: relative; }
+.tutorial-keyboard .tutorial-row { flex-wrap: wrap; gap: 0 12px; }
+.tutorial-keyboard .tutorial-keys { width: 176px; }
+.tutorial-keyboard .key-alias { font-size: 20px; }
 /* Absolute offsets start inside the preserved 6px top/side tutorial rim. */
 .tutorial-keys .physical-key-glyph { position: absolute; left: 0; top: 2px; }
 .controls-actions { display: flex; gap: 12px; margin-top: 8px; }
@@ -137,4 +143,7 @@ body[data-keyboard='true'] .tutorial-touch { display: none; }
 }
 @media (max-height: 620px) and (max-width: 500px) {
   .control-dialog { place-items: start center; }
+}
+@media (max-width: 360px) {
+  .tutorial-keyboard .tutorial-keys { width: auto; min-width: 84px; }
 }

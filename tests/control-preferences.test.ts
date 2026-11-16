@@ -84,45 +84,52 @@ test('r14 desktop heuristic is conservative, independent of viewport or saved la
   }
 });
 
-test('r14 eligible driving event establishes one retained manual Pause with neutral trigger', () => {
-  const session = new Session(100);
-  session.selectLevel(4);
-  session.elapsedMs = 12340;
-  const generation = session.generation;
-  const input = new InputState();
-  input.pointerDown(1, 'ArrowUp');
-  const context = new KeyboardContext(false);
-  assert.equal(context.promote(arrow, false, session, input), true);
-  assert.equal(session.paused, true);
-  assert.equal(session.elapsedMs, 12340);
-  assert.equal(session.generation, generation);
-  assert.equal(session.level, 4);
-  assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
-  session.suspensions.add('platform');
-  session.resume();
-  assert.equal(session.simulating, false);
-  session.suspensions.delete('platform');
-  input.keyDown('ArrowUp', true);
-  assert.equal(input.sample().throttle, 0);
-  input.keyUp('ArrowUp');
-  input.keyDown('ArrowUp');
-  assert.equal(input.sample().throttle, 1);
-  assert.equal(context.promote(arrow, false, session, input), false);
-  assert.equal(session.paused, false);
-});
+for (const code of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyA', 'KeyD']) {
+  test(`r14 ${code} establishes one retained manual Pause with neutral trigger`, () => {
+    const session = new Session(100);
+    session.selectLevel(4);
+    session.elapsedMs = 12340;
+    const generation = session.generation;
+    const input = new InputState();
+    input.pointerDown(1, 'ArrowUp');
+    const context = new KeyboardContext(false);
+    const event = { ...arrow, code, key: 'ц' };
+    assert.equal(context.promote(event, false, session, input), true);
+    assert.equal(session.paused, true);
+    assert.equal(session.elapsedMs, 12340);
+    assert.equal(session.generation, generation);
+    assert.equal(session.level, 4);
+    assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    session.suspensions.add('platform');
+    session.resume();
+    assert.equal(session.simulating, false);
+    session.suspensions.delete('platform');
+    input.keyDown(code, true);
+    assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    input.keyUp(code);
+    input.keyDown(code);
+    assert.notDeepEqual(input.sample(), { throttle: 0, lean: 0 });
+    assert.equal(context.promote(event, false, session, input), false);
+    assert.equal(session.paused, false);
+  });
+}
 
 test('r14 excludes UI intent, handled/repeat/shortcut/composition/preboot and suspension contexts', () => {
-  for (const delta of [{ repeat: true }, { isComposing: true }, { defaultPrevented: true },
-    { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isTrusted: false }, { code: 'Tab' }]) {
-    const session = new Session(100); session.selectLevel(0);
-    assert.equal(new KeyboardContext(false).promote({ ...arrow, ...delta }, false, session, new InputState()), false);
-  }
-  for (const state of ['menu', 'pause', 'tutorial', 'platform', 'widget']) {
-    const session = new Session(100);
-    if (state !== 'menu') session.selectLevel(0);
-    if (state === 'pause') session.paused = true;
-    if (state === 'tutorial' || state === 'platform') session.suspensions.add(state);
-    assert.equal(new KeyboardContext(false).promote(arrow, state === 'widget', session, new InputState()), false);
+  for (const code of ['ArrowUp', 'KeyW', 'KeyS', 'KeyA', 'KeyD']) {
+    const event = { ...arrow, code };
+    for (const delta of [{ repeat: true }, { isComposing: true }, { defaultPrevented: true },
+      { ctrlKey: true }, { altKey: true }, { metaKey: true }, { isTrusted: false }, { code: 'Tab' }]) {
+      const session = new Session(100);
+      session.selectLevel(0);
+      assert.equal(new KeyboardContext(false).promote({ ...event, ...delta }, false, session, new InputState()), false);
+    }
+    for (const state of ['menu', 'pause', 'tutorial', 'platform', 'widget']) {
+      const session = new Session(100);
+      if (state !== 'menu') session.selectLevel(0);
+      if (state === 'pause') session.paused = true;
+      if (state === 'tutorial' || state === 'platform') session.suspensions.add(state);
+      assert.equal(new KeyboardContext(false).promote(event, state === 'widget', session, new InputState()), false);
+    }
   }
 });
 

@@ -1,6 +1,6 @@
 import { t } from './i18n.ts';
-import { physicalKeyGlyph } from './physical-key.ts';
-import { keyForAction, layoutHintValues, type ControlLayout, type DrivingKey } from './control-layout.ts';
+import { physicalKeyHint } from './physical-key.ts';
+import { keyForAction, type ControlLayout, type ArrowKey } from './control-layout.ts';
 
 export function logo(className = ''): string {
   return `<div class="brand ${className}" aria-label="Mad Bike">MAD BIKE</div>`;
@@ -12,13 +12,13 @@ export function button(label: string, action: string, primary = false): string {
 }
 
 export function tutorialMarkup(layout: ControlLayout = 'classic'): string {
-  const key = (action: DrivingKey) => physicalKeyGlyph(keyForAction(action, layout));
+  const key = (action: ArrowKey) => physicalKeyHint(keyForAction(action, layout));
   const rows = [
-    `<div class="tutorial-keys"><kbd>${key('ArrowUp')}</kbd></div><span>${t('controls.gas')}</span>`,
-    `<div class="tutorial-keys"><kbd>${key('ArrowDown')}</kbd></div><span>${t('controls.brake')}</span>`,
-    `<div class="tutorial-keys"><kbd>${key('ArrowLeft')}</kbd><kbd>${key('ArrowRight')}</kbd></div><span>${t('controls.lean_group')}</span>`,
+    `<div class="tutorial-keys">${key('ArrowUp')}</div><span>${t('controls.gas')}</span>`,
+    `<div class="tutorial-keys">${key('ArrowDown')}</div><span>${t('controls.brake')}</span>`,
+    `<div class="tutorial-keys">${key('ArrowLeft')}${key('ArrowRight')}</div><span>${t('controls.lean_group')}</span>`,
   ];
-  return `<h2 id="panel-title">${t('tutorial.title')}</h2><div class="tutorial-keyboard">${rows.map(row => `<div class="tutorial-row">${row}</div>`).join('')}<p>${t('tutorial.lean_key', layoutHintValues(layout))}</p></div>
+  return `<h2 id="panel-title">${t('tutorial.title')}</h2><div class="tutorial-keyboard">${rows.map(row => `<div class="tutorial-row">${row}</div>`).join('')}</div>
     <div class="tutorial-touch"><p>${t('tutorial.touch_intro')}</p><p>${t('tutorial.brake')}</p></div>
     <div class="panel-actions">${button(t('tutorial.start'), 'begin', true)}</div>`;
 }

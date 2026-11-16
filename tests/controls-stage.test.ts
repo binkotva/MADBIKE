@@ -95,9 +95,14 @@ test('isolated pending transport keeps newest intent and explicit release drains
 });
 
 test('RU and EN guidance is generated from the same keyboard mapping, not touch labels', () => {
-  assert.deepEqual(layoutHintValues('classic'), { gas: '↑', brake: '↓', back: '←', forward: '→' });
-  assert.deepEqual(layoutHintValues('alternative'), { gas: '→', brake: '←', back: '↓', forward: '↑' });
   for (const language of ['ru', 'en'] as const) {
+    const or = language === 'ru' ? 'или' : 'or';
+    assert.deepEqual(layoutHintValues('classic', language), {
+      gas: `↑ ${or} W`, brake: `↓ ${or} S`, back: `← ${or} A`, forward: `→ ${or} D`,
+    });
+    assert.deepEqual(layoutHintValues('alternative', language), {
+      gas: `→ ${or} D`, brake: `← ${or} A`, back: `↓ ${or} S`, forward: `↑ ${or} W`,
+    });
     assert.equal(translate('layout.entry', language), language === 'ru' ? 'Управление' : 'Controls');
     assert.equal(translate('layout.entry', language), translate('layout.title', language));
     assert.equal(translate('layout.choose', language), language === 'ru' ? 'Выберите управление' : 'Choose controls');
@@ -110,8 +115,11 @@ test('RU and EN guidance is generated from the same keyboard mapping, not touch 
       assert.equal(name, expected);
       assert.equal(translate('layout.active', language, { name }), `${language === 'ru' ? 'Сейчас' : 'Active'}: ${expected}`);
     }
-    assert.match(translate('tutorial.gas_key', language, layoutHintValues('alternative')), /→/);
-    assert.match(translate('tutorial.lean_key', language, layoutHintValues('alternative')), /↓ \/ ↑/);
-    assert.doesNotMatch(translate('tutorial.lean_key', language, layoutHintValues('alternative')), /\{/);
+    const values = layoutHintValues('alternative', language);
+    assert.match(translate('tutorial.gas_key', language, values), new RegExp(`→ ${or} D`));
+    assert.match(translate('tutorial.lean_key', language, values), new RegExp(`↓ ${or} S`));
+    assert.match(translate('tutorial.lean_key', language, values), new RegExp(`↑ ${or} W`));
+    assert.doesNotMatch(translate('tutorial.lean_key', language, values), /\{|\//);
+    assert.match(translate('tutorial.keyboard', language, values), new RegExp(`→ ${or} D`));
   }
 });

@@ -1,6 +1,119 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { ScriptTarget, transpileModule } from 'typescript';
 import { InputState } from '../src/input-state.ts';
+import { isDrivingKey } from '../src/control-layout.ts';
+import { KeyboardContext } from '../src/keyboard-context.ts';
+import { Session } from '../src/session.ts';
+import { bindRideInput } from '../src/ride-input.ts';
+
+test('actual main keyboard router uses physical code and preserves UI, blur and modal gates', () => {
+  const source = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  const mount = source.slice(source.indexOf('function mountInput()'), source.indexOf('\nfunction showStartupFailure('));
+  assert.ok(mount.startsWith('function mountInput()') && mount.endsWith('\n'));
+  const code = transpileModule(`${mount}\nmountInput();`, {
+    compilerOptions: { target: ScriptTarget.ES2022 },
+  }).outputText;
+  for (const layout of ['classic', 'alternative'] as const) {
+    const listeners = new Map<string, ((event: object) => void)[]>();
+    const noOp = () => {};
+    const inertNode = { addEventListener: noOp, querySelectorAll: () => [] };
+    class ElementFixture {
+      ui: boolean;
+      constructor(ui: boolean) { this.ui = ui; }
+      closest() { return this.ui ? this : null; }
+    }
+    const input = new InputState();
+    input.setLayout(layout);
+    const session = new Session(100);
+    session.selectLevel(0);
+    const dialog = { open: false };
+    const keyboard = new KeyboardContext(true);
+    const actions: string[] = [];
+    const sandbox = {
+      Element: ElementFixture, HTMLInputElement: ElementFixture,
+      document: { ...inertNode, hidden: false },
+      window: { addEventListener(type: string, handler: (event: object) => void) {
+        listeners.set(type, [...listeners.get(type) ?? [], handler]);
+      } },
+      retry: inertNode, pause: inertNode, musicButton: inertNode, panel: inertNode,
+      touch: null, overlay: { hidden: true }, musicCredits: null, controlDialog: dialog,
+      riderOpen: false, keyboard, session, inputState: input, isDrivingKey, bindRideInput,
+      music: { activate: noOp }, advertising: { busy: false }, previousTime: 0,
+      action: (value: string) => actions.push(value), paintInput: noOp, updateMusic: noOp,
+      clearInput: () => input.clear(),
+    };
+    runInNewContext(code, sandbox);
+    const send = (type: string, overrides: Record<string, unknown> = {}) => {
+      const event = { code: 'KeyW', key: 'ц', repeat: false, isTrusted: true,
+        defaultPrevented: false, isComposing: false, altKey: false, ctrlKey: false, metaKey: false,
+        target: new ElementFixture(false), preventDefault() { this.defaultPrevented = true; }, ...overrides };
+      for (const listener of listeners.get(type) ?? []) listener(event);
+      return event;
+    };
+    const expected = layout === 'classic' ? { throttle: 1, lean: 0 } : { throttle: 0, lean: 1 };
+    assert.equal(send('keydown').defaultPrevented, true);
+    assert.deepEqual(input.sample(), expected, 'Cyrillic key does not change KeyW position');
+    send('keydown', { code: 'ArrowUp', key: 'ArrowUp' });
+    send('keyup');
+    assert.deepEqual(input.sample(), expected);
+    send('keyup', { code: 'ArrowUp' });
+    for (const excluded of [{ ctrlKey: true }, { metaKey: true }, { altKey: true },
+      { isComposing: true }, { defaultPrevented: true }, { target: new ElementFixture(true) }]) {
+      send('keydown', excluded);
+      assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    }
+    dialog.open = true;
+    send('keydown');
+    assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    dialog.open = false;
+    send('keydown');
+    send('blur');
+    assert.equal(session.paused, true);
+    assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    session.resume();
+    send('keydown', { repeat: true });
+    assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    dialog.open = true;
+    send('keyup', { ctrlKey: true, target: new ElementFixture(true) });
+    dialog.open = false;
+    send('keydown');
+    assert.deepEqual(input.sample(), expected, 'modal/modified keyup still releases the latch');
+    send('keydown', { code: 'KeyR' });
+    send('keydown', { code: 'Escape' });
+    assert.deepEqual(actions, ['retry', 'pause']);
+  }
+});
+
+test('physical WASD aliases mirror every arrow in both layouts without doubling actions', () => {
+  const bindings = [
+    ['ArrowUp', 'KeyW', { throttle: 1, lean: 0 }, { throttle: 0, lean: 1 }],
+    ['ArrowDown', 'KeyS', { throttle: -1, lean: 0 }, { throttle: 0, lean: -1 }],
+    ['ArrowLeft', 'KeyA', { throttle: 0, lean: -1 }, { throttle: -1, lean: 0 }],
+    ['ArrowRight', 'KeyD', { throttle: 0, lean: 1 }, { throttle: 1, lean: 0 }],
+  ] as const;
+  for (const layout of ['classic', 'alternative'] as const) {
+    for (const [arrow, alias, classic, alternative] of bindings) {
+      const expected = layout === 'classic' ? classic : alternative;
+      for (const released of [arrow, alias]) {
+        const input = new InputState();
+        input.setLayout(layout);
+        input.keyDown(alias);
+        assert.deepEqual(input.sample(), expected, `${layout} ${alias}`);
+        input.keyDown(arrow);
+        input.keyDown(alias, true);
+        assert.deepEqual(input.sample(), expected);
+        input.keyUp(released);
+        input.keyUp(released);
+        assert.deepEqual(input.sample(), expected, 'the other physical owner stays held');
+        input.keyUp(released === arrow ? alias : arrow);
+        assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+      }
+    }
+  }
+});
 
 test('Alternative maps only keyboard owners and preserves touch action feedback', () => {
   const input = new InputState();
@@ -13,6 +126,56 @@ test('Alternative maps only keyboard owners and preserves touch action feedback'
   assert.deepEqual(input.sample(), { throttle: 1, lean: 0 });
   input.keyUp('ArrowUp');
   assert.deepEqual(input.sample(), { throttle: 1, lean: -1 });
+});
+
+test('mixed aliases neutralize opposing axes and preserve independent touch owners', () => {
+  for (const layout of ['classic', 'alternative'] as const) {
+    const input = new InputState();
+    input.setLayout(layout);
+    input.keyDown('KeyW');
+    input.keyDown('ArrowDown');
+    input.keyDown('KeyA');
+    input.keyDown('ArrowRight');
+    assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    input.pointerDown(1, 'ArrowUp');
+    input.pointerDown(2, 'ArrowRight');
+    input.keyUp('KeyW');
+    input.keyUp('ArrowDown');
+    input.keyUp('KeyA');
+    input.keyUp('ArrowRight');
+    assert.deepEqual(input.sample(), { throttle: 1, lean: 1 });
+    input.keyDown(layout === 'classic' ? 'KeyS' : 'KeyA');
+    assert.deepEqual(input.sample(), { throttle: 0, lean: 1 });
+    input.pointerEnd(1);
+    assert.deepEqual(input.sample(), { throttle: -1, lean: 1 });
+  }
+});
+
+test('all held aliases require release after clear or layout switch; stale releases stay isolated', () => {
+  for (const code of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) {
+    for (const boundary of ['clear', 'layout']) {
+      const input = new InputState();
+      input.keyDown(code);
+      input.pointerDown(7, 'ArrowUp');
+      if (boundary === 'layout') input.setLayout('alternative');
+      else input.clear();
+      input.keyDown(code, true);
+      input.keyDown(code);
+      input.pointerDown(7, 'ArrowUp');
+      assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+      input.keyUp(code);
+      input.keyDown(code, true);
+      assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+      input.keyDown(code);
+      assert.notDeepEqual(input.sample(), { throttle: 0, lean: 0 });
+      input.clear();
+      input.pointerDown(8, 'ArrowRight');
+      input.keyUp(code);
+      input.keyUp(code);
+      input.pointerEnd(7);
+      assert.deepEqual(input.sample(), { throttle: 0, lean: 1 });
+    }
+  }
 });
 
 test('a boundary requires release and fresh input, not autorepeat or an old contact', () => {

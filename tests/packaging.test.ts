@@ -4,8 +4,68 @@ import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { build } from 'vite';
 import { productionPublic } from '../scripts/production-public.mjs';
+import { ControlPreferences } from '../src/control-preferences.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
+
+test('chooser and Settings show both alias maps but only arrows navigate radio choices', async () => {
+  const result = await build({
+    root, configFile: false, envDir: false, publicDir: false, logLevel: 'silent',
+    build: { ssr: 'src/control-dialog.ts', write: false, emptyOutDir: false, rollupOptions: { output: { format: 'cjs' } } },
+  });
+  if (Array.isArray(result) || !('output' in result)) throw new Error('Expected one completed build');
+  const entry = result.output.find(item => item.type === 'chunk' && item.isEntry);
+  if (!entry || entry.type !== 'chunk') throw new Error('Expected a built dialog entry');
+  for (const language of ['ru', 'en']) {
+    const listeners = new Map<string, (event: object) => void>();
+    const focused: string[] = [];
+    const surface = {
+      hidden: true, inert: false, dataset: {}, innerHTML: '', className: '',
+      setAttribute() {},
+      addEventListener(type: string, handler: (event: object) => void) { listeners.set(type, handler); },
+      querySelectorAll() { return []; },
+      querySelector(selector: string) {
+        return selector === 'h2' || selector.startsWith('[data-layout=')
+          ? { focus() { focused.push(selector); } } : null;
+      },
+    };
+    class ElementFixture {
+      dataset: Record<string, string>;
+      constructor(dataset: Record<string, string>) { this.dataset = dataset; }
+      closest() { return this; }
+    }
+    type Dialog = { show(first: boolean, returned: () => void): void };
+    const sandbox = {
+      exports: {} as { ControlDialog: new (game: object, prefs: ControlPreferences, apply: (layout: string) => void) => Dialog },
+      URLSearchParams, Element: ElementFixture,
+      window: { location: { search: `?lang=${language}` } }, navigator: { language },
+      document: { documentElement: { lang: '' }, body: { append() {} }, createElement: () => surface },
+    };
+    runInNewContext(entry.code, sandbox);
+    for (const firstChoice of [true, false]) {
+      const prefs = new ControlPreferences({ getItem: () => 'classic', setItem() {} });
+      const applied: string[] = [];
+      const dialog = new sandbox.exports.ControlDialog({ inert: false }, prefs, value => applied.push(value));
+      dialog.show(firstChoice, () => {});
+      const aliases = [...surface.innerHTML.matchAll(/class="key-alias"[^>]*>\/ ([WASD])<\/span>/g)]
+        .map(match => match[1]);
+      assert.deepEqual(aliases, ['W', 'S', 'A', 'D', 'D', 'A', 'S', 'W']);
+      assert.doesNotMatch(surface.innerHTML, /aria-label="(?:Arrow|Key)/);
+      focused.length = 0;
+      for (const code of ['KeyW', 'KeyS', 'KeyA', 'KeyD']) {
+        listeners.get('keydown')!({ code, target: new ElementFixture({ layout: 'classic' }),
+          stopPropagation() {}, preventDefault() { assert.fail('WASD is not radio navigation'); } });
+      }
+      assert.deepEqual(focused, []);
+      assert.deepEqual(applied, []);
+      listeners.get('keydown')!({ code: 'ArrowRight', target: new ElementFixture({ layout: 'classic' }),
+        stopPropagation() {}, preventDefault() {} });
+      assert.deepEqual(focused, ['[data-layout="alternative"]']);
+      listeners.get('click')!({ target: new ElementFixture({ controlsAction: 'apply' }) });
+      assert.deepEqual(applied, ['alternative']);
+    }
+  }
+});
 
 test('production assets exclude local provenance reports while retaining game assets and licenses', async () => {
   const result = await build({
@@ -59,6 +119,10 @@ test('physical keyboard hints preserve the complete filled-cell family in both l
       alternative: ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'],
     })) {
       const markup = sandbox.exports.tutorialMarkup(layout);
+      const aliases = [...markup.matchAll(/class="key-alias"[^>]*>\/ ([WASD])<\/span>/g)]
+        .map(match => match[1]);
+      assert.deepEqual(aliases, layout === 'classic' ? ['W', 'S', 'A', 'D'] : ['D', 'A', 'S', 'W']);
+      assert.match(markup, language === 'ru' ? /Стрелка вверх или W/ : /Up arrow or W/);
       const keys = [...markup.matchAll(/<kbd\b[^>]*>(.*?)<\/kbd>/gs)].map(match => match[1]!);
       assert.equal(keys.length, 4);
       keys.forEach((key, index) => {

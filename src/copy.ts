@@ -328,8 +328,8 @@ export const copy = {
     "en": "Right pedal — accelerate"
   },
   "tutorial.keyboard": {
-    "ru": "← наклон назад; → наклон вперёд; ↓ тормоз; ↑ газ",
-    "en": "← lean back; → lean forward; ↓ brake; ↑ accelerate"
+    "ru": "{back} — наклон назад; {forward} — наклон вперёд; {brake} — тормоз; {gas} — газ",
+    "en": "{back} to lean back; {forward} to lean forward; {brake} to brake; {gas} to accelerate"
   },
   "tutorial.gas_hint": {
     "ru": "Удерживай газ, чтобы разогнаться. Отпускай, чтобы сбавить тягу.",
@@ -344,10 +344,15 @@ export const copy = {
     "en": "{gas} to accelerate. {brake} to brake."
   },
   "tutorial.lean_key": {
-    "ru": "{back} / {forward} — наклон. Можно вместе с {gas}.",
-    "en": "{back} / {forward} to lean. Combine with {gas}."
+    "ru": "Назад: {back}. Вперёд: {forward}. Можно вместе с {gas}.",
+    "en": "Lean back: {back}. Lean forward: {forward}. Combine with {gas}."
   },
   "layout.choose": { "ru": "Выберите управление", "en": "Choose controls" },
+  "key.ArrowUp": { "ru": "Стрелка вверх", "en": "Up arrow" },
+  "key.ArrowDown": { "ru": "Стрелка вниз", "en": "Down arrow" },
+  "key.ArrowLeft": { "ru": "Стрелка влево", "en": "Left arrow" },
+  "key.ArrowRight": { "ru": "Стрелка вправо", "en": "Right arrow" },
+  "key.pair": { "ru": "{arrow} или {letter}", "en": "{arrow} or {letter}" },
   "layout.title": { "ru": "Управление", "en": "Controls" },
   "layout.entry": { "ru": "Управление", "en": "Controls" },
   "layout.classic": { "ru": "Классическое", "en": "Classic" },

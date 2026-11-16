@@ -1,5 +1,5 @@
 import { t } from './i18n.ts';
-import { physicalKeyGlyph } from './physical-key.ts';
+import { physicalKeyHint } from './physical-key.ts';
 import { keyForAction, parseControlLayout, type ControlLayout } from './control-layout.ts';
 import type { ControlPreferences } from './control-preferences.ts';
 
@@ -66,7 +66,7 @@ export class ControlDialog {
       <div class="layout-options" role="radiogroup" aria-labelledby="controls-title">${choices.map(layout =>
         `<button class="layout-option" type="button" role="radio" data-layout="${layout}" aria-checked="false" tabindex="-1">
         <span class="layout-name"><span class="layout-radio" aria-hidden="true"></span>${t(`layout.${layout}`)}</span>
-        ${actions.map(([action, label]) => `<span class="layout-row"><kbd aria-label="${keyForAction(action, layout)}">${physicalKeyGlyph(keyForAction(action, layout))}</kbd><span>${t(label)}</span></span>`).join('')}
+        ${actions.map(([action, label]) => `<span class="layout-row">${physicalKeyHint(keyForAction(action, layout))}<span>${t(label)}</span></span>`).join('')}
         </button>`).join('')}</div>
       ${firstChoice ? `<p class="controls-location">${t('layout.location')}</p>` : ''}
       <p class="controls-touch">${t('layout.touch')}</p>
