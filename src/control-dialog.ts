@@ -14,16 +14,18 @@ export class ControlDialog {
   private readonly game: HTMLElement;
   private readonly preferences: ControlPreferences;
   private readonly apply: (layout: ControlLayout) => void;
+  private readonly hostOwnsEscape: boolean;
   private returned: () => void = () => {};
   private draft: ControlLayout | null = null;
   private firstChoice = true;
   private previousInert = false;
   private viewKey = '';
 
-  constructor(game: HTMLElement, preferences: ControlPreferences, apply: (layout: ControlLayout) => void) {
+  constructor(game: HTMLElement, preferences: ControlPreferences, apply: (layout: ControlLayout) => void, hostOwnsEscape = false) {
     this.game = game;
     this.preferences = preferences;
     this.apply = apply;
+    this.hostOwnsEscape = hostOwnsEscape;
     this.root.className = 'control-dialog';
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
@@ -118,7 +120,8 @@ export class ControlDialog {
   }
 
   private keydown(event: KeyboardEvent): void {
-    // The dialog owns its entire keyboard stream, never gameplay shortcuts.
+    if (this.hostOwnsEscape && (event.code === 'Escape' || event.key === 'Escape')) return;
+    // Other dialog keys must not reach gameplay shortcuts.
     event.stopPropagation();
     if (event.code === 'Escape') {
       event.preventDefault();

@@ -131,6 +131,7 @@ let earned: LookId[] = [];
 let riderOpen = false;
 let menuScroll = 0;
 const advertising = new Advertising(session, suspensionChanged);
+const hostOwnsEscape = import.meta.env.VITE_PLATFORM === 'playgama';
 const platform = new Platform(() => {
   session.suspensions.add('platform');
   suspensionChanged();
@@ -375,7 +376,7 @@ function action(name: string): void {
   if (name === 'credits' && session.selecting) {
     const scroll = menu.scrollTop;
     const listScroll = menu.querySelector('.level-list')?.scrollTop ?? 0;
-    musicCredits ??= new MusicCredits();
+    musicCredits ??= new MusicCredits(hostOwnsEscape);
     musicCredits.show(() => {
       menu.scrollTop = scroll;
       const list = menu.querySelector('.level-list');
@@ -562,7 +563,10 @@ function frame(now: number): void {
 }
 
 function mountInput(): void {
+  const hostEscape = (event: KeyboardEvent) => hostOwnsEscape
+    && (event.code === 'Escape' || event.key === 'Escape');
   document.addEventListener('keydown', event => {
+    if (hostEscape(event)) return;
     if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') return;
     document.body.classList.toggle('keyboard-navigation', event.code === 'Tab');
   }, true);
@@ -606,6 +610,7 @@ function mountInput(): void {
     updateMusic();
   });
   window.addEventListener('keydown', event => {
+    if (hostEscape(event)) return;
     if (musicCredits?.open || controlDialog.open || event.defaultPrevented || event.isComposing
       || event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.code === 'Tab' && !overlay.hidden) {
@@ -654,10 +659,12 @@ function mountInput(): void {
   });
   for (const type of ['click', 'keydown', 'pointerdown'] as const) {
     window.addEventListener(type, event => {
+      if (type === 'keydown' && hostEscape(event as KeyboardEvent)) return;
       if (event.isTrusted) music.activate();
     });
   }
   window.addEventListener('keyup', event => {
+    if (hostEscape(event)) return;
     inputState.keyUp(event.code);
     paintInput();
   });
@@ -753,7 +760,7 @@ async function start(): Promise<void> {
     if (controlPreferences.active) inputState.setLayout(controlPreferences.active);
     const game = document.querySelector<HTMLElement>('.game');
     if (!game) throw new Error('Missing game surface');
-    controlDialog = new ControlDialog(game, controlPreferences, applyLayout);
+    controlDialog = new ControlDialog(game, controlPreferences, applyLayout, hostOwnsEscape);
     // Reapply loading/accessibility copy before the first interactive screen.
     element('panel-title').textContent = t('loading.title');
     panel.querySelector('.loading-meter')?.setAttribute('aria-label', t('loading.title'));

@@ -237,33 +237,44 @@ test('actual startup capability preserves the isolated touch fixture without mak
 
 test('credits reveal does not copy; explicit Copy success, rejection fallback and load Retry stay truthful', async () => {
   const code = await uiEntry('src/music-credits.ts');
-  for (const language of ['ru', 'en'] as const) {
+  for (const hostOwnsEscape of [false, true]) for (const language of ['ru', 'en'] as const) {
+    let focusables: NodeFixture[] = [];
     class NodeFixture {
       className = ''; textContent = ''; value = ''; open = true; isConnected = true;
       hidden = false; readOnly = false; type = ''; selected = false;
+      modal = false; failShow = false;
       children: NodeFixture[] = [];
       attrs = new Map<string, string>();
-      listeners = new Map<string, () => void>();
+      listeners = new Map<string, (event?: object) => void>();
       setAttribute(key: string, value: string) { this.attrs.set(key, value); }
       getAttribute(key: string) { return this.attrs.get(key) ?? null; }
       removeAttribute(key: string) { this.attrs.delete(key); }
-      addEventListener(type: string, handler: () => void) { this.listeners.set(type, handler); }
+      addEventListener(type: string, handler: (event?: object) => void) { this.listeners.set(type, handler); }
       append(...nodes: NodeFixture[]) { this.children.push(...nodes); }
       replaceChildren(...nodes: NodeFixture[]) { this.children = nodes; }
       contains() { return false; }
       querySelector(selector: string) { return this.children.find(node => selector === `.${node.className}`) ?? null; }
-      focus() {}
+      querySelectorAll() { return focusables; }
+      focus() { sandbox.document.activeElement = this; }
+      showModal() { this.open = true; this.modal = true; }
+      show() {
+        if (this.failShow) throw new Error('isolated show failure');
+        this.open = true; this.modal = false;
+      }
+      close() { this.open = false; this.listeners.get('close')?.(); }
       select() { this.selected = true; }
       remove() { this.isConnected = false; }
     }
-    type Credits = { load(): Promise<void>; prepareLink(link: NodeFixture): void };
+    type Credits = { load(): Promise<void>; prepareLink(link: NodeFixture): void; show(onClose: () => void): void };
     const created: NodeFixture[] = [];
     const copied: string[] = [];
     let reject = false;
     let loads = 0;
+    const game = { inert: false };
     const sandbox = {
-      ...localeBoundary(language), exports: {} as { MusicCredits: new () => Credits },
-      document: { documentElement: { lang: '' }, body: new NodeFixture(), activeElement: null,
+      ...localeBoundary(language), exports: {} as { MusicCredits: new (hostOwnsEscape?: boolean) => Credits },
+      document: { documentElement: { lang: '' }, body: new NodeFixture(), activeElement: null as NodeFixture | null,
+        querySelector: () => game,
         createElement() { const node = new NodeFixture(); created.push(node); return node; } },
       navigator: { language, clipboard: { async writeText(url: string) {
         if (reject) throw new Error('denied'); copied.push(url);
@@ -271,7 +282,7 @@ test('credits reveal does not copy; explicit Copy success, rejection fallback an
       fetch: async () => { loads++; throw new Error('isolated credits-load failure'); },
     };
     runInNewContext(code, sandbox);
-    const credits = new sandbox.exports.MusicCredits();
+    const credits = new sandbox.exports.MusicCredits(hostOwnsEscape);
     const rows: NodeFixture[] = [];
     const link = Object.assign(new NodeFixture(), { closest: () => ({ after(row: NodeFixture) { rows.push(row); } }) });
     link.setAttribute('href', 'https://example.test/credit');
@@ -307,6 +318,55 @@ test('credits reveal does not copy; explicit Copy success, rejection fallback an
     retry.listeners.get('click')!();
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(loads, 2);
+    const dialog = created.find(node => node.className === 'credits-dialog')!;
+    const back = created.find(node => node.className === 'credits-back')!;
+    assert.equal(dialog.listeners.has('cancel'), false, 'never cancel the native Escape request');
+    dialog.close();
+    for (const previousInert of [false, true]) {
+      game.inert = previousInert;
+      let returned = 0;
+      credits.show(() => returned++);
+      credits.show(() => assert.fail('repeated show must not overwrite the return owner'));
+      assert.equal(dialog.modal, !hostOwnsEscape, 'Playgama must not install native modal Escape closing');
+      assert.equal(game.inert, hostOwnsEscape || previousInert);
+      if (hostOwnsEscape) assert.equal(dialog.getAttribute('closedby'), 'none');
+      for (const code of ['Escape', '']) for (const repeat of [false, true]) {
+        let stopped = false;
+        dialog.listeners.get('keydown')!({ code, key: 'Escape', repeat,
+          stopPropagation() { stopped = true; }, preventDefault() { assert.fail('Escape was canceled'); } });
+        assert.equal(stopped, !hostOwnsEscape);
+        assert.equal(dialog.open, true);
+        assert.equal(returned, 0);
+      }
+      if (hostOwnsEscape) {
+        focusables = [back, retry];
+        for (const shiftKey of [false, true]) {
+          (shiftKey ? back : retry).focus();
+          let prevented = false;
+          dialog.listeners.get('keydown')!({ code: 'Tab', key: 'Tab', shiftKey,
+            stopPropagation() {}, preventDefault() { prevented = true; } });
+          assert.equal(prevented, true);
+          assert.equal(sandbox.document.activeElement, shiftKey ? retry : back);
+        }
+      }
+      back.listeners.get('click')!();
+      assert.equal(dialog.open, false, 'visible Back closes the non-native-modal presentation');
+      assert.equal(returned, 1);
+      assert.equal(game.inert, previousInert, 'restore the independent prior inert owner');
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    if (hostOwnsEscape) {
+      game.inert = false;
+      dialog.failShow = true;
+      assert.throws(() => credits.show(() => assert.fail('failed show returned')), /isolated show failure/);
+      assert.equal(game.inert, false, 'failed show cannot strand the background inert');
+      dialog.failShow = false;
+      credits.show(() => {});
+      assert.equal(dialog.open, true, 'failed show leaves the visible entry usable');
+      back.listeners.get('click')!();
+      assert.equal(game.inert, false);
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
     const css = readFileSync(new URL('../src/pixel-ui.css', import.meta.url), 'utf8');
     assert.match(css, /\.credits-dialog button:focus-visible\s*\{\s*outline: 3px solid #efc84a;\s*outline-offset: 3px;/);
   }
@@ -340,17 +400,29 @@ test('chooser and Settings show both alias maps but only arrows navigate radio c
     }
     type Dialog = { show(first: boolean, returned: () => void): void };
     const sandbox = {
-      exports: {} as { ControlDialog: new (game: object, prefs: ControlPreferences, apply: (layout: string) => void) => Dialog },
+      exports: {} as { ControlDialog: new (game: object, prefs: ControlPreferences, apply: (layout: string) => void, hostOwnsEscape?: boolean) => Dialog },
       URLSearchParams, Element: ElementFixture,
       window: { location: { search: `?lang=${language}` } }, navigator: { language },
       document: { documentElement: { lang: '' }, body: { append() {} }, createElement: () => surface },
     };
     runInNewContext(entry.code, sandbox);
-    for (const firstChoice of [true, false]) {
+    for (const hostOwnsEscape of [false, true]) for (const firstChoice of [true, false]) {
       const prefs = new ControlPreferences({ getItem: () => 'classic', setItem() {} });
       const applied: string[] = [];
-      const dialog = new sandbox.exports.ControlDialog({ inert: false }, prefs, value => applied.push(value));
+      const game = { inert: false };
+      const dialog = new sandbox.exports.ControlDialog(game, prefs, value => applied.push(value), hostOwnsEscape);
       dialog.show(firstChoice, () => {});
+      for (const repeat of [true, false]) {
+        let stopped = false;
+        let prevented = false;
+        listeners.get('keydown')!({ code: 'Escape', key: 'Escape', repeat,
+          stopPropagation() { stopped = true; }, preventDefault() { prevented = true; } });
+        assert.equal(stopped, !hostOwnsEscape, 'Playgama chooser/Settings Escape reaches the host');
+        assert.equal(prevented, !hostOwnsEscape, 'Playgama never cancels Escape');
+        assert.equal(surface.hidden, !hostOwnsEscape && !firstChoice && !repeat);
+        assert.equal(game.inert, !surface.hidden);
+        if (surface.hidden) dialog.show(firstChoice, () => {});
+      }
       const aliases = [...surface.innerHTML.matchAll(/<text\b[^>]*>([WASD])<\/text>/g)]
         .map(match => match[1]);
       assert.deepEqual(aliases, ['W', 'S', 'A', 'D', 'D', 'A', 'S', 'W']);
@@ -376,6 +448,11 @@ test('chooser and Settings show both alias maps but only arrows navigate radio c
       assert.deepEqual(focused, ['[data-layout="alternative"]']);
       listeners.get('click')!({ target: new ElementFixture({ controlsAction: 'apply' }) });
       assert.deepEqual(applied, ['alternative']);
+      if (!firstChoice) {
+        listeners.get('click')!({ target: new ElementFixture({ controlsAction: 'back' }) });
+      }
+      assert.equal(surface.hidden, true, 'Confirm and Back remain usable without Escape');
+      assert.equal(game.inert, false);
     }
   }
 });

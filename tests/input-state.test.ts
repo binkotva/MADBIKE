@@ -8,20 +8,29 @@ import { isDrivingKey } from '../src/control-layout.ts';
 import { KeyboardContext } from '../src/keyboard-context.ts';
 import { Session } from '../src/session.ts';
 import { bindRideInput } from '../src/ride-input.ts';
+import { publicPlatformTarget } from '../scripts/build-identity.mjs';
 
 test('actual main keyboard router uses physical code and preserves UI, blur and modal gates', () => {
   const source = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   const mount = source.slice(source.indexOf('function mountInput()'), source.indexOf('\nfunction showStartupFailure('));
   assert.ok(mount.startsWith('function mountInput()') && mount.endsWith('\n'));
-  const code = transpileModule(`${mount}\nmountInput();`, {
+  const policy = source.match(/^const hostOwnsEscape = .+;$/m)?.[0];
+  assert.ok(policy, 'the production entry owns the target default, not a fixture');
+  assert.match(source, /new ControlDialog\(game, controlPreferences, applyLayout, hostOwnsEscape\)/);
+  assert.match(source, /new MusicCredits\(hostOwnsEscape\)/);
+  const code = transpileModule(`${policy}\n${mount}\nmountInput();`.replace('import.meta.env.VITE_PLATFORM', 'target'), {
     compilerOptions: { target: ScriptTarget.ES2022 },
   }).outputText;
-  for (const layout of ['classic', 'alternative'] as const) {
+  for (const mode of ['stage', 'yandex', 'crazygames', 'playgama']) for (const layout of ['classic', 'alternative'] as const) {
+    const hostOwnsEscape = mode === 'playgama';
     const listeners = new Map<string, ((event: object) => void)[]>();
+    const documentListeners = new Map<string, ((event: object) => void)[]>();
+    const effects: string[] = [];
     const noOp = () => {};
     const inertNode = { addEventListener: noOp, querySelectorAll: () => [] };
     class ElementFixture {
       ui: boolean;
+      dataset: Record<string, string> = {};
       constructor(ui: boolean) { this.ui = ui; }
       closest() { return this.ui ? this : null; }
     }
@@ -35,19 +44,25 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     let canTouchDrive = () => false;
     const sandbox = {
       Element: ElementFixture, HTMLInputElement: ElementFixture,
-      document: { ...inertNode, hidden: false },
+      target: publicPlatformTarget(mode),
+      document: { ...inertNode, hidden: false,
+        body: { classList: { toggle: () => effects.push('focus-cue'), remove: noOp } },
+        addEventListener(type: string, handler: (event: object) => void) {
+          documentListeners.set(type, [...documentListeners.get(type) ?? [], handler]);
+        },
+      },
       window: { addEventListener(type: string, handler: (event: object) => void) {
         listeners.set(type, [...listeners.get(type) ?? [], handler]);
       } },
       retry: inertNode, pause: inertNode, musicButton: inertNode, panel: inertNode,
-      touch: null, overlay: { hidden: true }, musicCredits: null, controlDialog: dialog,
+      touch: null, overlay: { hidden: true }, musicCredits: null as { open: boolean } | null, controlDialog: dialog,
       riderOpen: false, keyboard, desktopControls: false, session, inputState: input, isDrivingKey,
       bindRideInput(...args: Parameters<typeof bindRideInput>) {
         canTouchDrive = args[3];
         bindRideInput(...args);
       },
-      music: { activate: noOp }, advertising: { busy: false }, previousTime: 0,
-      action: (value: string) => actions.push(value), paintInput: noOp, updateMusic: noOp,
+      music: { activate: () => effects.push('music') }, advertising: { busy: false }, previousTime: 0,
+      action: (value: string) => actions.push(value), paintInput: () => effects.push('paint'), updateMusic: noOp,
       clearInput: () => input.clear(),
     };
     runInNewContext(code, sandbox);
@@ -61,7 +76,11 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     const send = (type: string, overrides: Record<string, unknown> = {}) => {
       const event = { code: 'KeyW', key: 'ц', repeat: false, isTrusted: true,
         defaultPrevented: false, isComposing: false, altKey: false, ctrlKey: false, metaKey: false,
-        target: new ElementFixture(false), preventDefault() { this.defaultPrevented = true; }, ...overrides };
+        target: new ElementFixture(false), preventDefault() { this.defaultPrevented = true; },
+        stopPropagation() { assert.fail('window/document keyboard handlers must not stop propagation'); }, ...overrides };
+      if (type === 'keydown' || type === 'keyup') {
+        for (const listener of documentListeners.get(type) ?? []) listener(event);
+      }
       for (const listener of listeners.get(type) ?? []) listener(event);
       return event;
     };
@@ -95,7 +114,35 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     assert.deepEqual(input.sample(), expected, 'modal/modified keyup still releases the latch');
     send('keydown', { code: 'KeyR' });
     send('keydown', { code: 'Escape' });
-    assert.deepEqual(actions, ['retry', 'pause']);
+    assert.deepEqual(actions, hostOwnsEscape ? ['retry'] : ['retry', 'pause']);
+    if (!hostOwnsEscape) continue;
+    for (const state of ['ride', 'pause', 'menu', 'riders', 'controls', 'credits', 'platform', 'ad']) {
+      session.paused = state === 'pause';
+      session.selecting = state === 'menu';
+      sandbox.riderOpen = state === 'riders';
+      dialog.open = state === 'controls';
+      sandbox.musicCredits = state === 'credits' ? { open: true } : null;
+      sandbox.advertising.busy = state === 'ad';
+      if (state === 'platform') session.suspensions.add('platform');
+      else session.suspensions.delete('platform');
+      for (const key of [{ code: 'Escape', key: 'Escape' }, { code: '', key: 'Escape' }, { code: 'Escape', key: '' }]) {
+        for (const repeat of [false, true]) {
+          const previous = JSON.stringify({ actions, effects, input: input.sample(), session });
+          for (const type of ['keydown', 'keyup']) {
+            assert.equal(send(type, { ...key, repeat }).defaultPrevented, false, `${state} ${type}`);
+          }
+          assert.equal(JSON.stringify({ actions, effects, input: input.sample(), session }), previous,
+            `host Escape has no game, music, focus-cue or release side effects in ${state}`);
+        }
+      }
+    }
+    dialog.open = false;
+    for (const name of ['pause', 'resume', 'close-riders']) {
+      const target = new ElementFixture(true);
+      target.dataset.action = name;
+      for (const listener of documentListeners.get('click') ?? []) listener({ target });
+      assert.equal(actions.at(-1), name, 'visible actions remain wired');
+    }
   }
 });
 

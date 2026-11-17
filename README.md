@@ -26,9 +26,9 @@ Arrows and physical WASD work together without a separate setting. W/S/A/D mirro
 | Lean backward | Left or A | Down or S |
 | Lean forward | Right or D | Up or W |
 
-WASD refers to physical English-keyboard positions, independent of the typed character or current keyboard language. Held aliases have independent lifetimes and never double an action; opposing actions neutralize. Touch actions are independent of the keyboard layout. R retries; Escape pauses/resumes outside modal navigation. WASD does not replace arrow navigation in dialogs.
+WASD refers to physical English-keyboard positions, independent of the typed character or current keyboard language. Held aliases have independent lifetimes and never double an action; opposing actions neutralize. Touch actions are independent of the keyboard layout. R retries. Playgama reserves every Escape press/release for its host: use visible Pause, Resume and Back/close actions instead. Other targets retain Escape pause/resume outside modal navigation. WASD does not replace arrow navigation in dialogs.
 
-Keyboard settings appear only after keyboard applicability. Apply activates the selected layout and stays in Settings. Back/Escape discards unapplied draft changes and returns without resuming. An unconfirmed save displays a retention warning rather than claiming cloud confirmation.
+Keyboard settings appear only after keyboard applicability. Apply activates the selected layout and stays in Settings. Back discards unapplied draft changes and returns without resuming; Escape does the same outside Playgama. An unconfirmed save displays a retention warning rather than claiming cloud confirmation.
 
 Touch/ambiguous startup does not prompt or write a default. A fresh eligible gameplay arrow or WASD key promotes keyboard availability, pauses the retained attempt and requests a choice only if needed. Explicit Resume and fresh input are required. Applicability is reassessed on each opening; it is not hardware detection.
 

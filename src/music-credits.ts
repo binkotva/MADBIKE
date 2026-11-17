@@ -5,13 +5,21 @@ export class MusicCredits {
   private readonly dialog = document.createElement('dialog');
   private readonly content = document.createElement('div');
   private readonly status = document.createElement('p');
+  private readonly hostGame: HTMLElement | null;
+  private previousInert: boolean | undefined;
   private loaded = false;
   private loading = false;
   private onClose: (() => void) | undefined;
 
-  constructor() {
+  constructor(hostOwnsEscape = false) {
+    this.hostGame = hostOwnsEscape ? document.querySelector<HTMLElement>('.game') : null;
+    if (hostOwnsEscape && !this.hostGame) throw new Error('Missing game surface');
     this.dialog.className = 'credits-dialog';
     this.dialog.setAttribute('aria-labelledby', 'credits-title');
+    if (this.hostGame) {
+      this.dialog.setAttribute('closedby', 'none');
+      this.dialog.setAttribute('aria-modal', 'true');
+    }
     const header = document.createElement('header');
     const title = document.createElement('h2');
     title.id = 'credits-title';
@@ -26,8 +34,20 @@ export class MusicCredits {
     body.tabIndex = 0;
     body.append(this.status, this.content);
     this.dialog.append(header, body);
-    this.dialog.addEventListener('keydown', event => event.stopPropagation());
+    this.dialog.addEventListener('keydown', event => {
+      if (this.hostGame && (event.code === 'Escape' || event.key === 'Escape')) return;
+      event.stopPropagation();
+      if (this.hostGame && event.code === 'Tab') {
+        const nodes = [...this.dialog.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), a[href], input:not(:disabled), [tabindex="0"]')];
+        const index = nodes.indexOf(document.activeElement as HTMLElement);
+        const destination = event.shiftKey ? (index <= 0 ? nodes.at(-1) : nodes[index - 1]) : nodes[(index + 1) % nodes.length];
+        event.preventDefault();
+        destination?.focus({ preventScroll: true });
+      }
+    });
     this.dialog.addEventListener('close', () => {
+      this.restoreGame();
       this.onClose?.();
       this.onClose = undefined;
     });
@@ -39,10 +59,29 @@ export class MusicCredits {
   }
 
   show(onClose: () => void): void {
-    if (this.open) return;
+    if (this.open || (this.hostGame && this.onClose)) return;
     this.onClose = onClose;
-    this.dialog.showModal();
+    if (this.hostGame) {
+      this.previousInert = this.hostGame.inert;
+      this.hostGame.inert = true;
+      try {
+        // Non-modal show also avoids native Escape closing on engines without closedby.
+        // The existing full-screen surface, inert background and Tab loop own modality.
+        this.dialog.show();
+      } catch (error) {
+        this.restoreGame();
+        this.onClose = undefined;
+        throw error;
+      }
+    } else this.dialog.showModal();
     if (!this.loaded && !this.loading) void this.load();
+  }
+
+  private restoreGame(): void {
+    if (this.hostGame && this.previousInert !== undefined) {
+      this.hostGame.inert = this.previousInert;
+      this.previousInert = undefined;
+    }
   }
 
   private makeButton(label: string, action: () => void): HTMLButtonElement {
