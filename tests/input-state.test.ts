@@ -32,6 +32,7 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     const dialog = { open: false };
     const keyboard = new KeyboardContext(true);
     const actions: string[] = [];
+    let canTouchDrive = () => false;
     const sandbox = {
       Element: ElementFixture, HTMLInputElement: ElementFixture,
       document: { ...inertNode, hidden: false },
@@ -40,12 +41,23 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
       } },
       retry: inertNode, pause: inertNode, musicButton: inertNode, panel: inertNode,
       touch: null, overlay: { hidden: true }, musicCredits: null, controlDialog: dialog,
-      riderOpen: false, keyboard, session, inputState: input, isDrivingKey, bindRideInput,
+      riderOpen: false, keyboard, desktopControls: false, session, inputState: input, isDrivingKey,
+      bindRideInput(...args: Parameters<typeof bindRideInput>) {
+        canTouchDrive = args[3];
+        bindRideInput(...args);
+      },
       music: { activate: noOp }, advertising: { busy: false }, previousTime: 0,
       action: (value: string) => actions.push(value), paintInput: noOp, updateMusic: noOp,
       clearInput: () => input.clear(),
     };
     runInNewContext(code, sandbox);
+    assert.equal(canTouchDrive(), true, 'keyboard availability alone does not remove hybrid touch');
+    sandbox.desktopControls = true;
+    assert.equal(canTouchDrive(), false, 'hidden desktop controls cannot accept driving input');
+    sandbox.desktopControls = false;
+    session.suspensions.add('tutorial');
+    assert.equal(canTouchDrive(), false);
+    session.suspensions.delete('tutorial');
     const send = (type: string, overrides: Record<string, unknown> = {}) => {
       const event = { code: 'KeyW', key: 'ц', repeat: false, isTrusted: true,
         defaultPrevented: false, isComposing: false, altKey: false, ctrlKey: false, metaKey: false,

@@ -1,5 +1,5 @@
 import { t } from './i18n.ts';
-import { logo } from './ui.ts';
+import { logo, recordsWarning } from './ui.ts';
 import { icon } from './controls.ts';
 import { lockedArt, type CampaignArt } from './campaign-art.ts';
 import { LOOKS, isLookId, type LookId, type Records } from './records.ts';
@@ -59,7 +59,7 @@ export class RiderMenu {
       const state = chosen ? t('looks.selected') : available ? t('looks.select') : t('looks.lock_short', { threshold: item.id });
       const stateIcon = chosen ? icon('check') : available ? icon('retry') : `${icon('lock')}<span>${item.id}</span>`;
       return `<${tag} class="rider-option ${chosen ? 'chosen' : ''} ${available ? '' : 'locked'} ${item.id === this.preview ? 'previewed' : ''}"
-        ${chosen ? 'aria-current="true"' : `data-look="${item.id}"`}>
+        data-look-id="${item.id}" ${chosen ? 'aria-current="true" tabindex="-1"' : `data-look="${item.id}"`}>
         <span class="rider-option-name">${t(`look.${item.id}`)}${this.records.isUnseen(item.id) ? ' •' : ''}</span>
         <span class="sr-only">${state}</span><span class="rider-option-state" aria-hidden="true">${stateIcon}</span></${tag}>`;
     }).join('');
@@ -68,13 +68,15 @@ export class RiderMenu {
       <div class="rider-content"><div class="rider-preview"><canvas id="rider-preview" width="1200" height="740" aria-label="${t('a11y.look_preview', { lookName: t(`look.${look.id}`), lookState: unlocked ? t('looks.selected') : t('looks.lock_short', { threshold: look.id }) })}"></canvas>
       <div class="rider-selection"><p>${unlocked ? t('looks.selection', { lookName: t(`look.${look.id}`) }) : t('looks.lock_detail', { threshold: look.id })}</p></div></div>
       <div class="rider-options"><p class="rider-progress">${t('tracks.progress', { completed: this.records.completed })}</p>
-      <div class="rider-list">${rows}</div></div></div>`;
+      ${recordsWarning(this.records.persistent)}<div class="rider-list">${rows}</div></div></div>`;
     const canvas = this.root.querySelector<HTMLCanvasElement>('#rider-preview');
     if (canvas) {
       this.animation = startRiderScene(this.root, canvas, unlocked ? art : lockedArt(art));
       // Clear only the reward actually presented, never every reward on menu entry.
       if (unlocked) this.records.markSeen(look.id);
     }
-    this.root.querySelector<HTMLElement>(`[data-look="${this.preview}"]`)?.focus({ preventScroll: true });
+    const warning = this.root.querySelector<HTMLElement>('.records-retention');
+    if (warning) warning.hidden = this.records.persistent;
+    this.root.querySelector<HTMLElement>(`[data-look-id="${this.preview}"]`)?.focus({ preventScroll: true });
   }
 }

@@ -110,7 +110,7 @@
   .menu-bottom { padding-top: 24px; }
   .menu-bottom:has([data-action='resume']) { grid-template-columns: 1fr 1fr; }
   .menu-notices { left: 24px; right: 24px; width: auto; max-width: none; top: auto; bottom: 8px; }
-  .menu-notices:has([role='status']) { background: #09151f; }
+  .menu-notices:has([role='status']:not([hidden])) { background: #09151f; }
 }
 @media (max-width: 500px) {
   .instrument { left: 50%; right: auto; transform: translateX(-50%); }
@@ -204,6 +204,8 @@ kbd {
 .panel.panel .results { max-height: 35dvh; flex: 1; }
 .panel.panel .loading-meter { height: 12px; min-height: 12px; border-radius: 0; }
 .panel .ad-wait, .panel .ad-wait p + p, .pause-music p { font-size: 20px; line-height: 24px; }
+.records-retention { flex-shrink: 0; margin: 0; color: #efc84a; font: 400 18px/22px Tiny5, sans-serif; overflow-wrap: anywhere; }
+.rider-options > .records-retention { margin-bottom: 12px; }
 .rider-option { height: 64px; padding: 6px 10px; }
 .rider-option-name, .rider-option-state, .rider-selection p, .rider-progress { font-size: 20px; line-height: 24px; }
 .rider-option.locked { color: #a0b1b9; }
@@ -378,7 +380,7 @@ kbd {
 .music-credits:hover {
   color: var(--yellow);
 }
-.music-credits:focus-visible,.credits-dialog a:focus-visible,.credits-back:focus-visible {
+.music-credits:focus-visible,.credits-dialog a:focus-visible,.credits-dialog button:focus-visible {
   outline: 3px solid #efc84a;
   outline-offset: 3px;
 }

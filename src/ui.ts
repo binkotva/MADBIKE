@@ -11,6 +11,11 @@ export function button(label: string, action: string, primary = false): string {
   return `<button class="control ${role}" data-action="${action}"><span>${label}</span></button>`;
 }
 
+/** Session progress and equip success do not imply durable retention. */
+export function recordsWarning(persistent: boolean): string {
+  return `<p class="records-retention" role="status" ${persistent ? 'hidden' : ''}>${t('records.storage_warning')}</p>`;
+}
+
 export function tutorialMarkup(layout: ControlLayout = 'classic'): string {
   const actions = [
     ['ArrowUp', 'controls.gas'], ['ArrowDown', 'controls.brake'],

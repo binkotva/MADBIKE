@@ -8,7 +8,7 @@ export const copy = {
   "music.muted_hint": {"ru": "Музыка выключена", "en": "Music is off"},
   "music.storage_warning": {"ru": "Настройки могут не сохраниться после перезагрузки игры.", "en": "Settings may be lost when you reload the game."},
   "ad.preparing": {"ru": "Подготовка рекламы…", "en": "Preparing ad…"},
-  "ad.retry_hint": {"ru": "Заезд продолжится после рекламы", "en": "Your run will restart after the ad"},
+  "ad.retry_hint": {"ru": "После рекламы заезд начнётся заново.", "en": "Your run will restart after the ad"},
   "ad.continue_hint": {"ru": "Переход продолжится после рекламы", "en": "Continuing after the ad"},
 
   "brand.title": {
@@ -66,6 +66,10 @@ export const copy = {
   "tracks.storage_warning": {
     "ru": "Прогресс может не сохраниться после перезагрузки игры.",
     "en": "Progress may be lost when you reload the game."
+  },
+  "records.storage_warning": {
+    "ru": "Прогресс и выбранный скин могут не сохраниться после перезапуска.",
+    "en": "Progress and your selected look may not be kept after restarting."
   },
   "action.tracks": {
     "ru": "Трассы",
@@ -359,7 +363,7 @@ export const copy = {
   "layout.classic": { "ru": "Классическое", "en": "Classic" },
   "layout.alternative": { "ru": "Альтернативное", "en": "Alternative" },
   "layout.active": { "ru": "Сейчас: {name}", "en": "Active: {name}" },
-  "layout.location": { "ru": "Можно изменить в настройках.", "en": "You can change this in settings." },
+  "layout.location": { "ru": "Можно изменить в разделе «Управление».", "en": "You can change this in Controls." },
   "layout.touch": { "ru": "Сенсорные кнопки не меняются.", "en": "Touch controls stay the same." },
   "layout.session": { "ru": "Выбор действует в этой сессии.", "en": "Layout active for this session." },
   "layout.draft": { "ru": "Изменение ещё не применено.", "en": "Change not applied yet." },
@@ -579,8 +583,8 @@ export const copy = {
     "en": "Loading credits…"
   },
   "credits.link_hint": {
-    "ru": "Нажмите на ссылку, чтобы скопировать адрес. Игра останется открытой.",
-    "en": "Select a link to copy its address. Your game stays open."
+    "ru": "Нажми на ссылку, затем «Копировать». Игра останется открытой.",
+    "en": "Select a link, then Copy link. Your game stays open."
   },
   "credits.copy": {
     "ru": "Копировать",

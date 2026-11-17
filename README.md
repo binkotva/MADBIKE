@@ -32,6 +32,10 @@ Keyboard settings appear only after keyboard applicability. Apply activates the 
 
 Touch/ambiguous startup does not prompt or write a default. A fresh eligible gameplay arrow or WASD key promotes keyboard availability, pauses the retained attempt and requests a choice only if needed. Explicit Resume and fresh input are required. Applicability is reassessed on each opening; it is not hardware detection.
 
+On-screen pedals and steering are hidden/inert in desktop gameplay and tutorial when the opening reports zero touch points, a fine primary pointer with hover, and no coarse pointer. Width and sticky keyboard availability do not control that presentation: phone/tablet, hybrid and unknown/contradictory capability signals retain touch controls, including after keyboard promotion. The existing isolated stage `input=touch` fixture explicitly retains its touch surface; it is not evidence of a physical device. Canvas, camera framing and mobile safe areas are unchanged; the fixed controls overlay reserves no layout slot.
+
+Known records-persistence failure is disclosed at finish/reward, campaign results, skin selection and Pause, separately from preferences/Controls warnings. Current-session progress and equip remain valid; the notice does not claim actual data loss or change save/reward rules. Credits links reveal/select an address; the separate Copy link action reports clipboard success or offers manual fallback.
+
 ## Build inputs and attribution
 
 `src/` contains the game and retained physics engine. `tests/` contains regressions and numeric fixtures. `scripts/public-files.json` explicitly selects distributable assets from `public/`; assets outside that list are not copied or hashed into a build. `production-assets/` contains lossless prepared images, source/output hashes and dimensions verified at build time. Update the asset list when adding a distributable file. `build-info.json` identifies the source digest, Git revision and build mode.

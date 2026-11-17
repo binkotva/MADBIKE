@@ -5,6 +5,18 @@ import { Session } from '../src/session.ts';
 import { copy, selectLocale, translate } from '../src/copy.ts';
 import { LOOKS } from '../src/records.ts';
 
+test('audit copy describes restart, separate Copy and the existing Controls destination', () => {
+  assert.equal(translate('ad.retry_hint', 'ru'), 'После рекламы заезд начнётся заново.');
+  assert.equal(translate('ad.retry_hint', 'en'), 'Your run will restart after the ad');
+  for (const language of ['ru', 'en'] as const) {
+    assert.match(translate('credits.link_hint', language), language === 'ru'
+      ? /затем.*Копировать/ : /then.*Copy link/);
+    assert.ok(translate('layout.location', language).includes(translate('layout.entry', language)));
+    assert.equal(translate('music.resume_hint', language), language === 'ru'
+      ? 'Применится при продолжении' : 'Applies when you resume');
+  }
+});
+
 test('first ride waits for tutorial dismissal, independently of platform suspension', () => {
   const values = new Map([['existing-player-data', 'unchanged']]);
   const storage = { getItem: (key: string) => values.get(key) ?? null,

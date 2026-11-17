@@ -31,7 +31,7 @@ import { Advertising } from './advertising.ts';
 import { Platform } from './platform.ts';
 import { t, locale, setPlatformLanguage } from './i18n.ts';
 import { Tutorial } from './tutorial.ts';
-import { button, logo, riderIllustration, tutorialMarkup } from './ui.ts';
+import { button, logo, recordsWarning, riderIllustration, tutorialMarkup } from './ui.ts';
 import type { CopyKey } from './copy.ts';
 import { courseName } from './course-names.ts';
 import { prepareStage, attachStageInspector } from './dev/controls-stage.ts';
@@ -104,6 +104,9 @@ const pause = element<HTMLButtonElement>('pause');
 const touch = document.querySelector<HTMLElement>('.touch-controls');
 const inputState = new InputState();
 const keyboard = new KeyboardContext(false);
+// Presentation capability is independent of sticky keyboard availability.
+// Touch/hybrid/unknown openings retain their controls after keyboard promotion.
+let desktopControls = false;
 let controlPreferences: ControlPreferences;
 let controlDialog: ControlDialog;
 const scheduler = new Scheduler();
@@ -192,6 +195,17 @@ function keyboardEntry(): string {
 
 function controlsWarning(): string {
   return keyboard.enabled ? `<p class="controls-retention" role="status" ${controlPreferences.warning ? '' : 'hidden'}>${t('layout.warning')}</p>` : '';
+}
+
+function updateRecordsWarnings(): void {
+  for (const warning of document.querySelectorAll<HTMLElement>('.records-retention')) {
+    if (warning.hidden !== records.persistent) warning.hidden = records.persistent;
+  }
+  // Preserve the menu's existing aggregate notice, not a duplicate records notice.
+  for (const warning of document.querySelectorAll<HTMLElement>('[data-progress-retention]')) {
+    const hidden = records.persistent && tutorial.persistent && platform.storagePersistent;
+    if (warning.hidden !== hidden) warning.hidden = hidden;
+  }
 }
 
 function transition(destination: () => void): void {
@@ -310,7 +324,7 @@ function renderLevels(): void {
     </nav><div class="list-head"><span>${t('tracks.column')}</span><span>${t('tracks.best')}</span></div>
     <ol class="level-list" start="${first + 1}">${rows}</ol>
     <div class="menu-bottom">${session.canResume ? button(t('tracks.resume'), 'resume', true) : ''}${button(t('action.looks'), 'riders')}${keyboardEntry()}</div>
-    <div class="menu-notices">${records.persistent && tutorial.persistent && platform.storagePersistent ? '' : `<p role="status">${t('tracks.storage_warning')}</p>`}${controlsWarning()}<button class="music-credits" data-action="credits">${t('music.credits')}</button></div></div>`;
+    <div class="menu-notices"><p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}<button class="music-credits" data-action="credits">${t('music.credits')}</button></div></div>`;
   fitTrackTitles();
   menuRiders = animateRiders(menu, campaignArt.riders.get(records.selected));
 }
@@ -435,6 +449,7 @@ function renderTutorialGuidance(): void {
 
 function renderHud(): void {
   if (session.suspensions.has('loading')) return;
+  updateRecordsWarnings();
   document.body.dataset.keyboard = String(keyboard.enabled);
   controlDialog?.update();
   for (const warning of document.querySelectorAll<HTMLElement>('.controls-retention')) {
@@ -465,8 +480,8 @@ function renderHud(): void {
   pause.disabled = learning || advertising.busy || riderOpen || session.selecting || session.phase === 'crashed' || session.phase === 'complete';
   musicButton.disabled = learning;
   if (touch) {
-    touch.hidden = !session.simulating && !learning;
-    touch.inert = learning;
+    touch.hidden = desktopControls || (!session.simulating && !learning);
+    touch.inert = desktopControls || learning;
   }
   document.body.dataset.screen = learning ? 'tutorial' : riderOpen ? 'riders' : session.selecting ? 'levels' : session.paused ? 'paused' : session.phase;
   menu.hidden = !session.selecting || riderOpen;
@@ -482,15 +497,15 @@ function renderHud(): void {
   } else if (session.selecting) {
     renderLevels();
   } else if (session.paused) {
-    content = `${heading(t('pause.title'))}${musicControls()}<div class="panel-actions">${button(t('action.resume'), 'resume', true)}${session.phase === 'finished' ? '' : button(t('action.restart'), 'retry')}<div class="action-pair">${button(t('action.tracks'), 'levels')}${button(t('action.looks'), 'riders')}</div>${keyboardEntry()}${controlsWarning()}</div>`;
+    content = `${heading(t('pause.title'))}${musicControls()}${recordsWarning(records.persistent)}<div class="panel-actions">${button(t('action.resume'), 'resume', true)}${session.phase === 'finished' ? '' : button(t('action.restart'), 'retry')}<div class="action-pair">${button(t('action.tracks'), 'levels')}${button(t('action.looks'), 'riders')}</div>${keyboardEntry()}${controlsWarning()}</div>`;
   } else if (session.phase === 'crashed') {
     content = `${heading(t('crash.title'))}${riderIllustration('dialog-art')}<div class="panel-actions">${button(t('action.restart'), 'retry', true)}${button(t('action.tracks'), 'levels')}</div>`;
   } else if (session.phase === 'finished') {
     content = `${heading(t('finish.title'))}${earned.length ? rewardMarkup() : riderIllustration('dialog-art')}
-      <div class="panel-actions">${session.waitForNext ? `<button class="control primary" data-action="next" ${!session.finishReady || advertising.busy ? 'disabled' : ''}><span>${t('action.next')}</span></button>` : `<p class="auto-next" role="status">${t(session.level === 99 ? 'hud.final_auto' : 'hud.next_auto')}</p>`}</div>`;
+      ${recordsWarning(records.persistent)}<div class="panel-actions">${session.waitForNext ? `<button class="control primary" data-action="next" ${!session.finishReady || advertising.busy ? 'disabled' : ''}><span>${t('action.next')}</span></button>` : `<p class="auto-next" role="status">${t(session.level === 99 ? 'hud.final_auto' : 'hud.next_auto')}</p>`}</div>`;
   } else if (session.phase === 'complete') {
     const results = [...session.results].map(([index, value]) => `<li><span class="number">${String(index + 1).padStart(2, '0')}</span><span>${escapeText(courseName(tracks[index].id, locale))}</span><time>${formatTime(value)}</time></li>`).join('');
-    content = `${heading(t(session.results.size === 100 ? 'complete.all_title' : 'complete.title'), false)}<p class="campaign-total">${t('complete.count', { runCount: session.results.size })}</p><ol class="results" tabindex="0" aria-label="${t('a11y.results')}">${results}</ol><div class="panel-actions">${button(t('action.replay'), 'replay', true)}${button(t('action.tracks'), 'levels')}</div>`;
+    content = `${heading(t(session.results.size === 100 ? 'complete.all_title' : 'complete.title'), false)}<p class="campaign-total">${t('complete.count', { runCount: session.results.size })}</p><ol class="results" tabindex="0" aria-label="${t('a11y.results')}">${results}</ol>${recordsWarning(records.persistent)}<div class="panel-actions">${button(t('action.replay'), 'replay', true)}${button(t('action.tracks'), 'levels')}</div>`;
   }
   overlay.hidden = !content;
   panel.innerHTML = content;
@@ -508,6 +523,7 @@ function renderHud(): void {
   if (rewardCanvas && rewardArt && rewardId !== undefined) {
     records.markSeen(rewardId);
   }
+  updateRecordsWarnings();
   panelRiders = animateRiders(panel, rewardCanvas ? rewardArt : campaignArt.riders.get(records.selected));
   if (session.selecting) element('menu-title').focus({ preventScroll: true });
   else if (content) panel.querySelector<HTMLButtonElement>('button')?.focus();
@@ -645,7 +661,7 @@ function mountInput(): void {
     inputState.keyUp(event.code);
     paintInput();
   });
-  bindRideInput(touch, window, inputState, () => session.simulating, paintInput);
+  bindRideInput(touch, window, inputState, () => !desktopControls && session.simulating, paintInput);
   const loseFocus = () => {
     clearInput();
     if (session.suspensions.has('tutorial')) { previousTime = 0; return; }
@@ -718,16 +734,21 @@ async function start(): Promise<void> {
     setPlatformLanguage(stage?.language ?? boot.language);
     controlPreferences = new ControlPreferences(boot.storage());
     try {
-      keyboard.enabled = desktopKeyboard({
+      desktopControls = desktopKeyboard({
         maxTouchPoints: navigator.maxTouchPoints,
         fine: matchMedia('(pointer: fine)').matches,
         hover: matchMedia('(hover: hover)').matches,
         coarse: matchMedia('(any-pointer: coarse)').matches,
       });
     } catch {
-      keyboard.enabled = false; // Unknown capability conservatively defers to real driving intent.
+      desktopControls = false; // Unknown capability retains touch and defers to real driving intent.
     }
-    if (stage?.keyboard !== undefined) keyboard.enabled = stage.keyboard;
+    keyboard.enabled = desktopControls;
+    if (stage?.keyboard !== undefined) {
+      keyboard.enabled = stage.keyboard;
+      // Preserve the existing isolated touch fixture; it is not device evidence.
+      if (!stage.keyboard) desktopControls = false;
+    }
     if (keyboard.enabled) controlPreferences.activate();
     if (controlPreferences.active) inputState.setLayout(controlPreferences.active);
     const game = document.querySelector<HTMLElement>('.game');
