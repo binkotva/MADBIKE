@@ -21,7 +21,7 @@ export const copy = {
     "ru": "100 трасс. Держи равновесие.",
     "en": "100 tracks. Find your balance."
   },
-  "tracks.nickname": { ru: "Ник", en: "Nickname" },
+  "tracks.finish_ranking": { ru: "Топ-10 трассы", en: "Track top 10" },
   "tracks.world": { ru: "Топ-10", en: "Top 10" },
   "tracks.personal": { ru: "Рекорды", en: "My bests" },
   "tracks.title": {
@@ -552,8 +552,8 @@ export const copy = {
     "en": "Dawn"
   },
   "tracks.progress_label": {
-    "ru": "Пройдено трасс:",
-    "en": "Tracks completed:"
+    "ru": "Пройдено",
+    "en": "Cleared"
   },
   "credits.title": {
     "ru": "Музыка и лицензии",

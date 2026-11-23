@@ -49,41 +49,69 @@
   border: 2px solid #405767;
   background: var(--row);
 }
-.rank-pass-top { padding-bottom: 10px; border-bottom: 2px solid var(--divider); font-size: clamp(23px, 2.2vw, 32px); }
-.rank-profile, .rank-split, .rank-mileage { margin-top: 12px; }
-.rank-profile > small, .rank-split > small, .rank-mileage b, .rank-verified, .rank-name-note, .rank-form label {
-  display: block;
-  color: var(--muted-text);
-  font: 400 18px/1.2 Tiny5, sans-serif;
+.rider-nameplate {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-width: 0; min-height: 48px; padding: 4px 10px;
+  border: 0; color: var(--paper); background: transparent;
+  font: 400 24px/1.05 Tiny5, sans-serif; text-align: left;
 }
-.rank-name { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.rank-name b, .rank-row-name { min-width: 0; overflow-wrap: anywhere; font-weight: 400; }
-.rank-name b { font-size: clamp(23px, 2.5vw, 32px); }
-.rank-form { display: grid; gap: 6px; margin: 8px 0; }
+.rider-nameplate span { display: block; min-width: 0; }
+.menu-progress .rider-nameplate .rider-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rider-nameplate small, .rank-course-info label, .rank-split small {
+  display: block; color: #c2cbd0; font: 400 17px/1.1 Tiny5, sans-serif;
+}
+.rider-nameplate .rider-name { display: block; overflow-wrap: anywhere; font: inherit; }
+.rider-nameplate svg { flex: none; color: var(--yellow); }
+.rider-nameplate:disabled { cursor: default; }
+.rider-nameplate:disabled svg { visibility: hidden; }
+.rider-nameplate:focus-visible, .rider-name-dialog :is(button,input):focus-visible,
+.rank-course:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
+.rank-pass .rider-nameplate { padding: 0; }
+.rank-course-info { border-top: 2px solid var(--divider); margin-top: 12px; padding-top: 12px; }
+.rank-course {
+  display: block; width: 100%; min-width: 0; min-height: 44px; margin: 4px 0 12px;
+  padding: 4px; border: 2px solid #526875; border-radius: 0;
+  background: #09151f; color: var(--paper); font: inherit; color-scheme: dark;
+}
+.rank-split { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.rank-split output { display: block; white-space: nowrap; font-size: clamp(22px, 2.4vw, 32px); }
+.rank-row-name { min-width: 0; overflow-wrap: anywhere; font-weight: 400; }
+.rider-name-dialog {
+  width: min(360px, calc(100% - 24px)); max-height: calc(100dvh - 16px);
+  margin: auto; padding: 14px; overflow: auto; border: 2px solid #738593;
+  box-shadow: 4px 4px #09151f; background: #162633; color: var(--paper);
+  font: 400 20px/1.15 Tiny5, sans-serif; text-align: left;
+}
+.rider-name-dialog::backdrop { background: #09151fc9; }
+.rank-form { display: grid; gap: 8px; }
+.rank-form label { font-size: 26px; }
 .rank-form input {
-  width: 100%; min-width: 0; min-height: 44px;
-  padding: 4px 8px; border: 2px solid #8194a0; border-radius: 0;
+  width: 100%; min-width: 0; min-height: 44px; padding: 4px 8px;
+  border: 2px solid #8194a0; border-radius: 0;
   background: #09151f; color: var(--paper); font: inherit;
 }
-.rank-form div { display: flex; flex-wrap: wrap; gap: 6px; }
-.rank-name-note:not(:empty) { margin-top: 6px; }
-.rank-split output { display: block; font-size: clamp(32px, 3.4vw, 48px); line-height: 1; }
-.rank-mileage { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; }
-.rank-mileage progress, .rank-verified { grid-column: 1 / -1; }
-.rank-mileage progress { width: 100%; }
+.rank-form small, .rank-form [role='status'] { margin: 0; color: #c2cbd0; font: 400 17px/1.2 Tiny5, sans-serif; }
+.rank-form [role='status']:empty { display: none; }
+.rank-form [aria-invalid='true'] { border-color: var(--yellow); }
+.rank-form div { display: flex; gap: 8px; }
+.rank-form button {
+  flex: 1; min-height: 44px; padding: 6px; border: 2px solid #526875; border-radius: 0;
+  color: var(--paper); background: #162633; font: inherit;
+}
+.rank-form button[type='submit'] { background: var(--paper); color: #09151f; }
 .rank-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.campaign-ranking :is(.rank-back, .rank-tabs button, .rank-form button, .rank-refresh, .rank-edit) {
+.campaign-ranking :is(.rank-back, .rank-tabs button, .rank-refresh) {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   min-height: 44px; height: auto; min-width: 44px;
   padding: 4px 10px; border: 2px solid #526875; border-radius: 0;
   background: var(--row); color: var(--paper); font: inherit;
 }
-.campaign-ranking :is(.rank-tabs button[aria-pressed='true'], .rank-form button[type='submit']) {
+.campaign-ranking :is(.rank-tabs button[aria-pressed='true']) {
   border: solid transparent; border-width: 6px 6px 9px;
   border-image: url('/art/pixel-v6/ui/plate-small.png') 6 6 9 6 / 6px 6px 9px 6px / 0 stretch;
   padding: 1px 6px; background: var(--paper); color: #09151f; image-rendering: pixelated;
 }
-.rank-edit .icon, .rank-refresh .icon { width: 20px; height: 20px; stroke-linecap: square; stroke-linejoin: miter; }
+.rank-refresh .icon { width: 20px; height: 20px; stroke-linecap: square; stroke-linejoin: miter; }
 .rank-back .pixel-icon, .rank-track .pixel-icon { width: 24px; height: 24px; }
 .campaign-ranking button:disabled { opacity: .55; }
 .campaign-ranking :is(button,input):focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
@@ -99,7 +127,7 @@
 .rank-own { background: #5a7081; box-shadow: inset 3px 0 var(--yellow); }
 .rank-own small { color: var(--paper); }
 .rank-state, .rank-foot { padding: 14px 12px; background: var(--row); }
-.rank-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--divider); }
+.rank-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--divider); }
 .rank-foot p { color: var(--muted-text); font-size: 18px; }
 @media (hover: hover) {
   .campaign-ranking button:not(:disabled, [aria-pressed='true'], [type='submit']):hover { background: #344b5b; }
@@ -111,7 +139,10 @@
     font-size: 18px;
   }
   .rank-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .campaign-ranking:not([data-view='nickname']) .rank-wall { grid-row: 1; }
+  .rank-pass { padding: 6px 10px; }
+  .rank-course-info { margin-top: 4px; padding-top: 6px; }
+  .rank-course { margin-bottom: 4px; }
+  .rank-pass .rider-nameplate { min-height: 44px; }
   .rank-title { margin: 4px 0 8px; }
   .rank-line, .rank-track { gap: 6px; padding-inline: 8px; min-height: 48px; }
   .rank-position { flex-basis: 24px; }
@@ -126,6 +157,10 @@
   .rank-title { margin: 0 0 6px; font-size: 30px; }
   .rank-grid { gap: 12px; }
   .rank-pass { padding: 10px; }
-  .rank-profile, .rank-split, .rank-mileage { margin-top: 8px; }
+  .rank-course-info { margin-top: 6px; padding-top: 6px; }
   .rank-columns { padding-top: 8px; }
+}
+
+@media (hover: hover) {
+  .rider-nameplate:not(:disabled):hover { background: #263e4d; }
 }

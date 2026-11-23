@@ -1,5 +1,6 @@
 import { MAX_REPLAY_STEPS, SEASON, type Proof } from './leaderboard-replay.ts';
 import { defaultNickname, normalizeNickname } from './leaderboard-name.ts';
+import { validTrack } from './progress.ts';
 import type { SaveStorage } from './cloud-storage.ts';
 
 const PROFILE = 'gravity:rank-profile:v1';
@@ -19,7 +20,7 @@ function unpack(input: string): string {
   return result;
 }
 type Profile = { nickname?: string; namedAt?: number; token: string; season: string; pending: Record<string, Proof>; confirmed: Record<string, number> };
-type Row = { nickname?: string; rider: string; total: number; own?: boolean };
+type Row = { nickname?: string; rider: string; time: number; own?: boolean };
 
 function validTime(time: unknown): time is number {
   return typeof time === 'number' && Number.isSafeInteger(time) && time > 0;
@@ -147,7 +148,7 @@ export class CampaignRanking {
 
   finish(id: number, time: number, inputs: string): void {
     const profile = this.profile;
-    if (!profile || !inputs || inputs.length > MAX_REPLAY_STEPS || time >= Math.min(
+    if (!profile || !validTrack(id) || !validTime(time) || !inputs || inputs.length > MAX_REPLAY_STEPS || time >= Math.min(
       profile.confirmed[id] ?? Infinity, profile.pending[id]?.time ?? Infinity)) return;
     profile.pending[id] = { time, inputs };
     this.persist();
@@ -184,13 +185,14 @@ export class CampaignRanking {
     }
   }
 
-  async rows(): Promise<Row[]> {
+  async rows(trackId: number): Promise<Row[]> {
+    if (!validTrack(trackId)) throw new Error('Invalid track');
     await this.flush();
-    const response = await fetch(ENDPOINT, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
+    const response = await fetch(ENDPOINT + '?track=' + trackId, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error('Ranking unavailable');
     const result = await response.json();
-    if (result.season !== SEASON || !Array.isArray(result.rows) || result.rows.length > 10
-      || !result.rows.every((row: Row) => row && /^[0-9a-f]{12}$/.test(row.rider) && validTime(row.total))) {
+    if (result.season !== SEASON || result.track !== trackId || !Array.isArray(result.rows) || result.rows.length > 10
+      || !result.rows.every((row: Row) => row && /^[0-9a-f]{12}$/.test(row.rider) && validTime(row.time))) {
       throw new Error('Invalid ranking response');
     }
     const rider = await this.riderId();

@@ -20,6 +20,7 @@ import { type LoadingRider, startRiderScene } from './loading-rider.ts';
 import { Session, formatTime } from './session.ts';
 import { loadTracks, PACK_HASH, ORIGINAL_HASH, type Track } from './tracks.ts';
 import { CampaignRanking } from './leaderboard.ts';
+import { bindRiderName, riderNameplate } from './rider-name-ui.ts';
 import { showRanking, type RankingView } from './leaderboard-ui.ts';
 import { MAX_REPLAY_STEPS, encodeStep } from './leaderboard-replay.ts';
 import { Records, LOOKS, type LookId } from './records.ts';
@@ -137,7 +138,9 @@ let earned: LookId[] = [];
 let riderOpen = false;
 let menuPage: 'tracks' | RankingView = 'tracks';
 let savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
-let trackReturnAction = '';
+let trackReturnAction = 'ranking';
+let rankingTrackId = 1;
+let lastFinishId = 0;
 const advertising = new Advertising(session, suspensionChanged);
 const hostOwnsEscape = import.meta.env.VITE_PLATFORM === 'playgama';
 const platform = new Platform(() => {
@@ -346,7 +349,7 @@ function restoreTrackPosition(position: ReturnType<typeof trackPosition>): void 
 
 function renderMenu(): void {
   if (menuPage === 'tracks') renderLevels();
-  else showRanking(menu, ranking, records, menuPage);
+  else showRanking(menu, ranking, records, menuPage, rankingTrackId);
 }
 
 function openMenuPage(destination: typeof menuPage): void {
@@ -376,8 +379,8 @@ function renderLevels(): void {
   menu.dataset.resumable = String(canResumeRide());
   menu.innerHTML = `${logo('menu-brand')}<p class="tagline">${t('brand.tagline')}</p>
     <div class="menu-hero">${riderIllustration('menu-illustration')}</div>
-    <div class="menu-progress"><h3>${t('tracks.hero')}</h3><p>${t('tracks.progress_label')} <span class="progress-value">${records.completed} / 100</span></p><progress max="100" value="${records.completed}" aria-label="${t('tracks.progress', { completed: records.completed })}"></progress></div>
-    <div class="level-sheet"><div class="menu-heading"><h2 id="menu-title" tabindex="-1">${t('tracks.title')}</h2><button class="menu-nickname" data-action="nickname">${t('tracks.nickname')}</button></div>
+    <div class="menu-progress">${riderNameplate()}<p aria-label="${t('tracks.progress', { completed: records.completed })}">${t('tracks.progress_label')} <span class="progress-value">${records.completed} / 100</span></p></div>
+    <div class="level-sheet"><div class="menu-heading"><h2 id="menu-title" tabindex="-1">${t('tracks.title')}</h2></div>
     <nav class="level-pages" aria-label="${t('a11y.ranges')}">
       <button class="control utility" data-page="${page - 1}" data-page-direction="previous" aria-label="${t('a11y.previous')}" ${page === 0 ? 'disabled' : ''}>${icon('left')}</button>
       <span class="range-label" id="level-range">${range}</span>
@@ -386,6 +389,7 @@ function renderLevels(): void {
     <ol class="level-list" start="${first + 1}">${rows}</ol>
     <div class="menu-bottom">${canResumeRide() ? button(t('tracks.resume'), 'resume', true) : ''}${button(t('tracks.world'), 'ranking')}${button(t('tracks.personal'), 'personal')}${button(t('action.looks'), 'riders')}</div>
     <div class="menu-notices"><p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}<div class="menu-tools">${keyboard.enabled ? `<button class="music-credits" data-action="keyboard">${t('layout.entry')}</button>` : ''}<button class="music-credits" data-action="credits">${t('music.credits')}</button></div></div></div>`;
+  bindRiderName(menu, ranking);
   fitTrackTitles();
   const list = menu.querySelector<HTMLElement>('.level-list');
   const current = list?.querySelector('[aria-current="true"]');
@@ -438,9 +442,25 @@ function action(name: string): void {
     showControls(false);
     return;
   }
-  if ((name === 'ranking' || name === 'personal' || name === 'nickname') && session.selecting) {
+  if (name === 'finish-ranking' && session.phase === 'finished') {
+    session.openLevels();
+    page = Math.floor(session.level / 10);
+    savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
+    rankingTrackId = tracks[session.level].id;
+    trackReturnAction = 'ranking';
+    menuPage = 'ranking';
+    renderHud();
+    updateMusic();
+    return;
+  }
+  if ((name === 'ranking' || name === 'personal') && session.selecting) {
     savedTrackPosition = trackPosition();
     trackReturnAction = name;
+    const group = tracks.slice(page * 10, page * 10 + 10);
+    const context = group.find(track => session.hasAttempt && track.id === tracks[session.level].id)
+      ?? group.find(track => track.id === lastFinishId)
+      ?? group.find(track => records.get(track.id) !== undefined);
+    rankingTrackId = (context ?? group[0]).id;
     openMenuPage(name);
     return;
   }
@@ -581,7 +601,7 @@ function renderHud(): void {
     content = `${heading(t('crash.title'))}<div class="panel-actions">${button(t('action.restart'), 'retry', true)}${button(t('action.tracks'), 'levels')}</div>`;
   } else if (session.phase === 'finished') {
     content = `${heading(t('finish.title'))}${earned.length ? rewardMarkup() : riderIllustration('dialog-art')}
-      ${recordsWarning(records.persistent)}<div class="panel-actions">${session.waitForNext ? `<button class="control primary" data-action="next" ${!session.finishReady || advertising.busy ? 'disabled' : ''}><span>${t('action.next')}</span></button>` : `<p class="auto-next" role="status">${t(session.level === 99 ? 'hud.final_auto' : 'hud.next_auto')}</p>`}</div>`;
+      ${recordsWarning(records.persistent)}<div class="panel-actions">${session.waitForNext ? `<button class="control primary" data-action="next" ${!session.finishReady || advertising.busy ? 'disabled' : ''}><span>${t('action.next')}</span></button>` : `<p class="auto-next" role="status">${t(session.level === 99 ? 'hud.final_auto' : 'hud.next_auto')}</p>`}${button(t('tracks.finish_ranking'), 'finish-ranking')}</div>`;
   } else if (session.phase === 'complete') {
     const results = [...session.results].map(([index, value]) => `<li><span class="number">${String(index + 1).padStart(2, '0')}</span><span>${escapeText(courseName(tracks[index].id, locale))}</span><time>${formatTime(value)}</time></li>`).join('');
     content = `${heading(t(session.results.size === 100 ? 'complete.all_title' : 'complete.title'), false)}<p class="campaign-total">${t('complete.count', { runCount: session.results.size })}</p><ol class="results" tabindex="0" aria-label="${t('a11y.results')}">${results}</ol>${recordsWarning(records.persistent)}<div class="panel-actions">${button(t('action.replay'), 'replay', true)}${button(t('action.tracks'), 'levels')}</div>`;
@@ -629,13 +649,14 @@ function frame(now: number): void {
       const finish = session.tick(physics.step(input));
       if (finish) {
         const id = tracks[finish.level].id;
+        lastFinishId = id;
         const firstWin = records.completed === 0;
         earned = records.finish(id, finish.time);
         ranking.finish(id, finish.time, replayInputs);
         if (firstWin) {
           menuPage = 'tracks';
           session.openLevels();
-          page = Math.floor(nextRide() / 10);
+          page = Math.floor(finish.level / 10);
         }
       }
       advertising.observe();

@@ -15,6 +15,10 @@ pnpm build:stage
 
 `build:stage` outputs `dist/` with the local platform and isolated QA entry. `build:yandex`, `build:playgama` and `build:crazygames` produce separate publisher outputs without QA instrumentation. Builds do not load environment files. An explicitly supplied public `VITE_PLATFORM` selects the target for the ordinary `build` command. No build command publishes the game.
 
+## Track records
+
+Each of the 100 tracks ranks up to ten riders by their fastest verified finish on that track. A rider can enter after a single finish. An improved time replaces their previous best. Entries use the rider’s public name.
+
 ## Controls
 
 Arrows and physical WASD work together without a separate setting. W/S/A/D mirror Up/Down/Left/Right before applying the selected layout:

@@ -1,5 +1,4 @@
 import type { CampaignRanking } from './leaderboard.ts';
-import { normalizeNickname } from './leaderboard-name.ts';
 import type { Records } from './records.ts';
 import { locale, t } from './i18n.ts';
 import { courseName } from './course-names.ts';
@@ -7,44 +6,34 @@ import { formatTime } from './session.ts';
 import { loadDecorativeCity } from './campaign-art.ts';
 import { icon } from './controls.ts';
 import { logo } from './ui.ts';
+import { bindRiderName, riderNameplate } from './rider-name-ui.ts';
 import './leaderboard.css';
 
-export type RankingView = 'ranking' | 'personal' | 'nickname';
+export type RankingView = 'ranking' | 'personal';
 
-export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records: Records, view: RankingView): void {
+export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records: Records, view: RankingView, initialTrack: number): void {
   const ru = locale === 'ru';
-  const personal = records.campaignBest();
   const node = document.createElement('section');
   node.className = 'campaign-ranking';
-  node.dataset.view = view;
   node.innerHTML = `<div class="rank-scene" aria-hidden="true"></div><div class="rank-wrap">
     <header class="rank-mast">${logo('rank-brand')}
       <button class="control utility rank-back" data-action="rank-back">${icon('left')}<span>${t('action.back')}</span></button></header>
-    <h2 class="rank-title" id="menu-title" tabindex="-1">${ru ? 'Рейтинг' : 'Leaderboard'}</h2>
+    <h2 class="rank-title" id="menu-title" tabindex="-1">${ru ? 'Таблица рекордов' : 'Leaderboard'}</h2>
     <div class="rank-grid"><aside class="rank-pass">
-      <h3 class="rank-pass-top">${ru ? 'Карточка гонщика' : 'Rider licence'}</h3>
-      <div class="rank-profile"><small>${ru ? 'Публичный ник' : 'Public nickname'}</small>
-        <div class="rank-name"><b></b><button class="rank-edit" type="button" aria-expanded="false" aria-label="${ru ? 'Изменить ник' : 'Edit nickname'}" disabled><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 17l1-5L14 2l4 4L8 16z M12 5l3 3"/></svg></button></div>
-        <form class="rank-form" hidden><label for="rank-nickname">${ru ? 'Новый ник' : 'New nickname'}</label>
-          <input id="rank-nickname" name="nickname" type="text" maxlength="36" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="rank-name-note" />
-          <div><button type="submit">${ru ? 'Сохранить' : 'Save'}</button><button type="button" class="rank-cancel">${ru ? 'Отмена' : 'Cancel'}</button></div></form>
-        <p class="rank-name-note" id="rank-name-note" role="status"></p>
-      </div>
-      <div class="rank-split"><small>${ru ? 'Сумма лучших времён' : 'Sum of personal bests'}</small><output>${personal.count ? formatTime(personal.total) : '—'}</output></div>
-      <div class="rank-mileage"><b>${ru ? 'Трассы' : 'Tracks'}</b><span>${personal.count} / 100</span>
-        <progress max="100" value="${personal.count}" aria-label="${ru ? 'Трассы с рекордом' : 'Tracks with records'}"></progress>
-        <small class="rank-verified"></small></div>
+      ${riderNameplate()}
+      <div class="rank-course-info"><label for="rank-course">${ru ? 'Трасса' : 'Track'}</label>
+        <select id="rank-course" class="rank-course"></select>
+        <div class="rank-split"><small>${ru ? 'Мой рекорд на трассе' : 'My track best'}</small><output></output></div></div>
     </aside>
     <section class="rank-wall"><div class="rank-tabs" role="group" aria-label="${ru ? 'Таблица результатов' : 'Results table'}">
-      <button class="rank-world-tab" aria-pressed="true">${ru ? 'Мировой топ-10' : 'World top 10'}</button>
-      <button class="rank-personal-tab" aria-pressed="false">${ru ? 'Мои трассы' : 'My tracks'}</button></div>
+      <button class="rank-world-tab" aria-pressed="true">${ru ? 'Топ-10 трассы' : 'Track top 10'}</button>
+      <button class="rank-personal-tab" aria-pressed="false">${ru ? 'Мои рекорды' : 'My bests'}</button></div>
       <div class="rank-world">
         <div class="rank-columns"><span>${ru ? 'Место / Гонщик' : 'Place / Rider'}</span><span>${ru ? 'Время' : 'Time'}</span></div>
         <div class="rank-state" role="status"></div><ol class="rank-rows"></ol>
-        <div class="rank-foot"><p>${ru ? 'Место определяет сумма лучших времён на всех 100 трассах.' : 'The fastest total across all 100 tracks wins.'}</p>
-          <button class="rank-refresh" aria-label="${ru ? 'Обновить рейтинг' : 'Refresh ranking'}">${icon('retry')}</button></div>
+        <div class="rank-foot"><button class="rank-refresh">${icon('retry')}<span>${ru ? 'Обновить' : 'Refresh'}</span></button></div>
       </div>
-      <div class="rank-personal" hidden><div class="rank-columns"><span>${ru ? 'Трасса' : 'Track'}</span><span>${ru ? 'Рекорд' : 'Best'}</span></div><ol class="rank-times"></ol></div>
+      <div class="rank-personal" hidden><div class="rank-columns"><span>${ru ? 'Трасса' : 'Track'}</span><span>${ru ? 'Мой рекорд' : 'My best'}</span></div><ol class="rank-times"></ol></div>
     </section></div>
   </div>`;
   menu.replaceChildren(node);
@@ -53,112 +42,87 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records
   void loadDecorativeCity().then(city => {
     if (city) scene.style.backgroundImage = `url("${city.road.src}"), url("${city.background.src}")`;
   });
-  const verified = find('.rank-verified');
-  const update = () => {
-    verified.textContent = (ru ? 'Проверено для рейтинга' : 'Verified for ranking') + ' · ' + ranking.verified + ' / 100'
-      + (ranking.temporaryProofs ? (ru ? ' · Есть повторы в очереди в этой вкладке.' : ' · Replays queued in this tab.') : '');
-  };
-  update();
-  const status = find('.rank-state');
-  const list = find('ol.rank-rows');
-  const refresh = find<HTMLButtonElement>('.rank-refresh');
-  const name = find('.rank-name b');
-  const edit = find<HTMLButtonElement>('.rank-edit');
-  const form = find<HTMLFormElement>('.rank-form');
-  const input = find<HTMLInputElement>('#rank-nickname');
-  const note = find('.rank-name-note');
-  const unavailable = ru ? 'Недоступно' : 'Unavailable';
-  name.textContent = '…';
-  void ranking.nickname().then(value => {
-    name.textContent = value ?? unavailable;
-    edit.disabled = !value;
-    if (value && view === 'nickname' && node.isConnected) setEditing(true);
-  }).catch(() => { name.textContent = unavailable; });
-  const setEditing = (open: boolean) => {
-    form.hidden = !open;
-    edit.setAttribute('aria-expanded', String(open));
-    if (open) {
-      input.value = name.textContent ?? '';
-      note.textContent = ru ? '2–18 знаков: буквы, цифры, пробел, дефис или _.' : '2–18 characters: letters, digits, spaces, hyphens or _.';
-      input.focus(); input.select();
-    } else { note.textContent = ''; edit.focus(); }
-  };
-  edit.onclick = () => setEditing(form.hidden);
-  find('.rank-cancel').onclick = () => setEditing(false);
-  form.onkeydown = event => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setEditing(false); }
-  };
-  form.onsubmit = async event => {
-    event.preventDefault();
-    if (input.disabled) return;
-    const value = normalizeNickname(input.value);
-    if (!value) {
-      note.textContent = ru ? 'Введите ник из 2–18 букв, цифр, пробелов, дефисов или _.' : 'Use 2–18 letters, digits, spaces, hyphens or _.';
-      input.focus(); return;
-    }
-    const controls = [...form.querySelectorAll('button,input'), edit] as (HTMLButtonElement | HTMLInputElement)[];
-    controls.forEach(control => { control.disabled = true; });
-    note.textContent = ru ? 'Сохранение…' : 'Saving…';
-    try {
-      await ranking.rename(value);
-      name.textContent = value;
-      const own = list.querySelector('.rank-own .rank-row-name');
-      if (own) own.textContent = value;
-      controls.forEach(control => { control.disabled = false; });
-      setEditing(false);
-      note.textContent = ru ? 'Ник сохранён.' : 'Nickname saved.';
-    } catch {
-      note.textContent = ru ? 'Не удалось сохранить ник. Попробуйте ещё раз.' : 'Could not save the name. Try again.';
-    } finally { controls.forEach(control => { control.disabled = false; }); }
-  };
-  const load = async () => {
-    refresh.disabled = true; status.hidden = false; status.textContent = ru ? 'Загрузка результатов…' : 'Loading results…';
-    try {
-      const rows = await ranking.rows();
-      list.replaceChildren();
-      status.hidden = rows.length > 0;
-      status.textContent = rows.length ? '' : (ru ? 'Пока никто не финишировал на всех 100 трассах.' : 'No rider has finished all 100 tracks yet.');
-      rows.forEach((row, index) => {
-        const line = document.createElement('li');
-        line.className = row.own ? 'rank-line rank-own' : 'rank-line';
-        line.innerHTML = `<span class="rank-position">${String(index + 1).padStart(2,'0')}</span><b class="rank-row-name"></b>
-          ${row.own ? `<small>${ru ? 'Вы' : 'You'}</small>` : ''}<time>${formatTime(row.total)}</time>`;
-        line.querySelector('b')!.textContent = row.nickname ?? '';
-        list.append(line);
-      });
-    } catch {
-      status.textContent = ru ? 'Не удалось загрузить рейтинг. Попробуйте обновить таблицу.' : 'Ranking unavailable. Refresh to try again.';
-    } finally { refresh.disabled = false; update(); }
-  };
-  refresh.onclick = () => void load();
-  void load();
 
+  const course = find<HTMLSelectElement>('.rank-course');
+  const status = find('.rank-state');
+  const list = find('.rank-rows');
+  const refresh = find<HTMLButtonElement>('.rank-refresh');
+  const best = find<HTMLOutputElement>('.rank-split output');
   const times = find('.rank-times');
+  let request = 0;
+  bindRiderName(node, ranking, value => {
+    const own = list.querySelector('.rank-own .rank-row-name');
+    if (own) own.textContent = value;
+    if (refresh.disabled && !world.hidden) void load();
+  });
+
   for (let id = 1; id <= 100; id++) {
-    const best = records.get(id);
-    if (best === undefined) continue;
+    const number = String(id).padStart(2, '0');
+    const title = courseName(id, locale);
+    course.add(new Option(number + ' · ' + title, String(id)));
+    const time = records.get(id);
+    if (time === undefined) continue;
     const line = document.createElement('li');
-    line.innerHTML = `<button class="rank-track" data-level="${id - 1}"><span class="rank-position">${String(id).padStart(2,'0')}</span>
-      <b class="rank-row-name"></b><time>${formatTime(best)}</time>${icon('right')}</button>`;
-    line.querySelector('b')!.textContent = courseName(id, locale);
+    line.innerHTML = `<button class="rank-track" data-level="${id - 1}"><span class="rank-position">${number}</span>
+      <b class="rank-row-name"></b><time>${formatTime(time)}</time>${icon('right')}</button>`;
+    line.querySelector('b')!.textContent = title;
     times.append(line);
   }
+  course.value = String(initialTrack);
   if (!times.children.length) {
     const empty = document.createElement('li');
     empty.className = 'rank-state';
-    empty.textContent = ru ? 'Завершите трассу, чтобы увидеть свой первый рекорд.' : 'Finish a track to set your first personal best.';
+    empty.textContent = ru ? 'Финишируй на трассе, чтобы установить свой первый рекорд.' : 'Finish a track to set your first personal best.';
     times.append(empty);
   }
+
+  const load = async () => {
+    const version = ++request;
+    const id = Number(course.value);
+    const personalBest = records.get(id);
+    best.textContent = personalBest === undefined ? '—' : formatTime(personalBest);
+    list.replaceChildren();
+    refresh.disabled = true;
+    status.hidden = false;
+    status.textContent = ru ? 'Загрузка результатов…' : 'Loading results…';
+    try {
+      const rows = await ranking.rows(id);
+      if (version !== request || !node.isConnected) return;
+      status.hidden = rows.length > 0;
+      status.textContent = rows.length ? '' : (ru ? 'На этой трассе пока нет результатов.' : 'No times on this track yet.');
+      rows.forEach((row, index) => {
+        const line = document.createElement('li');
+        line.className = row.own ? 'rank-line rank-own' : 'rank-line';
+        line.innerHTML = `<span class="rank-position">${String(index + 1).padStart(2, '0')}</span><b class="rank-row-name"></b>
+          ${row.own ? `<small>${ru ? 'Ты' : 'You'}</small>` : ''}<time>${formatTime(row.time)}</time>`;
+        line.querySelector('b')!.textContent = row.nickname ?? '';
+        list.append(line);
+        if (row.own) best.textContent = formatTime(Math.min(personalBest ?? row.time, row.time));
+      });
+    } catch {
+      if (version !== request || !node.isConnected) return;
+      status.textContent = ru ? 'Не удалось загрузить результаты трассы. Попробуй обновить таблицу.' : 'Could not load the times for this track. Refresh to try again.';
+    } finally {
+      if (version === request) refresh.disabled = false;
+    }
+  };
+  refresh.onclick = () => void load();
+  course.onchange = () => void load();
   const world = find('.rank-world');
   const local = find('.rank-personal');
   const worldTab = find<HTMLButtonElement>('.rank-world-tab');
   const localTab = find<HTMLButtonElement>('.rank-personal-tab');
-  const choose = (personalTab: boolean) => {
-    world.hidden = personalTab; local.hidden = !personalTab;
-    worldTab.setAttribute('aria-pressed', String(!personalTab)); localTab.setAttribute('aria-pressed', String(personalTab));
+  const choose = (personal: boolean) => {
+    node.dataset.view = personal ? 'personal' : 'ranking';
+    world.hidden = personal;
+    local.hidden = !personal;
+    find('.rank-course-info').hidden = personal;
+    worldTab.setAttribute('aria-pressed', String(!personal));
+    localTab.setAttribute('aria-pressed', String(personal));
+    if (!personal) void load();
   };
   choose(view === 'personal');
-  worldTab.onclick = () => choose(false);
-  localTab.onclick = () => choose(true);
-  find('#menu-title').focus({preventScroll:true});
+  worldTab.onclick = () => { if (world.hidden) choose(false); };
+  localTab.onclick = () => { if (local.hidden) choose(true); };
+  find('#menu-title').focus({ preventScroll: true });
 }
