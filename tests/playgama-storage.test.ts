@@ -224,3 +224,95 @@ test('unconfirmed local fallback keeps the recovery journal and never claims per
   assert.equal(storage.persistent, false);
   assert.ok(local.getItem(PENDING_KEY)?.includes(PROGRESS_KEY));
 });
+
+test('an acknowledged campaign survives a stale or empty cloud response on the same device', async () => {
+  const remote = host();
+  const local = memory();
+  const first = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  const rider = new Records(() => first);
+  rider.finish(1, 120);
+  rider.finish(2, 230);
+  await first.flush();
+  remote.store.data.clear();
+  const unrelated = await PlaygamaStorage.load(remote.sdk, () => local, 'player:B');
+  assert.equal(new Records(() => unrelated).completed, 0);
+  const restored = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  assert.equal(new Records(() => restored).get(2), 230);
+  assert.deepEqual(parseProgress(remote.store.getItem(PROGRESS_KEY)).completed, [1, 2]);
+});
+
+test('the Playgama retry journal retains the latest racer profile on a failed write', async () => {
+  const remote = host();
+  const local = memory();
+  const key = 'gravity:rank-profile:v1';
+  const initial = await PlaygamaStorage.load(remote.sdk, () => local);
+  const set = remote.sdk.set;
+  remote.sdk.set = async () => false;
+  initial.setItem(key, 'pending racer');
+  await initial.flush();
+  remote.sdk.set = set;
+  const next = await PlaygamaStorage.load(remote.sdk, () => local);
+  assert.equal(next.getItem(key), 'pending racer');
+  assert.equal(remote.store.getItem(key), 'pending racer');
+});
+
+test('racer recovery is account-specific and a populated remote profile takes precedence', async () => {
+  const remote = host();
+  const local = memory();
+  const key = 'gravity:rank-profile:v1';
+  const initial = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  initial.setItem(key, 'racer A');
+  await initial.flush();
+  remote.store.data.clear();
+  const other = await PlaygamaStorage.load(remote.sdk, () => local, 'player:B');
+  assert.equal(other.getItem(key), null);
+  const restored = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  assert.equal(restored.getItem(key), 'racer A');
+  assert.equal(remote.store.getItem(key), 'racer A');
+  remote.store.setItem(key, 'cloud racer');
+  const updated = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  assert.equal(updated.getItem(key), 'cloud racer');
+});
+
+test('a shared legacy campaign is only claimed by the first migrating account', async () => {
+  const local = memory();
+  local.setItem(RECORDS_KEY, '{"55":1300}');
+  const first = host();
+  const second = host();
+  const a = await PlaygamaStorage.load(first.sdk, () => local, 'player:A');
+  assert.deepEqual(parseProgress(a.getItem(PROGRESS_KEY)).completed, [55]);
+  const b = await PlaygamaStorage.load(second.sdk, () => local, 'player:B');
+  assert.deepEqual(parseProgress(b.getItem(PROGRESS_KEY)).completed, []);
+  assert.equal(second.store.getItem(PROGRESS_KEY), null);
+  assert.equal(local.getItem(RECORDS_KEY), '{"55":1300}');
+});
+
+test('an older populated cloud racer cannot erase better verified times and pending proofs', async () => {
+  const local = memory();
+  const remote = host();
+  const key = 'gravity:rank-profile:v1';
+  const account = { token: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa', season: 's1' };
+  const old = { ...account, confirmed: { '1': 500 }, pending: {} };
+  const fresh = { ...account, confirmed: { '1': 300 }, pending: { '2': { time: 800, inputs: '100' } } };
+  const first = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  first.setItem(key, JSON.stringify(fresh));
+  await first.flush();
+  remote.store.setItem(key, JSON.stringify(old));
+  const restored = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  assert.deepEqual(JSON.parse(restored.getItem(key)!), fresh);
+  assert.deepEqual(JSON.parse(remote.store.getItem(key)!), fresh);
+});
+
+test('local recovery opens the game while the cloud write is still waiting for acknowledgement', async () => {
+  const local = memory();
+  const remote = host();
+  local.setItem(RECORDS_KEY, '{"55":1300}');
+  let confirm!: () => void;
+  remote.sdk.set = () => new Promise<void>(resolve => { confirm = resolve; });
+  const storage = await PlaygamaStorage.load(remote.sdk, () => local, 'player:A');
+  assert.deepEqual(parseProgress(storage.getItem(PROGRESS_KEY)).completed, [55]);
+  assert.equal(storage.persistent, false);
+  confirm();
+  await storage.flush();
+  assert.equal(storage.persistent, true);
+});

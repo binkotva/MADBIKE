@@ -4,8 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Mad Bike</title>
+  <style>
+    #boot-screen {
+      position: fixed; inset: 0; z-index: 100; display: grid;
+      align-content: center; justify-items: center; gap: min(3vh, 18px);
+      background: linear-gradient(165deg, #172d39 0%, #102230 63%, #0a151c 63%);
+      color: #fff3d3; font-family: system-ui, sans-serif;
+    }
+    #boot-screen strong { font: italic 900 clamp(32px, 9vmin, 82px)/1 system-ui; letter-spacing: -.05em; }
+    #boot-screen img { width: min(62vw, 45vh, 330px); height: auto; image-rendering: pixelated; }
+    #boot-screen progress { width: min(62vw, 230px); height: 8px; accent-color: #f8aa44; }
+  </style>
 </head>
 <body>
+  <section id="boot-screen" role="status" aria-label="Mad Bike">
+    <strong>MAD BIKE</strong>
+    <img src="./art/ui-r22/rider-illustration.png" width="511" height="315" alt="">
+    <progress id="boot-progress" max="4" value="0" aria-label="Mad Bike"></progress>
+  </section>
   <main class="game" aria-label="Mad Bike">
     <canvas id="scene"></canvas>
     <header class="hud">

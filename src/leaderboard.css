@@ -1,0 +1,5 @@
+.campaign-ranking { box-sizing: border-box; width: min(100%, 44rem); max-height: 100%; margin: auto; padding: clamp(12px, 4vmin, 28px); overflow: auto; overscroll-behavior: contain; background: #162633; color: #fff3cc; font: 1rem/1.45 system-ui, sans-serif; }
+.campaign-ranking header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.campaign-ranking h2, .campaign-ranking h3 { margin: .4em 0; font-family: Tiny5, monospace; }
+.campaign-ranking li { padding: .35em 0; border-bottom: 1px solid #415262; font-variant-numeric: tabular-nums; }
+#level-menu:not([hidden]):has(.campaign-ranking) { display: flex; overflow: auto; }

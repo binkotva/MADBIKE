@@ -198,3 +198,49 @@ test('pixel effects freeze on pause, expire on active time, clear on retry and r
   assert.equal(Reflect.get(renderer, 'time'), 0);
   assert.equal(Reflect.get(renderer, 'previousBodies'), undefined);
 });
+
+test('airborne landings and crashes produce distinct bounded effects on the active clock', () => {
+  const { renderer } = fixture(390, 844);
+  const track = tracks[0];
+  const spawn = new Physics(archive, track).bodies;
+  renderer.observe(spawn, 6, track);
+  for (let step = 1; step <= 10; step++) {
+    renderer.advance(15, true);
+    renderer.observe(spawn.map(body => ({ ...body, x: body.x + step * .4, y: body.y - step * .25 })), 0, track);
+  }
+  const landed = spawn.map(body => ({ ...body, x: body.x + 4, y: body.y - 2.5 }));
+  renderer.observe(landed, 2, track);
+  const landing = Reflect.get(renderer, 'impact');
+  assert.equal(landing.crash, false);
+  renderer.observe(landed, 6, track);
+  assert.equal(Reflect.get(renderer, 'impact'), landing, 'second wheel does not double burst');
+  renderer.observe(landed, 6, track, true);
+  assert.equal(renderer.crashAnimating, true);
+  const crash = Reflect.get(renderer, 'impact');
+  renderer.observe(landed, 6, track, true);
+  assert.equal(Reflect.get(renderer, 'impact'), crash);
+  renderer.advance(5000, false);
+  assert.equal(renderer.crashAnimating, true, 'hidden time does not consume the effect');
+  for (let frame = 0; frame < 5; frame++) renderer.advance(90, true);
+  assert.equal(renderer.crashAnimating, false);
+  renderer.reset();
+  Reflect.get(renderer, 'reducedMotion').matches = true;
+  renderer.observe(landed, 6, track, true);
+  assert.equal(renderer.crashAnimating, false);
+});
+
+test('dense screens cap backing pixels with consistent CSS projections', () => {
+  window.devicePixelRatio = 3;
+  try {
+    for (const [width, height] of [[390, 844], [1366, 1024], [3840, 2160]]) {
+      const { canvas, renderer } = fixture(width, height);
+      const bodies = new Physics(archive, tracks[0]).bodies;
+      renderer.draw(tracks[0], bodies, 0);
+      assert.ok(canvas.width * canvas.height <= 2560 * 1440 + canvas.width + canvas.height);
+      assert.equal(projection(renderer, bodies[0].x, bodies[0].y).x, width * .26);
+      if (width === 390) assert.equal(canvas.width, width * 2);
+    }
+  } finally {
+    window.devicePixelRatio = 1;
+  }
+});

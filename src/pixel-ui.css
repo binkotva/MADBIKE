@@ -600,3 +600,51 @@ kbd {
   box-sizing: border-box;
   user-select: text;
 }
+
+/* Keep the landing site visible during an immediate retry. The same results and
+   actions form a side card on wide displays and a top card on portrait phones. */
+body[data-screen='crashed'] .overlay {
+  place-items: center end;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: linear-gradient(90deg, transparent 30%, rgb(9 21 31 / 35%));
+}
+.panel.panel.crashed-panel {
+  display: flex;
+  width: min(36vw, 370px);
+  max-height: 100%;
+  gap: 10px;
+  padding: clamp(10px, 2vw, 20px);
+}
+.crashed-panel .panel-actions { align-self: stretch; }
+.panel.panel.crashed-panel :is(.panel-kicker, h2, .result-caption) { text-align: start; justify-content: start; }
+.panel.panel.crashed-panel h2 { color: #f4cb66; }
+.panel.panel.crashed-panel .result-caption { display: flex; flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.crashed-panel .result-value { font-size: 32px; line-height: 34px; }
+@media (orientation: portrait), (max-width: 540px) {
+  body[data-screen='crashed'] .overlay { place-items: start center; background: linear-gradient(#09151f55, transparent 46%); }
+  .panel.panel.crashed-panel { width: min(100%, 440px); gap: 6px; }
+  .panel.panel.crashed-panel .panel-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .crashed-panel .ad-wait { grid-column: 1 / -1; }
+}
+.game { height: 100dvh; }
+.hud .instrument { top: max(8px, env(safe-area-inset-top)); }
+@media (min-width: 501px) {
+  .hud .instrument { right: max(16px, env(safe-area-inset-right)); }
+}
+.touch-controls {
+  --grip-width: clamp(60px, 22vw, 105px);
+  left: max(12px, calc(env(safe-area-inset-left) + 4px));
+  right: max(12px, calc(env(safe-area-inset-right) + 4px));
+  bottom: max(10px, calc(env(safe-area-inset-bottom) + 4px));
+}
+.touch-controls .input-pair[data-input-group='lean'] .ride-control {
+  width: var(--grip-width);
+  height: max(48px, calc(var(--grip-width) * 0.686));
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .touch-controls {
+    left: max(4vw, env(safe-area-inset-left)); right: max(4vw, env(safe-area-inset-right));
+    bottom: max(3vh, env(safe-area-inset-bottom));
+  }
+}

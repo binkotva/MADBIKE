@@ -1,5 +1,6 @@
 // Approved R22 copy with the owner-approved October 24 behavior update. Course labels live in course-names.ts.
 export const copy = {
+  "rank.title": {"ru":"Рейтинг","en":"Rankings"},
   "music.volume": {"ru": "Громкость музыки", "en": "Music volume"},
   "music.label": {"ru": "Музыка", "en": "Music"},
   "music.enabled": {"ru": "Вкл", "en": "On"},

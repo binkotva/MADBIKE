@@ -1,6 +1,6 @@
 import { drawRig, type Art } from './art.ts';
 import { drawLocation, type CampaignArt } from './campaign-art.ts';
-import { drawContact, drawFinish, dustDurationMs } from './pixel-effects.ts';
+import { drawAirStreaks, drawContact, drawFinish, drawImpact, dustDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
 import type { Body } from './physics.ts';
 import { heightAt, type Point, type Track } from './tracks.ts';
 
@@ -25,6 +25,10 @@ export class Renderer {
   private time = 0;
   private particles: Particle[] = [];
   private lastEmission = [-Infinity, -Infinity, -Infinity];
+  private airSteps = 0;
+  private apexY = 0;
+  private airVelocity = { x: 0, y: 0 };
+  private impact?: Impact;
   private previousBodies: readonly Body[] | undefined;
 
   constructor(canvas: HTMLCanvasElement, art: Art, campaign: CampaignArt) {
@@ -45,24 +49,57 @@ export class Renderer {
     this.particles = [];
     this.lastEmission.fill(-Infinity);
     this.previousBodies = undefined;
+    this.airSteps = 0;
+    this.impact = undefined;
     this.cameraReady = false;
+  }
+
+  get crashAnimating(): boolean {
+    return this.impact?.crash === true && !this.reducedMotion.matches;
   }
 
   advance(delta: number, active: boolean): void {
     this.frameDelta = active ? Math.min(delta, 90) : 0;
     if (this.reducedMotion.matches) {
       this.particles = [];
+      this.impact = undefined;
+      this.airSteps = 0;
       return;
     }
     if (!active) return;
     this.time += Math.min(delta, 90);
+    if (this.impact && this.time - this.impact.born >= impactDurationMs) this.impact = undefined;
     this.particles = this.particles.filter(particle => this.time - particle.born < dustDurationMs);
   }
 
-  observe(bodies: readonly Body[], contactMask: number, track: Track): void {
+  observe(bodies: readonly Body[], contactMask: number, track: Track, crashed = false): void {
     const previous = this.previousBodies;
     this.previousBodies = bodies;
-    if (!previous || this.reducedMotion.matches) return;
+    if (this.reducedMotion.matches) return;
+    const center = bodies[0];
+    if (crashed) {
+      if (!this.crashAnimating) {
+        this.impact = { x: center.x, y: center.y, born: this.time, strength: 1, crash: true };
+      }
+      this.airSteps = 0;
+      return;
+    }
+    if (!previous) return;
+    if (contactMask & 6) {
+      // Ignore solver contact chatter. Only a sustained flight and measurable fall throw gravel.
+      const drop = this.apexY - center.y;
+      if (this.airSteps >= 8 && drop > .55) {
+        const wheel = bodies[(contactMask & 2) ? 1 : 2];
+        this.impact = { x: wheel.x, y: heightAt(track, wheel.x), born: this.time,
+          strength: Math.min(1, .35 + drop / 8), crash: false };
+      }
+      this.airSteps = 0;
+    } else {
+      this.apexY = this.airSteps ? Math.max(this.apexY, center.y) : previous[0].y;
+      this.airSteps++;
+      this.airVelocity.x = center.x - previous[0].x;
+      this.airVelocity.y = center.y - previous[0].y;
+    }
     for (const wheel of [1, 2]) {
       if (!(contactMask & (1 << wheel)) || this.time - this.lastEmission[wheel] < 44) continue;
       const dx = bodies[wheel].x - previous[wheel].x;
@@ -78,6 +115,8 @@ export class Renderer {
   draw(track: Track, bodies: readonly Body[], pose: number, hud: readonly HudBounds[] = []): void {
     this.resize();
     const location = Math.floor((track.id - 1) / 10);
+    const environment = this.campaign.environments[location];
+    if (!environment) return;
     const scene = [0, 1, 2, 0, 1, 1, 0, 1, 2, 2][location];
     // Blend portrait and landscape framing continuously through rotation/resizing.
     const landscape = Math.max(0, Math.min(1, (this.width / this.height - .75) / 1.03));
@@ -111,7 +150,7 @@ export class Renderer {
     const contour = [{ x: -2, y: ground(-2) },
       ...track.points.map(point => this.screen(point)).filter(point => point.x > -2 && point.x < this.width + 4),
       { x: this.width + 4, y: ground(this.width + 4) }];
-    drawLocation(this.ctx, this.art, this.campaign.environments[location], { w: this.width, h: this.height, scene: location,
+    drawLocation(this.ctx, this.art, environment, { w: this.width, h: this.height, scene: location,
       camera: this.camera.x, ground, contour, scale: this.scale,
       terrainOriginX: origin.x, terrainOriginY: origin.y });
     const finish = this.screen({ x: track.finishX, y: heightAt(track, track.finishX) });
@@ -121,7 +160,22 @@ export class Renderer {
       drawContact(this.ctx, this.campaign.effects.dust[scene], position.x, position.y,
         this.scale, this.time - particle.born, particle.direction);
     }
+    if (this.airSteps >= 8 && !this.reducedMotion.matches) {
+      const center = this.screen(bodies[0]);
+      drawAirStreaks(this.ctx, center.x, center.y, this.scale, this.airVelocity.x, this.airVelocity.y, this.time);
+    }
     this.motorcycle(bodies, pose);
+    if (this.impact && !this.reducedMotion.matches) {
+      const position = this.screen(this.impact);
+      if (!this.impact.crash) {
+        const age = this.time - this.impact.born;
+        const size = this.scale * (1.1 + this.impact.strength);
+        for (const direction of [-1, 1]) {
+          drawContact(this.ctx, this.campaign.effects.dust[scene], position.x, position.y, size, age, direction);
+        }
+      }
+      drawImpact(this.ctx, this.impact, position.x, position.y, this.scale, this.time);
+    }
   }
 
   private resize(): void {
@@ -130,7 +184,10 @@ export class Renderer {
     }
     this.width = this.canvas.clientWidth;
     this.height = this.canvas.clientHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Keep CSS coordinates intact while bounding backing-store cost on 4K and dense tablets.
+    const pixelBudget = 2560 * 1440;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2,
+      Math.sqrt(pixelBudget / Math.max(1, this.width * this.height)));
     const width = Math.round(this.width * dpr);
     const height = Math.round(this.height * dpr);
     if (this.canvas.width !== width || this.canvas.height !== height) {

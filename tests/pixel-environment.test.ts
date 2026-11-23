@@ -80,3 +80,16 @@ test('city road follows the solver surface and never repeats the contact edge un
     }
   }
 });
+
+
+test('flat city road batches strips at texture seams on a desktop viewport', () => {
+  const { draws, art } = render(true, 1920, 1080, -107, 500, true);
+  const road = draws.filter(draw => draw.image === art.city!.road);
+  const surface = road.filter(draw => draw.args[1] === 400);
+  assert.ok(road.length <= 36);
+  assert.equal(surface.reduce((width, draw) => width + draw.args[2], 0), 1922);
+  for (const { args } of surface) {
+    assert.ok(args[0] >= 0 && args[0] + args[2] <= 1672);
+    assert.equal(args[2], args[6]);
+  }
+});

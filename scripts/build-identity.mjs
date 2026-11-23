@@ -26,7 +26,7 @@ export function buildIdentity() {
       const files = ['index.html', 'package.json', 'pnpm-lock.yaml', 'vite.config.ts', 'tsconfig.json'];
       const publicFiles = JSON.parse(await readFile(path.join(root, 'scripts/public-files.json'), 'utf8'));
       files.push(...publicFiles.map(file => `public/${file}`));
-      for (const folder of ['src', 'production-assets', 'scripts']) {
+      for (const folder of ['src', 'production-assets', 'scripts', 'api']) {
         const entries = await readdir(path.join(root, folder), { recursive: true, withFileTypes: true });
         for (const entry of entries) {
           if (entry.isFile() && !entry.name.startsWith('.')) {
@@ -43,7 +43,7 @@ export function buildIdentity() {
       const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
       const trackedDirty = !!execFileSync('git', ['diff', '--name-only', 'HEAD', '--', ...files], { cwd: root, encoding: 'utf8' }).trim();
       this.emitFile({ type: 'asset', fileName: 'build-info.json', source: JSON.stringify({
-        feature: 'CONTROLS-01', candidate: `controls01-${sourceDigest.slice(0, 16)}`,
+        feature: 'RIDE-REDESIGN', candidate: `madbike-${sourceDigest.slice(0, 16)}`,
         revision, sourceDigest, trackedDirty, mode, stageFixtures: mode === 'stage',
       }, null, 2) });
     },

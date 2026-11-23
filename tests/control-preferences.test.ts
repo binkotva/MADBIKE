@@ -33,6 +33,17 @@ test('strict preference hydration creates no default; failed explicit switch rem
   assert.equal(new ControlPreferences(store).active, 'classic');
 });
 
+test('portal can offer a driving layout before the player chooses a preference', () => {
+  const store = memory();
+  const prefs = new ControlPreferences(store, 'classic');
+  prefs.activate();
+  assert.equal(prefs.active, 'classic');
+  assert.deepEqual(store.writes, []);
+  store.data.set(KEY, 'alternative');
+  prefs.activate();
+  assert.equal(prefs.active, 'alternative');
+});
+
 test('same-value Apply retries and clears only preference write failure', () => {
   const store = memory();
   const write = store.setItem;

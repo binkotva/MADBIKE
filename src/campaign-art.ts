@@ -17,7 +17,7 @@ export const locations = [
   ['Верхний хребет', 'Рассвет', '#e1d3bd', '#666259'],
 ].map(([name, climate, sky, earth]) => ({ name, climate, sky, earth }));
 
-export type CampaignArt = { riders: ReadonlyMap<LookId, Art>; environments: readonly PixelEnvironment[]; effects: PixelEffects };
+export type CampaignArt = { riders: ReadonlyMap<LookId, Art>; environments: readonly (PixelEnvironment | undefined)[]; effects: PixelEffects };
 const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'dusk', 'glacier', 'dawn'];
 
 export async function loadImage(name: string): Promise<HTMLImageElement> {
@@ -43,26 +43,34 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
     thigh, shin, torso, 'upper-arm': upperArm, forearm, helmet };
 }
 
-export async function loadCampaignArt(base: Art, selected: LookId = 0): Promise<CampaignArt> {
-  // Complete the package before enabling input. Reuse the decoded loading-preview skin and bike.
-  const [riders, environments, dust, finish] = await Promise.all([
+async function loadEnvironment(name: string): Promise<PixelEnvironment> {
+  const city = name === 'dusk';
+  const [background, near, road, rock, soil, gravel, edge] = await Promise.all([
+    loadImage(city ? 'city-v2/night-backdrop' : `pixel-v6/environments/${name}-background`),
+    city ? Promise.resolve(undefined) : loadImage(`pixel-v6/environments/${name}-near`),
+    city ? loadImage('city-v2/night-road') : Promise.resolve(undefined),
+    ...['rock', 'soil', 'gravel', 'edge-1'].map(part => loadImage(`pixel-v6/terrain/${name}-${part}`)),
+  ]);
+  return { background, near, rock, soil, gravel, edge,
+    ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road } } : {}) };
+}
+
+export async function loadCampaignArt(base: Art, selected: LookId = 0, firstChapter?: number) {
+  const environments: (PixelEnvironment | undefined)[] = [];
+  async function loadChapter(index: number) {
+    if (environments[index]) return;
+    const art = await loadEnvironment(names[index]);
+    if (firstChapter !== undefined) environments.fill(undefined);
+    environments[index] = art;
+  }
+  const [riders, , dust, finish] = await Promise.all([
     Promise.all(LOOKS.map(async ({ id }): Promise<[LookId, Art]> =>
       [id, id === selected ? base : await loadRiderArt(id, base)])),
-    Promise.all(names.map(async (name): Promise<PixelEnvironment> => {
-      const city = name === 'dusk';
-      const [background, near, road, rock, soil, gravel, edge] = await Promise.all([
-        loadImage(city ? 'city-v2/night-backdrop' : `pixel-v6/environments/${name}-background`),
-        city ? Promise.resolve(undefined) : loadImage(`pixel-v6/environments/${name}-near`),
-        city ? loadImage('city-v2/night-road') : Promise.resolve(undefined),
-        ...['rock', 'soil', 'gravel', 'edge-1'].map(part => loadImage(`pixel-v6/terrain/${name}-${part}`)),
-      ]);
-      return { background, near, rock, soil, gravel, edge,
-        ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road } } : {}) };
-    })),
+    firstChapter === undefined ? Promise.all(names.map((_, index) => loadChapter(index))) : loadChapter(firstChapter),
     Promise.all(['earth', 'sand', 'snow'].map(name => loadImage(`pixel-v6/effects/dust-${name}-sheet`))),
     Promise.all(['forest', 'canyon', 'alpine'].map(name => loadImage(`pixel-v6/effects/finish-${name}-sheet`))),
   ]);
-  return { riders: new Map(riders), environments, effects: { dust, finish } };
+  return { riders: new Map(riders), environments, loadChapter, effects: { dust, finish } };
 }
 
 const silhouettes = new WeakMap<Art, Art>();

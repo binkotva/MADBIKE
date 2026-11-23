@@ -1,7 +1,7 @@
 import type { AdCallbacks, AdProvider } from './advertising.ts';
 import { PlaygamaAds, type PlaygamaAdvertisement } from './playgama-ads.ts';
 import { migrateLocalSave, type SaveStorage } from './cloud-storage.ts';
-import { PlaygamaStorage, type PlaygamaStoragePort } from './playgama-storage.ts';
+import { PlaygamaStorage, playgamaBootStep, type PlaygamaStoragePort } from './playgama-storage.ts';
 import { createPlaygamaSavePort } from './playgama-save-port.ts';
 import { controlsRecoveryStorage } from './control-preferences.ts';
 
@@ -26,7 +26,7 @@ type Bridge = {
   };
   advertisement: PlaygamaAdvertisement;
   storage?: PlaygamaStoragePort;
-  player?: { isGuest: boolean; isAuthorized: boolean };
+  player?: { id?: string | number; isGuest: boolean; isAuthorized: boolean };
 };
 type CrazySettings = { muteAudio: boolean };
 type CrazySdk = {
@@ -62,6 +62,7 @@ type Adapter = {
   provider: AdProvider;
   storage?: SaveStorage;
   playgamaStorage?: PlaygamaStoragePort;
+  saveProfile?: string;
   language?: string;
   ready(): unknown;
   gameplay(playing: boolean): unknown;
@@ -132,7 +133,7 @@ export class Platform {
     if (this.target === 'playgama') {
       const sdk = this.adapter?.playgamaStorage;
       if (!sdk || this.disposed) throw new Error('Playgama storage unavailable');
-      this.save = await PlaygamaStorage.load(sdk, local);
+      this.save = await PlaygamaStorage.load(sdk, local, this.adapter?.saveProfile);
       if (this.disposed) throw new Error('Platform disposed during storage initialization');
       const storage = this.save;
       return { storage: () => storage };
@@ -220,10 +221,12 @@ export class Platform {
   }
 
   private async playgama(): Promise<Adapter | undefined> {
-    if (!window.bridge) await loadScript('https://bridge.playgama.com/v2/stable/playgama-bridge.js');
+    if (!window.bridge) {
+      await playgamaBootStep(loadScript('https://bridge.playgama.com/v2/stable/playgama-bridge.js'), 'load SDK');
+    }
     const bridge = window.bridge;
     if (!bridge) return;
-    await bridge.initialize();
+    await playgamaBootStep(bridge.initialize(), 'initialize SDK');
     if (this.disposed) return;
     const storage = bridge.storage ? createPlaygamaSavePort(bridge.platform.sdk, bridge.storage, bridge.platform.id) : undefined;
     if (storage) {
@@ -246,6 +249,8 @@ export class Platform {
     return {
       provider,
       playgamaStorage: storage,
+      saveProfile: bridge.player?.isAuthorized && bridge.player.id != null
+        ? `player:${bridge.player.id}` : 'guest',
       ready: () => bridge.platform.sendMessage('game_ready'),
       gameplay: playing => bridge.platform.sendMessage(playing ? 'gameplay_started' : 'gameplay_stopped'),
       dispose: () => {

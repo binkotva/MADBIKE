@@ -54,18 +54,27 @@ function cityGround(context: CanvasRenderingContext2D, image: HTMLImageElement,
   const fillHeight = 52;
   // Sample the authored road vertically along the existing collision contour.
   // Repeat only the lower material; the bright contact edge appears once.
-  for (let x = -1; x < w + 1; x++) {
-    const sourceX = ((Math.floor(x - terrainOriginX) % image.width) + image.width) % image.width;
-    const y = ground(x);
-    if (y >= h) continue;
-    if (y + surfaceHeight > 0) {
-      context.drawImage(image, sourceX, surfaceTop, 1, surfaceHeight, x, y, 1.01, surfaceHeight);
+  // Adjacent columns on the same raster row share a single texture blit.
+  // Split at the texture seam so reverse travel also samples the original art.
+  let x = -1;
+  let y = Math.round(ground(x));
+  while (x < w + 1) {
+    const start = x;
+    const rowY = y;
+    const sourceX = ((Math.floor(start - terrainOriginX) % image.width) + image.width) % image.width;
+    const limit = Math.min(w + 1, start + image.width - sourceX);
+    do { y = Math.round(ground(++x)); } while (x < limit && y === rowY);
+    if (rowY >= h) continue;
+    const width = x - start;
+    if (rowY + surfaceHeight > 0) {
+      context.drawImage(image, sourceX, surfaceTop, width, surfaceHeight,
+        start, rowY, width, surfaceHeight);
     }
-    const fillStart = y + surfaceHeight;
+    const fillStart = rowY + surfaceHeight;
     const first = Math.max(0, Math.floor(-fillStart / fillHeight));
     for (let row = first; fillStart + row * fillHeight < h; row++) {
-      context.drawImage(image, sourceX, fillTop, 1, fillHeight,
-        x, fillStart + row * fillHeight, 1.01, fillHeight);
+      context.drawImage(image, sourceX, fillTop, width, fillHeight,
+        start, fillStart + row * fillHeight, width, fillHeight);
     }
   }
 }

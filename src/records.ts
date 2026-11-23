@@ -143,6 +143,19 @@ export class Records {
     return values.length ? Math.min(...values) : undefined;
   }
 
+  campaignBest(): { count: number; total: number } {
+    let total = 0;
+    let count = 0;
+    for (let id = 1; id <= 100; id++) {
+      const best = this.get(id);
+      if (best !== undefined) {
+        total += best;
+        count++;
+      }
+    }
+    return { count, total };
+  }
+
   finish(id: number, time: number): LookId[] {
     if (!Number.isInteger(id) || id < 1 || id > 100 || !validTime(time)) return [];
     const previous = this.get(id);

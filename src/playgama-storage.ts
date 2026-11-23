@@ -1,3 +1,4 @@
+import { mergeRankProfile } from './leaderboard.ts';
 import type { SaveStorage } from './cloud-storage.ts';
 import { PROGRESS_KEY, parseProgress, mergeProgress } from './progress.ts';
 import { RECORDS_KEY, RIDERS_KEY, isLookId } from './records.ts';
@@ -10,8 +11,20 @@ export type PlaygamaStoragePort = {
   set(keys: string[], values: string[]): Promise<void | false>;
   readonly mode?: 'cloud' | 'local';
 };
-const KEYS = [PROGRESS_KEY, RECORDS_KEY, RIDERS_KEY, ...TUTORIAL_KEYS, PREFERENCE_KEY, VOLUME_KEY, CONTROL_LAYOUT_KEY];
-export const PENDING_KEY = `${PROGRESS_KEY}:playgama-pending`;
+const RANK_PROFILE_KEY = 'gravity:rank-profile:v1';
+const KEYS = [RANK_PROFILE_KEY, PROGRESS_KEY, RECORDS_KEY, RIDERS_KEY, ...TUTORIAL_KEYS, PREFERENCE_KEY, VOLUME_KEY, CONTROL_LAYOUT_KEY];
+const LEGACY_PENDING_KEY = `${PROGRESS_KEY}:playgama-pending`;
+const LEGACY_OWNER_KEY = `${PROGRESS_KEY}:playgama-legacy-owner`;
+export const PENDING_KEY = `${LEGACY_PENDING_KEY}:guest`;
+
+/** SDK promises can remain unresolved when the portal or network drops during startup. */
+export function playgamaBootStep<T>(request: Promise<T>, step: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const deadline = setTimeout(() => reject(new Error(`Playgama timed out: ${step}`)), 12000);
+    request.then(value => { clearTimeout(deadline); resolve(value); },
+      error => { clearTimeout(deadline); reject(error); });
+  });
+}
 
 function validPreference(key: string, value: string): boolean {
   if (key === VOLUME_KEY) return /^(100|[1-9]?\d)$/.test(value);
@@ -34,25 +47,54 @@ export class PlaygamaStorage implements SaveStorage {
   private readonly sdk: PlaygamaStoragePort;
   private local: SaveStorage | undefined;
   private writing: Promise<void> | undefined;
+  private flushRequested = false;
   private deferredControls: string | null = null;
 
-  private constructor(sdk: PlaygamaStoragePort) {
+  private readonly journalKey: string;
+  private readonly checkpointKey: string;
+  private readonly rankCheckpointKey: string;
+
+  private constructor(sdk: PlaygamaStoragePort, profile: string) {
+    this.journalKey = `${LEGACY_PENDING_KEY}:${profile}`;
+    this.checkpointKey = `${PROGRESS_KEY}:playgama-checkpoint:${profile}`;
+    this.rankCheckpointKey = `${RANK_PROFILE_KEY}:playgama-checkpoint:${profile}`;
     this.sdk = sdk;
   }
 
-  static async load(sdk: PlaygamaStoragePort, localStorage: () => SaveStorage): Promise<PlaygamaStorage> {
-    const storage = new PlaygamaStorage(sdk);
+  static async load(sdk: PlaygamaStoragePort, localStorage: () => SaveStorage, profile = 'guest'): Promise<PlaygamaStorage> {
+    const storage = new PlaygamaStorage(sdk, profile);
     const legacy = new Map<string, string>();
     const journal = new Map<string, string>();
+    let checkpoint: string | null = null;
+    let rankCheckpoint: string | null = null;
     let pendingRaw: string | null = null;
     // Capture first: Bridge may migrate and remove raw local keys during its reads.
     try {
       storage.local = localStorage();
-      for (const key of KEYS) {
-        const value = storage.local.getItem(key);
-        if (value !== null) legacy.set(key, value);
+      rankCheckpoint = storage.local.getItem(storage.rankCheckpointKey);
+      pendingRaw = storage.local.getItem(storage.journalKey);
+      checkpoint = storage.local.getItem(storage.checkpointKey);
+      const owner = storage.local.getItem(LEGACY_OWNER_KEY);
+      if (owner === null || owner === profile) {
+        const old = storage.local.getItem(LEGACY_PENDING_KEY);
+        const hasOldJournal = old !== null && old !== '{}';
+        const raw = new Map<string, string>();
+        for (const key of KEYS) {
+          if (key === RANK_PROFILE_KEY) continue;
+          const value = storage.local.getItem(key);
+          if (value !== null) raw.set(key, value);
+        }
+        if (raw.size || hasOldJournal) {
+          // Unscoped saves predate accounts. Only their first migrating profile may reuse them.
+          if (owner === null) storage.local.setItem(LEGACY_OWNER_KEY, profile);
+          for (const [key, value] of raw) legacy.set(key, value);
+          if (pendingRaw === null && hasOldJournal) {
+            pendingRaw = old;
+            storage.local.setItem(storage.journalKey, old);
+            storage.local.setItem(LEGACY_PENDING_KEY, '{}');
+          }
+        }
       }
-      pendingRaw = storage.local.getItem(PENDING_KEY);
     } catch {
       // SDK storage may work even when Safari denies access to localStorage.
       storage.local = undefined;
@@ -69,7 +111,7 @@ export class PlaygamaStorage implements SaveStorage {
     if (sdk.mode === 'local' && !storage.local) {
       throw new Error('Playgama local storage unavailable');
     }
-    const result = await sdk.get([...KEYS], false);
+    const result = await playgamaBootStep(sdk.get([...KEYS], false), 'read campaign');
     if (!Array.isArray(result) || result.length !== KEYS.length
       || result.some((value, index) => KEYS[index] !== CONTROL_LAYOUT_KEY && value !== null && typeof value !== 'string')) {
       throw new Error('Invalid Playgama storage response');
@@ -80,6 +122,13 @@ export class PlaygamaStorage implements SaveStorage {
     });
     // A failed or malformed SDK read must never become an empty writable campaign.
     let progress = parseProgress(storage.getItem(PROGRESS_KEY), storage.getItem(RECORDS_KEY));
+    if (checkpoint) {
+      try {
+        progress = mergeProgress(progress, parseProgress(checkpoint));
+      } catch {
+        // A damaged extra copy must not prevent opening valid cloud data.
+      }
+    }
     for (const source of [legacy, journal]) {
       try {
         progress = mergeProgress(progress, parseProgress(source.get(PROGRESS_KEY) ?? null, source.get(RECORDS_KEY) ?? null));
@@ -101,6 +150,11 @@ export class PlaygamaStorage implements SaveStorage {
         }
       }
     }
+    let rankProfile = storage.getItem(RANK_PROFILE_KEY);
+    for (const localRank of [journal.get(RANK_PROFILE_KEY), rankCheckpoint]) {
+      if (localRank) rankProfile = rankProfile ? mergeRankProfile(rankProfile, localRank) : localRank;
+    }
+    if (rankProfile !== null) storage.queue(RANK_PROFILE_KEY, rankProfile);
     const interruptedChoice = parseControlLayout(journal.get(CONTROL_LAYOUT_KEY));
     const legacyChoice = parseControlLayout(legacy.get(CONTROL_LAYOUT_KEY));
     if (interruptedChoice) {
@@ -117,7 +171,8 @@ export class PlaygamaStorage implements SaveStorage {
       }
     }
     storage.backup();
-    await storage.flush();
+    // Hydration is complete. A delayed cloud write must not trap the player on the loader.
+    void storage.flush();
     return storage;
   }
 
@@ -164,18 +219,40 @@ export class PlaygamaStorage implements SaveStorage {
   private backup(): void {
     try {
       // Separate from SDK keys: its older in-flight write must not delete our newer backup.
-      this.local?.setItem(PENDING_KEY, JSON.stringify(Object.fromEntries(this.pending)));
+      this.local?.setItem(this.journalKey, JSON.stringify(Object.fromEntries(this.pending)));
+      const rank = this.values.get(RANK_PROFILE_KEY);
+      if (this.local && rank && this.local.getItem(this.rankCheckpointKey) !== rank) {
+        this.local.setItem(this.rankCheckpointKey, rank);
+      }
+      const progress = this.values.get(PROGRESS_KEY);
+      if (this.local && progress) {
+        const previous = this.local.getItem(this.checkpointKey);
+        if (previous !== progress) {
+          // Keep acknowledged finishes too: a later successful SDK read can return stale data.
+          let merged = parseProgress(progress);
+          try {
+            merged = mergeProgress(parseProgress(previous), merged);
+          } catch {
+            // Repair an invalid extra copy from the current validated campaign.
+          }
+          this.local.setItem(this.checkpointKey, JSON.stringify(merged));
+        }
+      }
     } catch {
       // The SDK remains the primary persistence route; a backup is best effort.
     }
   }
 
   flush(): Promise<void> {
-    if (this.writing) return this.writing;
+    if (this.writing) {
+      this.flushRequested = true;
+      return this.writing;
+    }
+    this.flushRequested = false;
     this.writing = this.drain().then(complete => {
       this.writing = undefined;
       // A mutation may arrive after drain finishes but before this continuation runs.
-      if (complete && this.pending.size) return this.flush();
+      if ((complete || this.flushRequested) && this.pending.size) return this.flush();
     });
     return this.writing;
   }

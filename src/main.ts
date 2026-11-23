@@ -16,12 +16,15 @@ import { HudGeometry } from './hud-geometry.ts';
 import type { RigArt } from './art.ts';
 import { Scheduler } from './scheduler.ts';
 import { RenderMotion } from './render-motion.ts';
-import { LoadingRider, startRiderScene } from './loading-rider.ts';
+import { type LoadingRider, startRiderScene } from './loading-rider.ts';
 import { Session, formatTime } from './session.ts';
 import { loadTracks, PACK_HASH, ORIGINAL_HASH, type Track } from './tracks.ts';
+import { CampaignRanking } from './leaderboard.ts';
+import { showRanking } from './leaderboard-ui.ts';
+import { MAX_REPLAY_STEPS, encodeStep } from './leaderboard-replay.ts';
 import { Records, LOOKS, type LookId } from './records.ts';
 import { drivingInputs, icon, rideButton } from './controls.ts';
-import { loadCampaignArt, loadRiderArt, type CampaignArt } from './campaign-art.ts';
+import { loadCampaignArt, loadRiderArt } from './campaign-art.ts';
 import { RiderMenu } from './rider-menu.ts';
 import { Music } from './music.ts';
 import { MusicCredits } from './music-credits.ts';
@@ -54,6 +57,7 @@ function escapeText(text: string): string {
   return text.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 }
 
+const bootScreen = element('boot-screen');
 const overlay = element('overlay');
 const panel = element('panel');
 const menu = element('level-menu');
@@ -111,6 +115,8 @@ let controlPreferences: ControlPreferences;
 let controlDialog: ControlDialog;
 const scheduler = new Scheduler();
 let records: Records;
+let ranking: CampaignRanking;
+let replayInputs = '';
 const session = new Session(100);
 let tutorial: Tutorial;
 let music: Music;
@@ -125,7 +131,7 @@ let generation = -1;
 let previousTime = 0;
 let overlayKey = '';
 let page = 0;
-let campaignArt: CampaignArt;
+let campaignArt: Awaited<ReturnType<typeof loadCampaignArt>>;
 let riderMenu: RiderMenu;
 let earned: LookId[] = [];
 let riderOpen = false;
@@ -274,6 +280,7 @@ function clearInput(): void {
 function refreshAttempt(): void {
   if (generation === session.generation) return;
   generation = session.generation;
+  replayInputs = '';
   tutorial.startAttempt(session.level);
   invalidateScene();
   earned = [];
@@ -286,6 +293,19 @@ function refreshAttempt(): void {
   element('level').textContent = t('hud.track', { nn: String(session.level + 1).padStart(2, '0') });
   element('name').textContent = courseName(tracks[session.level].id, locale);
   const chapter = Math.floor(session.level / 10) + 1;
+  if (!campaignArt.environments[chapter - 1]) {
+    session.suspensions.add('loading');
+    document.body.dataset.screen = 'loading';
+    bootScreen.querySelector('progress')!.removeAttribute('value');
+    document.body.prepend(bootScreen);
+    void campaignArt.loadChapter(chapter - 1).then(() => {
+      session.suspensions.delete('loading');
+      previousTime = 0;
+      overlayKey = '';
+      invalidateScene();
+      renderHud();
+    }).catch(error => showStartupFailure(error, art)).finally(() => bootScreen.remove());
+  }
   element('climate').textContent = t('hud.environment', {
     location: t(`location.${chapter}.name` as CopyKey),
     atmosphere: t(`location.${chapter}.atmosphere` as CopyKey),
@@ -325,7 +345,7 @@ function renderLevels(): void {
     </nav><div class="list-head"><span>${t('tracks.column')}</span><span>${t('tracks.best')}</span></div>
     <ol class="level-list" start="${first + 1}">${rows}</ol>
     <div class="menu-bottom">${session.canResume ? button(t('tracks.resume'), 'resume', true) : ''}${button(t('action.looks'), 'riders')}${keyboardEntry()}</div>
-    <div class="menu-notices"><p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}<button class="music-credits" data-action="credits">${t('music.credits')}</button></div></div>`;
+    <div class="menu-notices"><p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}<button class="music-credits" data-action="ranking">${t('rank.title')}</button> <button class="music-credits" data-action="credits">${t('music.credits')}</button></div></div>`;
   fitTrackTitles();
   menuRiders = animateRiders(menu, campaignArt.riders.get(records.selected));
 }
@@ -371,6 +391,16 @@ function action(name: string): void {
   if (riderOpen) return;
   if (name === 'keyboard' && keyboard.enabled && (session.selecting || session.paused)) {
     showControls(false);
+    return;
+  }
+  if (name === 'ranking' && session.selecting) {
+    menuRiders.forEach(rider => rider.stop());
+    showRanking(menu, ranking, records);
+    return;
+  }
+  if (name === 'rank-back' && session.selecting) {
+    renderLevels();
+    menu.querySelector<HTMLButtonElement>('[data-action="ranking"]')?.focus();
     return;
   }
   if (name === 'credits' && session.selecting) {
@@ -500,7 +530,7 @@ function renderHud(): void {
   } else if (session.paused) {
     content = `${heading(t('pause.title'))}${musicControls()}${recordsWarning(records.persistent)}<div class="panel-actions">${button(t('action.resume'), 'resume', true)}${session.phase === 'finished' ? '' : button(t('action.restart'), 'retry')}<div class="action-pair">${button(t('action.tracks'), 'levels')}${button(t('action.looks'), 'riders')}</div>${keyboardEntry()}${controlsWarning()}</div>`;
   } else if (session.phase === 'crashed') {
-    content = `${heading(t('crash.title'))}${riderIllustration('dialog-art')}<div class="panel-actions">${button(t('action.restart'), 'retry', true)}${button(t('action.tracks'), 'levels')}</div>`;
+    content = `${heading(t('crash.title'))}<div class="panel-actions">${button(t('action.restart'), 'retry', true)}${button(t('action.tracks'), 'levels')}</div>`;
   } else if (session.phase === 'finished') {
     content = `${heading(t('finish.title'))}${earned.length ? rewardMarkup() : riderIllustration('dialog-art')}
       ${recordsWarning(records.persistent)}<div class="panel-actions">${session.waitForNext ? `<button class="control primary" data-action="next" ${!session.finishReady || advertising.busy ? 'disabled' : ''}><span>${t('action.next')}</span></button>` : `<p class="auto-next" role="status">${t(session.level === 99 ? 'hud.final_auto' : 'hud.next_auto')}</p>`}</div>`;
@@ -538,17 +568,25 @@ function frame(now: number): void {
   refreshAttempt();
   updateMusic(Math.min(delta, 100));
   platform.gameplay(session.simulating);
-  renderer.advance(delta, session.simulating && !document.hidden);
   const wasSimulating = session.simulating;
+  const crashVisible = session.phase === 'crashed' && !session.selecting && !session.paused
+    && !session.suspensions.size && renderer.crashAnimating;
+  renderer.advance(delta, (wasSimulating || crashVisible) && !document.hidden);
   if (wasSimulating) {
     scheduler.advance(delta, () => {
       if (!session.simulating) return;
       const input = inputState.sample();
       tutorial.observe(input, session.simulating);
+      if (replayInputs.length <= MAX_REPLAY_STEPS) replayInputs += encodeStep(input);
       const finish = session.tick(physics.step(input));
-      if (finish) earned = records.finish(tracks[finish.level].id, finish.time);
+      if (finish) {
+        const id = tracks[finish.level].id;
+        earned = records.finish(id, finish.time);
+        ranking.finish(id, finish.time, replayInputs);
+      }
       advertising.observe();
-      renderer.observe(physics.bodies, physics.core.wheelContactMask, tracks[session.level]);
+      renderer.observe(physics.bodies, physics.core.wheelContactMask, tracks[session.level],
+        session.phase === 'crashed');
       if (!session.simulating) clearInput();
     }, () => motion.capture(physics.bodies, physics.core.riderPose));
   } else scheduler.reset();
@@ -556,7 +594,7 @@ function frame(now: number): void {
   // Reuse geometry until viewport, content, font or state changes invalidate it.
   const scene = session.simulating ? motion.sample(scheduler.fraction)
     : wasSimulating ? motion.sample(1) : motion.frame;
-  if (sceneRedraw.shouldDraw(session.simulating, document.hidden)) {
+  if (sceneRedraw.shouldDraw(wasSimulating || crashVisible, document.hidden)) {
     renderer.draw(tracks[session.level], scene.bodies, scene.pose, hudGeometry.read());
   }
   requestAnimationFrame(frame);
@@ -632,7 +670,7 @@ function mountInput(): void {
     }
     if (event.code === 'Escape' && !event.repeat) {
       event.preventDefault();
-      action(session.selecting ? 'resume' : 'pause');
+      action(session.selecting && menu.querySelector('.campaign-ranking') ? 'rank-back' : session.selecting ? 'resume' : 'pause');
     } else if (event.code === 'KeyR' && !session.selecting && !event.repeat) {
       event.preventDefault();
       action('retry');
@@ -722,10 +760,9 @@ async function start(): Promise<void> {
       void musicMedia?.dispose().catch(error => console.warn('Music teardown failed', error));
     }
   });
-  overlay.hidden = false;
+  const meter = element<HTMLProgressElement>('boot-progress');
+  meter.setAttribute('aria-label', t('loading.title'));
   document.body.dataset.screen = 'loading';
-  panel.className = 'panel loading-panel';
-  panel.innerHTML = `${logo('panel-brand')}<p class="panel-kicker">${t('hud.track', { nn: String(session.level + 1).padStart(2, '0') })}</p><h2 id="panel-title">${t('loading.title')}</h2><canvas id="loading-rider" class="dialog-art" width="720" height="360" aria-hidden="true"></canvas><div class="loading-meter" role="progressbar" aria-label="${t('loading.title')}"></div>`;
   canvas.setAttribute('aria-label', t('a11y.scene'));
   overlay.setAttribute('aria-label', t('a11y.status'));
   timeOutput.setAttribute('aria-label', t('a11y.time'));
@@ -734,12 +771,12 @@ async function start(): Promise<void> {
   retry.setAttribute('aria-label', t('a11y.restart'));
   pause.setAttribute('aria-label', t('a11y.pause'));
   if (touch) touch.hidden = true;
-  const loadingRider = new LoadingRider(element<HTMLCanvasElement>('loading-rider'), { fullScene: true });
   let bootRiderArt: RigArt | undefined;
   try {
     const boot = await platform.boot(() => window.localStorage);
     setPlatformLanguage(stage?.language ?? boot.language);
-    controlPreferences = new ControlPreferences(boot.storage());
+    const directRide = import.meta.env.VITE_PLATFORM === 'crazygames';
+    controlPreferences = new ControlPreferences(boot.storage(), directRide ? 'classic' : null);
     try {
       desktopControls = desktopKeyboard({
         maxTouchPoints: navigator.maxTouchPoints,
@@ -762,9 +799,8 @@ async function start(): Promise<void> {
     if (!game) throw new Error('Missing game surface');
     controlDialog = new ControlDialog(game, controlPreferences, applyLayout, hostOwnsEscape);
     // Reapply loading/accessibility copy before the first interactive screen.
-    element('panel-title').textContent = t('loading.title');
-    panel.querySelector('.loading-meter')?.setAttribute('aria-label', t('loading.title'));
-    panel.querySelector('.panel-kicker')?.replaceChildren(t('hud.track', { nn: '01' }));
+    meter.setAttribute('aria-label', t('loading.title'));
+    meter.value = 1;
     canvas.setAttribute('aria-label', t('a11y.scene'));
     overlay.setAttribute('aria-label', t('a11y.status'));
     timeOutput.setAttribute('aria-label', t('a11y.time'));
@@ -773,13 +809,15 @@ async function start(): Promise<void> {
     retry.setAttribute('aria-label', t('a11y.restart'));
     pause.setAttribute('aria-label', t('a11y.pause'));
     records = new Records(boot.storage);
+    ranking = new CampaignRanking(boot.storage);
+    void ranking.flush();
     tutorial = new Tutorial(boot.storage);
     musicMedia = new MediaMusic();
     music = new Music(musicMedia, chapter => soundtrack[chapter].map(
       id => `${import.meta.env.BASE_URL}audio/soundtrack/${id}.m4a`), boot.storage);
     const riderReady = loadRiderArt(records.selected).then(art => {
       bootRiderArt = art;
-      loadingRider.start(art);
+      meter.value = 2;
       if (document.body.dataset.screen === 'error') panelRiders = animateRiders(panel, art);
       return art;
     });
@@ -795,14 +833,20 @@ async function start(): Promise<void> {
     archive = packs[0];
     tracks = loadTracks(archive, packs[1]);
     await records.useCourses(tracks);
+    const firstUnfinished = tracks.findIndex(track => !records.hasCompleted(track.id));
+    session.level = Math.max(0, firstUnfinished);
+    page = Math.floor(session.level / 10);
+    meter.value = 3;
     await document.fonts.load('400 30px Tiny5');
-    campaignArt = await loadCampaignArt(art, records.selected);
+    campaignArt = await loadCampaignArt(art, records.selected, Math.floor(session.level / 10));
     renderer = new Renderer(canvas, art, campaignArt);
     riderMenu = new RiderMenu(riderRoot, records, campaignArt, selected => {
       renderer.setArt(selected);
       invalidateScene();
     });
     musicButton.disabled = false;
+    // Let a first-time portal player learn gas and lean on the track itself.
+    if (directRide && records.completed === 0) session.selectLevel(0);
     refreshAttempt();
     mountInput();
     renderHud();
@@ -812,7 +856,7 @@ async function start(): Promise<void> {
   } catch (error) {
     showStartupFailure(error, bootRiderArt);
   } finally {
-    loadingRider.stop();
+    bootScreen.remove();
   }
 }
 void start();

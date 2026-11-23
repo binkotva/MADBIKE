@@ -8,10 +8,13 @@ export class ControlPreferences {
   private explicit = false;
   private readonly storage: SaveStorage;
 
-  constructor(storage: SaveStorage) {
+  private readonly defaultLayout: ControlLayout | null;
+
+  constructor(storage: SaveStorage, defaultLayout: ControlLayout | null = null) {
+    this.defaultLayout = defaultLayout;
     this.storage = storage;
     // Unreadable authoritative storage is not an absent preference.
-    this.active = parseControlLayout(storage.getItem(CONTROL_LAYOUT_KEY));
+    this.active = parseControlLayout(storage.getItem(CONTROL_LAYOUT_KEY)) ?? defaultLayout;
   }
 
   get warning(): boolean {
@@ -20,7 +23,7 @@ export class ControlPreferences {
 
   activate(): void {
     if (this.explicit) return;
-    this.active = parseControlLayout(this.storage.getItem(CONTROL_LAYOUT_KEY));
+    this.active = parseControlLayout(this.storage.getItem(CONTROL_LAYOUT_KEY)) ?? this.defaultLayout;
     try {
       this.storage.activateControls?.();
       this.writeFailed = false;

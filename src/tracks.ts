@@ -41,12 +41,18 @@ export function loadSourceTracks(archive: ArrayBuffer, sourceHash = PACK_HASH): 
 }
 
 export function heightAt(track: Track, x: number): number {
-  for (let i = 1; i < track.points.length; i++) {
-    const a = track.points[i - 1];
-    const b = track.points[i];
-    if (x <= b.x) return a.y + (b.y - a.y) * Math.max(0, (x - a.x) / (b.x - a.x));
+  const points = track.points;
+  let left = 0;
+  let right = points.length - 1;
+  if (x <= points[left].x) return points[left].y;
+  if (x >= points[right].x) return points[right].y;
+  while (right - left > 1) {
+    const middle = (left + right) >>> 1;
+    if (x <= points[middle].x) right = middle;
+    else left = middle;
   }
-  return track.points[track.points.length - 1].y;
+  const a = points[left], b = points[right];
+  return a.y + (b.y - a.y) * ((x - a.x) / (b.x - a.x));
 }
 
 export function loadTracks(archive: ArrayBuffer, original: ArrayBuffer): readonly Track[] {
