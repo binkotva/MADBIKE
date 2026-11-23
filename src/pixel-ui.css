@@ -695,3 +695,38 @@ body[data-screen='crashed'] .overlay {
   .level-menu .menu-progress { top: 139px; }
   .level-menu .list-head { height: 36px; padding-top: 8px; }
 }
+
+.level-menu .menu-bottom .control:is([data-action='ranking'], [data-action='personal'], [data-action='riders']) {
+  gap: 4px;
+  border: 2px solid #526875;
+}
+.level-menu .menu-bottom .control:is([data-action='ranking'], [data-action='personal'], [data-action='riders'])::before {
+  content: ''; display: block; position: static; flex: 0 0 24px; width: 24px; height: 24px;
+  background: var(--menu-glyph) var(--glyph-position, center) / var(--glyph-size, 32px 32px) no-repeat;
+  image-rendering: pixelated;
+}
+.menu-bottom [data-action='ranking'] { --menu-glyph: url('../public/art/pixel-v6/ui/icon-trophy.png?inline'); }
+.menu-bottom [data-action='personal'] { --menu-glyph: url('../public/art/pixel-v6/ui/icon-check.png?inline'); }
+.level-menu .menu-bottom [data-action='riders']::before {
+  /* The approved helmet sits at x155–205, y33–76 in the 371×265 rig atlas. */
+  --menu-glyph: url('../public/art/pixel-v6/rig/classic-helmet.png?inline');
+  --glyph-size: 165px auto; --glyph-position: -68px -12px;
+}
+.level-pages .control[data-page] { padding: 0; border: 2px solid #526875; }
+.level-pages .control[data-page] .pixel-icon { width: 36px; height: 36px; max-height: none; }
+@media (max-width: 500px) {
+  .level-menu .menu-bottom .control:is([data-action='ranking'], [data-action='personal'], [data-action='riders']) {
+    flex-direction: column; gap: 0; min-height: 48px; padding: 2px;
+  }
+}
+body[data-keyboard='true'] .tutorial-guidance {
+  top: max(8px, env(safe-area-inset-top)); bottom: auto;
+  left: max(16px, env(safe-area-inset-left)); right: auto;
+  width: min(300px, calc(100% - 410px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+}
+@media (max-width: 620px) {
+  body[data-keyboard='true'] .tutorial-guidance {
+    top: calc(max(8px, env(safe-area-inset-top)) + 76px);
+    width: min(300px, calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  }
+}

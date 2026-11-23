@@ -4,21 +4,10 @@ import type { Records } from './records.ts';
 import { locale, t } from './i18n.ts';
 import { courseName } from './course-names.ts';
 import { formatTime } from './session.ts';
+import { loadDecorativeCity } from './campaign-art.ts';
+import { icon } from './controls.ts';
+import { logo } from './ui.ts';
 import './leaderboard.css';
-
-const paths = {
-  rider: 'M3 12V9l3-5h8l4 4v4l-5 4H7z M11 7h6l-2 4h-5z',
-  ranking: 'M6 3h8v4c0 4-2 6-4 6s-4-2-4-6z M6 5H2v3l4 2 M14 5h4v3l-4 2 M10 13v3 M6 17h8',
-  arrow: 'M3 10h13 M11 4l6 6-6 6',
-  back: 'M17 10H4 M9 4l-6 6 6 6',
-  clock: 'M8 2h4 M10 3v2 M10 6a6 6 0 1 0 .01 0 M10 8v4l3 1',
-  edit: 'M3 17l1-5L14 2l4 4L8 16z M12 5l3 3',
-  refresh: 'M16 8a6 6 0 1 0 0 6 M16 3v5h-5',
-} as const;
-
-function hubIcon(name: keyof typeof paths): string {
-  return `<svg class="hub-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="${paths[name]}" /></svg>`;
-}
 
 export type RankingView = 'ranking' | 'personal' | 'nickname';
 
@@ -28,14 +17,14 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records
   const node = document.createElement('section');
   node.className = 'campaign-ranking';
   node.dataset.view = view;
-  node.innerHTML = `<div class="rank-wrap">
-    <header class="rank-mast"><div class="hub-wordmark">MAD BIKE</div>
-      <button class="rank-secondary" data-action="rank-back">${hubIcon('back')}${t('action.back')}</button></header>
+  node.innerHTML = `<div class="rank-scene" aria-hidden="true"></div><div class="rank-wrap">
+    <header class="rank-mast">${logo('rank-brand')}
+      <button class="control utility rank-back" data-action="rank-back">${icon('left')}<span>${t('action.back')}</span></button></header>
     <h2 class="rank-title" id="menu-title" tabindex="-1">${ru ? 'Рейтинг' : 'Leaderboard'}</h2>
     <div class="rank-grid"><aside class="rank-pass">
-      <div class="rank-pass-top">${hubIcon('rider')}<span>${ru ? 'Карточка гонщика' : 'Rider licence'}</span></div>
+      <h3 class="rank-pass-top">${ru ? 'Карточка гонщика' : 'Rider licence'}</h3>
       <div class="rank-profile"><small>${ru ? 'Публичный ник' : 'Public nickname'}</small>
-        <div class="rank-name"><b></b><button class="rank-edit" type="button" aria-expanded="false" aria-label="${ru ? 'Изменить ник' : 'Edit nickname'}" disabled>${hubIcon('edit')}</button></div>
+        <div class="rank-name"><b></b><button class="rank-edit" type="button" aria-expanded="false" aria-label="${ru ? 'Изменить ник' : 'Edit nickname'}" disabled><svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 17l1-5L14 2l4 4L8 16z M12 5l3 3"/></svg></button></div>
         <form class="rank-form" hidden><label for="rank-nickname">${ru ? 'Новый ник' : 'New nickname'}</label>
           <input id="rank-nickname" name="nickname" type="text" maxlength="36" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="rank-name-note" />
           <div><button type="submit">${ru ? 'Сохранить' : 'Save'}</button><button type="button" class="rank-cancel">${ru ? 'Отмена' : 'Cancel'}</button></div></form>
@@ -47,19 +36,23 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records
         <small class="rank-verified"></small></div>
     </aside>
     <section class="rank-wall"><div class="rank-tabs" role="group" aria-label="${ru ? 'Таблица результатов' : 'Results table'}">
-      <button class="rank-world-tab" aria-pressed="true">${hubIcon('ranking')}${ru ? 'Мировой топ-10' : 'World top 10'}</button>
-      <button class="rank-personal-tab" aria-pressed="false">${hubIcon('clock')}${ru ? 'Мои трассы' : 'My tracks'}</button></div>
+      <button class="rank-world-tab" aria-pressed="true">${ru ? 'Мировой топ-10' : 'World top 10'}</button>
+      <button class="rank-personal-tab" aria-pressed="false">${ru ? 'Мои трассы' : 'My tracks'}</button></div>
       <div class="rank-world">
         <div class="rank-columns"><span>${ru ? 'Место / Гонщик' : 'Place / Rider'}</span><span>${ru ? 'Время' : 'Time'}</span></div>
         <div class="rank-state" role="status"></div><ol class="rank-rows"></ol>
         <div class="rank-foot"><p>${ru ? 'Место определяет сумма лучших времён на всех 100 трассах.' : 'The fastest total across all 100 tracks wins.'}</p>
-          <button class="rank-refresh" aria-label="${ru ? 'Обновить рейтинг' : 'Refresh ranking'}">${hubIcon('refresh')}</button></div>
+          <button class="rank-refresh" aria-label="${ru ? 'Обновить рейтинг' : 'Refresh ranking'}">${icon('retry')}</button></div>
       </div>
       <div class="rank-personal" hidden><div class="rank-columns"><span>${ru ? 'Трасса' : 'Track'}</span><span>${ru ? 'Рекорд' : 'Best'}</span></div><ol class="rank-times"></ol></div>
     </section></div>
   </div>`;
   menu.replaceChildren(node);
   const find = <T extends HTMLElement>(selector: string) => node.querySelector<T>(selector)!;
+  const scene = find('.rank-scene');
+  void loadDecorativeCity().then(city => {
+    if (city) scene.style.backgroundImage = `url("${city.road.src}"), url("${city.background.src}")`;
+  });
   const verified = find('.rank-verified');
   const update = () => {
     verified.textContent = (ru ? 'Проверено для рейтинга' : 'Verified for ranking') + ' · ' + ranking.verified + ' / 100'
@@ -146,7 +139,7 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records
     if (best === undefined) continue;
     const line = document.createElement('li');
     line.innerHTML = `<button class="rank-track" data-level="${id - 1}"><span class="rank-position">${String(id).padStart(2,'0')}</span>
-      <b class="rank-row-name"></b><time>${formatTime(best)}</time>${hubIcon('arrow')}</button>`;
+      <b class="rank-row-name"></b><time>${formatTime(best)}</time>${icon('right')}</button>`;
     line.querySelector('b')!.textContent = courseName(id, locale);
     times.append(line);
   }

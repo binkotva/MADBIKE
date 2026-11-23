@@ -24,7 +24,7 @@ import { showRanking, type RankingView } from './leaderboard-ui.ts';
 import { MAX_REPLAY_STEPS, encodeStep } from './leaderboard-replay.ts';
 import { Records, LOOKS, type LookId } from './records.ts';
 import { drivingInputs, icon, rideButton } from './controls.ts';
-import { loadCampaignArt, loadRiderArt } from './campaign-art.ts';
+import { loadCampaignArt, loadDecorativeCity, loadRiderArt } from './campaign-art.ts';
 import { RiderMenu } from './rider-menu.ts';
 import { Music } from './music.ts';
 import { MusicCredits } from './music-credits.ts';
@@ -907,6 +907,7 @@ async function start(): Promise<void> {
     if (keyboard.enabled && !controlPreferences.active) showControls(true);
     platform.ready();
     requestAnimationFrame(frame);
+    void loadDecorativeCity();
   } catch (error) {
     showStartupFailure(error, bootRiderArt);
   } finally {

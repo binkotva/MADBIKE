@@ -1,8 +1,11 @@
 import { t } from './i18n.ts';
+import arrowLeft from '../public/art/pixel-v6/ui/icon-left.png?inline';
+import arrowRight from '../public/art/pixel-v6/ui/icon-right.png?inline';
 
 export function icon(name: string, cls = '') {
   if (['left', 'right', 'lock', 'check'].includes(name)) {
-    return `<img class="icon pixel-icon ${cls}" src="${import.meta.env.BASE_URL}art/pixel-v6/ui/icon-${name}.png" alt="" aria-hidden="true">`;
+    const source = name === 'left' ? arrowLeft : name === 'right' ? arrowRight : `${import.meta.env.BASE_URL}art/pixel-v6/ui/icon-${name}.png`;
+    return `<img class="icon pixel-icon ${cls}" src="${source}" alt="" aria-hidden="true">`;
   }
   const arrows: Record<string, number> = { up: 0, right: 90, down: 180, left: 270 };
   const path = name in arrows ? `<path transform="rotate(${arrows[name]} 12 12)" d="M12 20V4M5 11l7-7 7 7"/>` : ({
