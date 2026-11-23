@@ -549,3 +549,45 @@ test('QA boot waits for simulated storage before the caller reports readiness on
   assert.deepEqual(fixture.reports, ['game_ready']);
   platform.dispose();
 });
+
+for (const stage of ['initialize', 'read']) {
+  test(`Playgama offers a fresh boot after a stalled ${stage} without writing an empty campaign`, async t => {
+    t.mock.method(console, 'warn', () => {});
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const fixture = bridgeFixture();
+    let release!: () => void;
+    const hold = new Promise<void>(resolve => { release = resolve; });
+    let writes = 0;
+    let stalled = true;
+    fixture.bridge.initialize = async () => { if (stage === 'initialize' && stalled) await hold; };
+    Object.assign(fixture.bridge.platform, { id: 'playgama', sdk: {
+      platformService: { getIsCloudSaveSupported: () => true },
+      cloudSaveApi: {
+        async getState() {
+          if (stage === 'read' && stalled) await hold;
+          return {};
+        },
+        async setItems() { writes++; },
+      },
+    } });
+    Object.assign(fixture.bridge, { storage: {} });
+    t.mock.property(globalThis, 'window', { bridge: fixture.bridge });
+    const local = () => { throw new Error('No local storage'); };
+    const platform = new Platform(() => {}, () => {}, 'playgama');
+    const boot = platform.boot(local);
+    await new Promise(resolve => setImmediate(resolve));
+    t.mock.timers.tick(12000);
+    await assert.rejects(boot, /Playgama (timed out|storage unavailable)/);
+    platform.dispose();
+    stalled = false;
+    release();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(writes, 0);
+    assert.deepEqual(fixture.reports, []);
+    const retry = new Platform(() => {}, () => {}, 'playgama');
+    await retry.boot(local);
+    retry.ready();
+    assert.deepEqual(fixture.reports, ['game_ready']);
+    retry.dispose();
+  });
+}
