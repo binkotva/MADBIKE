@@ -629,7 +629,7 @@ function frame(now: number): void {
       const finish = session.tick(physics.step(input));
       if (finish) {
         const id = tracks[finish.level].id;
-        const firstWin = records.completed === 0 && finish.level === 0;
+        const firstWin = records.completed === 0;
         earned = records.finish(id, finish.time);
         ranking.finish(id, finish.time, replayInputs);
         if (firstWin) {
