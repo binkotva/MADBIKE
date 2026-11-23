@@ -150,13 +150,24 @@ test('track 49 free fall has no alternating screen rebounds between native batch
     const motion = new RenderMotion(physics.bodies, physics.core.riderPose);
     const { renderer } = fixture(1280, 720);
     let previousY = 0;
+    let legacyRemainder = 0;
     let maximumRebound = 0;
     for (let frame = 0; frame < hz; frame++) {
       renderer.advance(1000 / hz, true);
-      scheduler.advance(1000 / hz, () => {
+      const step = () => {
         const observation = physics.step({ throttle: 0, lean: 0 });
         assert.equal(observation.wheelContact, false, 'fixture stays in free fall');
-      }, () => motion.capture(physics.bodies, physics.core.riderPose));
+      };
+      if (interpolate) {
+        scheduler.advance(1000 / hz, step, () => motion.capture(physics.bodies, physics.core.riderPose));
+      } else {
+        legacyRemainder += 1000 / hz;
+        while (legacyRemainder >= 30) {
+          legacyRemainder -= 30;
+          step();
+          step();
+        }
+      }
       const scene = interpolate ? motion.sample(scheduler.fraction)
         : { bodies: physics.bodies, pose: physics.core.riderPose };
       renderer.draw(track, scene.bodies, scene.pose);
@@ -236,9 +247,10 @@ test('dense screens cap backing pixels with consistent CSS projections', () => {
       const { canvas, renderer } = fixture(width, height);
       const bodies = new Physics(archive, tracks[0]).bodies;
       renderer.draw(tracks[0], bodies, 0);
-      assert.ok(canvas.width * canvas.height <= 2560 * 1440 + canvas.width + canvas.height);
+      assert.ok(canvas.width * canvas.height <= 1600 * 900 + canvas.width + canvas.height);
       assert.equal(projection(renderer, bodies[0].x, bodies[0].y).x, width * .26);
       if (width === 390) assert.equal(canvas.width, width * 2);
+      if (width === 3840) assert.deepEqual([canvas.width, canvas.height], [1280, 720]);
     }
   } finally {
     window.devicePixelRatio = 1;

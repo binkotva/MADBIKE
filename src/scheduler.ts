@@ -1,17 +1,20 @@
-// Preserve the reference cadence: two 20 ms physics steps per 30 ms wall time.
-// Long foreground stalls slow the simulation rather than replaying an input backlog.
+// The original loop runs two fixed solver steps per 30 ms of wall time.
+// Space them evenly so a tap and the corresponding pose can reach the very next step.
+const STEP_MS = 15;
+const MAX_CATCH_UP_MS = 90;
+
 export class Scheduler {
   private accumulatedMs = 0;
-  reset(): void { this.accumulatedMs = 0; }
-  get fraction(): number { return this.accumulatedMs / 30; }
 
-  advance(deltaMs: number, step: () => void, batchComplete?: () => void): void {
-    this.accumulatedMs += Math.min(Math.max(deltaMs, 0), 90);
-    while (this.accumulatedMs >= 30) {
-      this.accumulatedMs -= 30;
+  reset(): void { this.accumulatedMs = 0; }
+  get fraction(): number { return this.accumulatedMs / STEP_MS; }
+
+  advance(deltaMs: number, step: () => void, stepComplete?: () => void): void {
+    this.accumulatedMs += Math.min(Math.max(deltaMs, 0), MAX_CATCH_UP_MS);
+    while (this.accumulatedMs >= STEP_MS) {
+      this.accumulatedMs -= STEP_MS;
       step();
-      step();
-      batchComplete?.();
+      stepComplete?.();
     }
   }
 }

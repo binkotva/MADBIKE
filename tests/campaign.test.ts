@@ -52,6 +52,7 @@ test('every selected course preserves original loader trajectories and reset beh
     loader.loadLevel(track.group, track.index);
     const native = new GamePhysics(loader);
     native.setMode(1);
+    native.setMotoLeague(0);
     native.syncRenderStateFromSimulation();
     // The native loader owns static collision bounds. Run each solver separately
     // so one simulation cannot change the other simulation's collision window.
@@ -114,10 +115,10 @@ test('the four retained classic replay fixtures still finish at their current po
 });
 
 test('Intro tolerates delayed input and varied throttle/release durations without assistance', async () => {
-  // 0–1.6 s start delay, 0.30–0.40 s throttle, 0.40–0.60 s release.
+  // New riders can use throttle alone, hold it or coast, and wait at the start.
   for (const wait of [0, 10, 20, 40, 80]) {
     for (const on of [15, 20]) {
-      for (const off of [20, 30]) await finishRecipe(1, wait, on, off, 0, 1);
+      for (const off of [0, 10, 20]) await finishRecipe(1, wait, on, off, 0, 0);
     }
   }
 });

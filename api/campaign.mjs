@@ -5,7 +5,10 @@ import { Physics } from '../src/physics.ts';
 import { Session } from '../src/session.ts';
 import { MAX_REPLAY_STEPS, decodeStep, SEASON } from '../src/leaderboard-replay.ts';
 
+import { defaultNickname, normalizeNickname } from '../src/leaderboard-name.ts';
+
 const base = 'mad-bike:{' + SEASON + '}';
+const names = base + ':public-names';
 const board = base + ':times';
 const hash = value => createHash('sha256').update(value).digest('hex');
 let courses;
@@ -38,7 +41,17 @@ if not old or tonumber(ARGV[2]) < tonumber(old) then
     local sum = 0
     for _, time in ipairs(redis.call('HVALS', KEYS[1])) do sum = sum + tonumber(time) end
     redis.call('ZADD', KEYS[2], sum, ARGV[3])
+    local alias = redis.call('GET', KEYS[4]) or ARGV[4]
+    if alias ~= '' then redis.call('HSETNX', KEYS[3], ARGV[3], alias) end
+    redis.call('DEL', KEYS[4])
   end
+end
+return 1`;
+const saveName = `
+if redis.call('ZSCORE', KEYS[2], ARGV[1]) then
+  redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+else
+  redis.call('SET', KEYS[3], ARGV[2], 'EX', 2592000)
 end
 return 1`;
 const throttle = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n";
@@ -67,22 +80,34 @@ export default async function campaign(req, res) {
   try {
     if (req.method === 'GET') {
       const scores = await redis('ZRANGE', board, 0, 9, 'WITHSCORES');
-      const rows = [];
-      for (let i = 0; i < scores.length; i += 2) rows.push({ rider: scores[i].slice(0, 12), total: Number(scores[i + 1]) });
+      const riders = scores.filter((_, index) => index % 2 === 0);
+      const aliases = riders.length ? await redis('HMGET', names, ...riders) : [];
+      const rows = riders.map((rider, i) => ({
+        rider: rider.slice(0, 12), total: Number(scores[i * 2 + 1]), nickname: normalizeNickname(aliases[i]) ?? defaultNickname(rider),
+      }));
       res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=5');
       return send(200, { season: SEASON, rows });
     }
     if (!req.headers['content-type']?.startsWith('application/json')) return send(415);
     const data = req.body;
-    if (data?.season !== SEASON || typeof data.token !== 'string' || !uuid.test(data.token)
-      || !Number.isInteger(data.id) || data.id < 1 || data.id > 100 || typeof data.inputs !== 'string'
-      || data.inputs.length > MAX_REPLAY_STEPS || !/^[0-8]+$/.test(data.inputs)) return send(422);
+    if (data?.season !== SEASON || typeof data.token !== 'string' || !uuid.test(data.token)) return send(422);
+    const profile = data.action === 'profile';
+    const nickname = normalizeNickname(data.nickname);
+    if (profile && !nickname) return send(422);
+    if (!profile && (!Number.isInteger(data.id) || data.id < 1 || data.id > 100 || typeof data.inputs !== 'string'
+      || data.inputs.length > MAX_REPLAY_STEPS || !/^[0-8]+$/.test(data.inputs))) return send(422);
     const network = hash(String(req.headers['x-vercel-forwarded-for'] ?? req.socket.remoteAddress));
     if (await redis('EVAL', throttle, 1, base + ':rate:' + network) > 120) return send(429);
+    const rider = hash(data.token);
+    if (profile) {
+      // Store public names only for entrants; unauthenticated visitors cannot grow the global hash.
+      // Each profile (including a new player) gets an expiring per-rider placeholder until qualifying.
+      await redis('EVAL', saveName, 3, names, board, base + ':profile:' + rider, rider, nickname);
+      return send(200, { nickname });
+    }
     const time = verifyReplay(data.id, data.inputs);
     if (time === null) return send(422);
-    const rider = hash(data.token);
-    await redis('EVAL', accept, 2, base + ':rider:' + rider, board, data.id, time, rider);
+    await redis('EVAL', accept, 4, base + ':rider:' + rider, board, names, base + ':profile:' + rider, data.id, time, rider, normalizeNickname(data.nickname) ?? '');
     return send(200, { time });
   } catch { return send(503, { error: 'ranking-unavailable' }); }
 }

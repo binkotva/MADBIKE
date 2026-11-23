@@ -1,4 +1,5 @@
 import { MAX_REPLAY_STEPS, SEASON, type Proof } from './leaderboard-replay.ts';
+import { defaultNickname, normalizeNickname } from './leaderboard-name.ts';
 import type { SaveStorage } from './cloud-storage.ts';
 
 const PROFILE = 'gravity:rank-profile:v1';
@@ -17,8 +18,8 @@ function unpack(input: string): string {
   });
   return result;
 }
-type Profile = { token: string; season: string; pending: Record<string, Proof>; confirmed: Record<string, number> };
-type Row = { rider: string; total: number; own?: boolean };
+type Profile = { nickname?: string; namedAt?: number; token: string; season: string; pending: Record<string, Proof>; confirmed: Record<string, number> };
+type Row = { nickname?: string; rider: string; total: number; own?: boolean };
 
 function validTime(time: unknown): time is number {
   return typeof time === 'number' && Number.isSafeInteger(time) && time > 0;
@@ -28,6 +29,7 @@ function validProfile(value: Profile): boolean {
   const map = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
   const id = (v: string) => /^(?:[1-9][0-9]?|100)$/.test(v);
   return typeof value.token === 'string' && /^[0-9a-f-]{36}$/.test(value.token)
+    && (value.nickname === undefined || (normalizeNickname(value.nickname) === value.nickname && validTime(value.namedAt)))
     && map(value.confirmed) && map(value.pending)
     && Object.entries(value.confirmed).every(([key, time]) => id(key) && validTime(time))
     && Object.entries(value.pending).every(([key, p]) => id(key) && p && validTime(p.time)
@@ -63,7 +65,12 @@ export function mergeRankProfile(remote: string, checkpoint: string): string {
   try {
     const merged = decodeProfile(remote);
     const local = decodeProfile(checkpoint);
-    if (merged.token !== local.token || merged.season !== local.season) return remote;
+    if (merged.token !== local.token) return remote;
+    if (merged.season !== local.season) return local.season === SEASON ? checkpoint : remote;
+    if ((local.namedAt ?? 0) > (merged.namedAt ?? 0)) {
+      merged.nickname = local.nickname;
+      merged.namedAt = local.namedAt;
+    }
     for (const [id, time] of Object.entries(local.confirmed)) {
       merged.confirmed[id] = Math.min(merged.confirmed[id] ?? Infinity, time);
     }
@@ -90,10 +97,36 @@ export class CampaignRanking {
       const raw = this.store.getItem(PROFILE);
       const saved = raw ? decodeProfile(raw) : undefined;
       this.profile = saved?.season === SEASON ? saved : {
-        token: saved?.token ?? crypto.randomUUID(), season: SEASON, pending: {}, confirmed: {},
+        token: saved?.token ?? crypto.randomUUID(), nickname: saved?.nickname, namedAt: saved?.namedAt, season: SEASON, pending: {}, confirmed: {},
       };
       if (!saved || saved.season !== SEASON) this.persist();
     } catch { /* Personal records and read-only ranking remain available. */ }
+  }
+
+  private async riderId(): Promise<string | undefined> {
+    if (!this.profile) return;
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(this.profile.token));
+    return [...new Uint8Array(digest).slice(0, 6)].map(n => n.toString(16).padStart(2, '0')).join('');
+  }
+
+  async nickname(): Promise<string | undefined> {
+    const rider = await this.riderId();
+    return this.profile?.nickname ?? (rider ? defaultNickname(rider) : undefined);
+  }
+
+  async rename(value: string): Promise<void> {
+    const profile = this.profile;
+    const nickname = normalizeNickname(value);
+    if (!profile || !nickname) throw new Error('Invalid racer nickname');
+    const response = await fetch(ENDPOINT, {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ action: 'profile', season: SEASON, token: profile.token, nickname }),
+    });
+    if (!response.ok || (await response.json()).nickname !== nickname) throw new Error('Name unavailable');
+    profile.nickname = nickname;
+    profile.namedAt = Date.now();
+    this.persist();
   }
 
   get verified(): number { return Object.keys(this.profile?.confirmed ?? {}).length; }
@@ -137,7 +170,7 @@ export class CampaignRanking {
       const response = await fetch(ENDPOINT, {
         method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
         headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({ season: SEASON, token: p.token, id: Number(id), inputs: proof.inputs }),
+        body: JSON.stringify({ season: SEASON, token: p.token, nickname: p.nickname, id: Number(id), inputs: proof.inputs }),
       });
       if (response.ok) {
         const result = await response.json();
@@ -158,9 +191,9 @@ export class CampaignRanking {
       || !result.rows.every((row: Row) => row && /^[0-9a-f]{12}$/.test(row.rider) && validTime(row.total))) {
       throw new Error('Invalid ranking response');
     }
-    if (!this.profile) return result.rows;
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(this.profile.token));
-    const rider = [...new Uint8Array(digest).slice(0, 6)].map(n => n.toString(16).padStart(2, '0')).join('');
-    return result.rows.map((row: Row) => ({ ...row, own: row.rider === rider }));
+    const rider = await this.riderId();
+    return result.rows.map((row: Row) => ({
+      ...row, nickname: normalizeNickname(row.nickname) ?? defaultNickname(row.rider), own: row.rider === rider,
+    }));
   }
 }

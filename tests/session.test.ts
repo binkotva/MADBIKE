@@ -145,7 +145,7 @@ test('fixed cadence is render-rate independent; reset and stalls discard backlog
   assert.equal(count(20), 200);
   const scheduler = new Scheduler();
   let ticks = 0;
-  scheduler.advance(29, () => ticks++);
+  scheduler.advance(14, () => ticks++);
   scheduler.reset();
   scheduler.advance(1, () => ticks++);
   assert.equal(ticks, 0);

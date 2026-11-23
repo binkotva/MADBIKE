@@ -1,5 +1,72 @@
-.campaign-ranking { box-sizing: border-box; width: min(100%, 44rem); max-height: 100%; margin: auto; padding: clamp(12px, 4vmin, 28px); overflow: auto; overscroll-behavior: contain; background: #162633; color: #fff3cc; font: 1rem/1.45 system-ui, sans-serif; }
-.campaign-ranking header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.campaign-ranking h2, .campaign-ranking h3 { margin: .4em 0; font-family: Tiny5, monospace; }
-.campaign-ranking li { padding: .35em 0; border-bottom: 1px solid #415262; font-variant-numeric: tabular-nums; }
-#level-menu:not([hidden]):has(.campaign-ranking) { display: flex; overflow: auto; }
+.campaign-ranking { align-content:start; }
+.rank-wrap { padding-block:clamp(0px,3vh,26px); }
+.rank-secondary,.rank-refresh,.rank-edit,.rank-form button { display:inline-flex; border:1px solid var(--hub-line); align-items:center; justify-content:center; gap:7px; min-height:44px; padding:6px 13px; background:var(--hub-panel); color:var(--hub-paper); font:400 15px/1.2 Russo,sans-serif; }
+.rank-title { margin:0 0 16px; font:400 clamp(30px,4vw,48px)/1.1 Russo,sans-serif; }
+.rank-grid { display:grid; align-items:start; grid-template-columns:minmax(0,.74fr) minmax(0,1.35fr); gap:clamp(12px,2vw,24px); }
+.rank-pass { background:var(--hub-paper); color:#152b28; border-top:5px solid var(--hub-orange); padding:clamp(14px,2vw,24px); box-shadow:4px 5px #0b1718; }
+.rank-pass-top { display:flex; align-items:center; gap:9px; padding-bottom:12px; border-bottom:2px solid #9eaa97; text-transform:uppercase; font:400 clamp(12px,1.3vw,16px)/1 Russo,sans-serif; letter-spacing:.05em; }
+.rank-pass-top .hub-icon { width:26px; height:26px; }
+.rank-profile,.rank-split,.rank-mileage { padding-top:16px; }
+.rank-profile > small,.rank-split > small,.rank-mileage b { display:block; color:#4b584a; font:600 13px/1.3 system-ui,sans-serif; }
+.rank-name { display:flex; align-items:center; gap:6px; justify-content:space-between; }
+.rank-name b { font:400 clamp(16px,2.25vw,27px)/1.1 Russo,system-ui,sans-serif; overflow-wrap:anywhere; }
+.rank-edit { min-width:44px; padding:5px; color:#243b30; background:transparent; border:0; }
+.rank-form { display:grid; gap:5px; padding-block:8px 3px; }
+.rank-form input { width:100%; min-width:0; min-height:44px; border:2px solid #344a3f; padding:5px 8px; background:#fffbea; color:#132624; font:600 16px/1.2 system-ui,sans-serif; }
+.rank-form label,.rank-name-note { font:600 12px/1.3 system-ui,sans-serif; }
+.rank-form div { display:flex; flex-wrap:wrap; gap:6px; }
+.rank-form button { font-size:13px; }
+.rank-form .rank-cancel { background:transparent; color:#19332d; }
+.rank-name-note:not(:empty) { padding-top:5px; }
+.rank-split output { display:block; font:400 clamp(35px,4vw,51px)/1 Tiny5,monospace; font-variant-numeric:tabular-nums; }
+.rank-mileage { display:grid; grid-template-columns:1fr auto; gap:5px; border-top:1px dashed #84917b; margin-top:14px; }
+.rank-mileage span { font:400 15px/1.2 Russo,sans-serif; }
+.rank-mileage progress { grid-column:1/-1; width:100%; height:8px; color:#376449; background:#c7cbb7; }
+.rank-mileage progress::-webkit-progress-bar { background:#c7cbb7; }
+.rank-mileage progress::-webkit-progress-value { background:#376449; }
+.rank-mileage progress::-moz-progress-bar { background:#376449; }
+.rank-verified { grid-column:1/-1; color:#465746; font:600 12px/1.3 system-ui,sans-serif; }
+.rank-wall { min-width:0; border:1px solid var(--hub-line); background:#182a29; }
+.rank-tabs { display:flex; border-bottom:2px solid var(--hub-orange); }
+.rank-tabs button { display:inline-flex; justify-content:center; align-items:center; gap:6px; min-height:50px; flex:1; padding:7px; border:0; background:#293d34; color:#d6dfcf; font:400 clamp(13px,1.5vw,18px)/1.15 Russo,sans-serif; }
+.rank-tabs button[aria-pressed=true] { background:var(--hub-orange); color:#172c26; }
+.rank-columns,.rank-line,.rank-track,.rank-foot { padding-inline:clamp(10px,1.7vw,20px); }
+.rank-columns { display:flex; justify-content:space-between; gap:10px; padding-block:12px; color:var(--hub-pale); border-bottom:1px solid var(--hub-line); text-transform:uppercase; letter-spacing:.06em; font:600 11px/1.3 system-ui,sans-serif; }
+.rank-state { margin:0; padding:clamp(18px,3vw,38px) clamp(14px,2vw,24px); color:#e4e9d6; font:500 clamp(15px,1.8vw,20px)/1.4 system-ui,sans-serif; }
+.rank-rows,.rank-times { padding:0; list-style:none; margin:0; }
+.rank-line,.rank-track { display:flex; min-height:48px; align-items:center; gap:clamp(5px,1vw,13px); border:0; border-bottom:1px solid #34473d; color:var(--hub-paper); }
+.rank-position { width:2em; flex:none; color:#b6c5ac; font:400 20px/1 Tiny5,monospace; }
+.rank-rows > :first-child .rank-position { color:var(--hub-orange); }
+.rank-row-name { overflow-wrap:anywhere; text-align:left; font:600 clamp(13px,1.6vw,17px)/1.15 system-ui,sans-serif; }
+.rank-line time,.rank-track time { margin-left:auto; color:#f2d1a2; font:400 clamp(16px,1.8vw,23px)/1 Tiny5,monospace; white-space:nowrap; }
+.rank-own { background:#314a39; }
+.rank-own small { color:#e5c891; font:600 11px/1 system-ui,sans-serif; }
+.rank-track { width:100%; background:transparent; }
+.rank-track .hub-icon { color:var(--hub-orange); width:15px; height:15px; }
+.rank-foot { display:flex; align-items:center; gap:12px; justify-content:space-between; border-top:1px solid var(--hub-line); padding-block:8px; }
+.rank-foot p { font:500 13px/1.4 system-ui,sans-serif; color:var(--hub-pale); }
+.rank-refresh { flex:none; width:44px; padding:0; }
+.rank-refresh:disabled,.rank-edit:disabled { opacity:.45; }
+@media (hover:hover) {
+  .rank-track:hover,.rank-secondary:hover,.rank-refresh:hover { background:#344a3f; }
+  .rank-edit:hover { background:#dbdeca; }
+}
+@media(max-width:650px) and (orientation:portrait) {
+  .rank-grid { grid-template-columns:1fr; }
+  .rank-pass { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 12px; }
+  .rank-pass-top,.rank-mileage { grid-column:1/-1; }
+  .rank-profile,.rank-split { padding-top:3px; }
+  .rank-mileage { margin-top:2px; padding-top:7px; }
+  .rank-split output { font-size:30px; }
+  .rank-pass:has(.rank-form:not([hidden])) .rank-profile { grid-column:1/-1; }
+  .rank-title { margin-bottom:10px; }
+}
+@media(max-height:490px) and (orientation:landscape) {
+  .rank-wrap { padding:0; }
+  .rank-title { font-size:25px; margin-bottom:8px; }
+  .rank-pass { padding:8px 12px; }
+  .rank-pass-top,.rank-profile,.rank-split,.rank-mileage { padding-block:4px 0; }
+  .rank-mileage { margin-top:5px; }
+  .rank-split output { font-size:30px; }
+  .rank-tabs button { min-height:44px; }
+}

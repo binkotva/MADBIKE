@@ -21,10 +21,14 @@ export type CampaignArt = { riders: ReadonlyMap<LookId, Art>; environments: read
 const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'dusk', 'glacier', 'dawn'];
 
 export async function loadImage(name: string): Promise<HTMLImageElement> {
-  const image = new Image();
   const source = `art/${name}.png`;
   const assets: Readonly<Record<string, string>> = productionAssets;
-  image.src = `${import.meta.env.BASE_URL}${import.meta.env.PROD ? assets[source] ?? source : source}`;
+  return imageFrom(`${import.meta.env.BASE_URL}${import.meta.env.PROD ? assets[source] ?? source : source}`);
+}
+
+async function imageFrom(url: string): Promise<HTMLImageElement> {
+  const image = new Image();
+  image.src = url;
   await image.decode();
   return image;
 }
@@ -45,13 +49,16 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
 
 async function loadEnvironment(name: string): Promise<PixelEnvironment> {
   const city = name === 'dusk';
-  const [background, near, road, rock, soil, gravel, edge] = await Promise.all([
-    loadImage(city ? 'city-v2/night-backdrop' : `pixel-v6/environments/${name}-background`),
-    city ? Promise.resolve(undefined) : loadImage(`pixel-v6/environments/${name}-near`),
-    city ? loadImage('city-v2/night-road') : Promise.resolve(undefined),
-    ...['rock', 'soil', 'gravel', 'edge-1'].map(part => loadImage(`pixel-v6/terrain/${name}-${part}`)),
+  const forest = name === 'forest';
+  const [background, near, road, edge, clouds] = await Promise.all([
+    forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
+      : loadImage(city ? 'city-v2/night-backdrop' : `pixel-v6/environments/${name}-background`),
+    city ? undefined : loadImage(`pixel-v6/environments/${name}-near`),
+    city ? loadImage('city-v2/night-road') : undefined,
+    city ? undefined : loadImage(`pixel-v6/terrain/${name}-edge-1`),
+    forest ? imageFrom(new URL('./scenery/forest-clouds.webp', import.meta.url).href) : undefined,
   ]);
-  return { background, near, rock, soil, gravel, edge,
+  return { background, near, clouds, edge,
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road } } : {}) };
 }
 
@@ -157,6 +164,6 @@ export function drawRiderPreview(canvas: HTMLCanvasElement, art: RigArt, elapsed
 }
 
 export function drawLocation(context: CanvasRenderingContext2D, _art: Art, loaded: PixelEnvironment,
-  options: EnvironmentOptions): void {
-  drawPixelEnvironment(context, loaded, options);
+  options: EnvironmentOptions, elapsedMs = 0): void {
+  drawPixelEnvironment(context, loaded, options, elapsedMs);
 }

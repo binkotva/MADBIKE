@@ -63,21 +63,3 @@ export function drawImpact(ctx: CanvasRenderingContext2D, impact: Impact,
   }
   ctx.restore();
 }
-
-export function drawAirStreaks(ctx: CanvasRenderingContext2D, x: number, y: number,
-  scale: number, vx: number, vy: number, time: number): void {
-  const speed = Math.hypot(vx, vy);
-  if (speed < .27) return;
-  ctx.save();
-  ctx.translate(Math.round(x), Math.round(y));
-  ctx.rotate(Math.atan2(-vy, vx));
-  const pixel = Math.max(1, Math.round(scale * .18));
-  ctx.fillStyle = '#fff5d6';
-  for (let i = 0; i < 3; i++) {
-    const phase = (time / 235 + i * .37) % 1;
-    ctx.globalAlpha = .55 * Math.sin(Math.PI * phase);
-    ctx.fillRect(Math.round(-(5.2 + phase * 4.5) * scale), Math.round((i - 1) * scale * 2.2),
-      Math.max(pixel, Math.round(scale * Math.min(3, speed * 3.8))), pixel);
-  }
-  ctx.restore();
-}

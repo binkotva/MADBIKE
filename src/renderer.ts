@@ -1,6 +1,6 @@
 import { drawRig, type Art } from './art.ts';
 import { drawLocation, type CampaignArt } from './campaign-art.ts';
-import { drawAirStreaks, drawContact, drawFinish, drawImpact, dustDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
+import { drawContact, drawFinish, drawImpact, dustDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
 import type { Body } from './physics.ts';
 import { heightAt, type Point, type Track } from './tracks.ts';
 
@@ -27,7 +27,6 @@ export class Renderer {
   private lastEmission = [-Infinity, -Infinity, -Infinity];
   private airSteps = 0;
   private apexY = 0;
-  private airVelocity = { x: 0, y: 0 };
   private impact?: Impact;
   private previousBodies: readonly Body[] | undefined;
 
@@ -97,8 +96,6 @@ export class Renderer {
     } else {
       this.apexY = this.airSteps ? Math.max(this.apexY, center.y) : previous[0].y;
       this.airSteps++;
-      this.airVelocity.x = center.x - previous[0].x;
-      this.airVelocity.y = center.y - previous[0].y;
     }
     for (const wheel of [1, 2]) {
       if (!(contactMask & (1 << wheel)) || this.time - this.lastEmission[wheel] < 44) continue;
@@ -142,27 +139,30 @@ export class Renderer {
     this.camera = { x: bodies[0].x, y: Math.max(followedY, airborneFloor) };
     this.cameraReady = true;
     const origin = this.screen({ x: 0, y: 0 });
-    const ground = (x: number) => this.screen({
-      x: this.camera.x + (x - this.anchorX) / this.scale,
-      y: heightAt(track, this.camera.x + (x - this.anchorX) / this.scale),
-    }).y;
-    // Include viewport endpoints so the visual surface continues beyond authored bounds.
-    const contour = [{ x: -2, y: ground(-2) },
-      ...track.points.map(point => this.screen(point)).filter(point => point.x > -2 && point.x < this.width + 4),
-      { x: this.width + 4, y: ground(this.width + 4) }];
+    const worldX = (x: number) => this.camera.x + (x - this.anchorX) / this.scale;
+    const ground = (x: number) => origin.y - heightAt(track, worldX(x)) * this.scale;
+    const contour = [{ x: -2, y: ground(-2) }];
+    const left = worldX(-2);
+    const right = worldX(this.width + 4);
+    let lo = 0, hi = track.points.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (track.points[mid].x <= left) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = lo; i < track.points.length && track.points[i].x < right; i++) {
+      contour.push(this.screen(track.points[i]));
+    }
+    contour.push({ x: this.width + 4, y: ground(this.width + 4) });
     drawLocation(this.ctx, this.art, environment, { w: this.width, h: this.height, scene: location,
       camera: this.camera.x, ground, contour, scale: this.scale,
-      terrainOriginX: origin.x, terrainOriginY: origin.y });
+      terrainOriginX: origin.x, terrainOriginY: origin.y }, this.time);
     const finish = this.screen({ x: track.finishX, y: heightAt(track, track.finishX) });
     drawFinish(this.ctx, this.campaign.effects.finish[scene], finish.x, finish.y, this.scale, this.time);
     for (const particle of this.particles) {
       const position = this.screen(particle);
       drawContact(this.ctx, this.campaign.effects.dust[scene], position.x, position.y,
         this.scale, this.time - particle.born, particle.direction);
-    }
-    if (this.airSteps >= 8 && !this.reducedMotion.matches) {
-      const center = this.screen(bodies[0]);
-      drawAirStreaks(this.ctx, center.x, center.y, this.scale, this.airVelocity.x, this.airVelocity.y, this.time);
     }
     this.motorcycle(bodies, pose);
     if (this.impact && !this.reducedMotion.matches) {
@@ -185,9 +185,11 @@ export class Renderer {
     this.width = this.canvas.clientWidth;
     this.height = this.canvas.clientHeight;
     // Keep CSS coordinates intact while bounding backing-store cost on 4K and dense tablets.
-    const pixelBudget = 2560 * 1440;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2,
+    const pixelBudget = 1600 * 900;
+    const density = Math.min(window.devicePixelRatio || 1, 2,
       Math.sqrt(pixelBudget / Math.max(1, this.width * this.height)));
+    // On large displays use whole-number enlargement (e.g. 720p at 3x on a 4K monitor).
+    const dpr = density <= .5 ? 1 / Math.ceil(1 / density) : density;
     const width = Math.round(this.width * dpr);
     const height = Math.round(this.height * dpr);
     if (this.canvas.width !== width || this.canvas.height !== height) {

@@ -38,7 +38,7 @@ function mainUiCode(): string {
   const source = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
   const parsed = createSourceFile('main.ts', source, ScriptTarget.ES2022, true);
   const names = new Set(['renderHud', 'updateRecordsWarnings', 'rewardMarkup', 'musicControls',
-    'updateMusicControls', 'controlsWarning', 'keyboardEntry', 'renderLevels']);
+    'updateMusicControls', 'controlsWarning', 'keyboardEntry', 'canResumeRide', 'renderLevels']);
   const functions = parsed.statements.filter(node => isFunctionDeclaration(node) && names.has(node.name?.text ?? ''));
   return transpileModule(functions.map(node => node.getText(parsed)).join('\n'), {
     compilerOptions: { target: ScriptTarget.ES2022 },

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { RenderMotion } from '../src/render-motion.ts';
 import { Scheduler } from '../src/scheduler.ts';
 
-test('presentation interpolates between complete batches without changing physics cadence or snapshots', () => {
+test('presentation interpolates between individual solver steps without changing physics cadence or snapshots', () => {
   let x = 0;
   const scheduler = new Scheduler();
   const initial = Object.freeze([Object.freeze({ x: 0, y: 0, angle: 0 })]);
@@ -38,4 +38,21 @@ test('wrapped angles take the short arc and suspension resumes from the frozen p
   assert.equal(motion.sample(1).bodies[0].x, 10);
   const retry = new RenderMotion([{ x: 0, y: 10, angle: 0 }], 0);
   assert.equal(retry.sample(.9).bodies[0].x, 0, 'fresh attempt has no prior fall history');
+});
+
+test('a short lean spanning one 15 ms step is sampled and presented before the old 30 ms batch', () => {
+  const scheduler = new Scheduler();
+  const sampled: number[] = [];
+  let lean = 0;
+  let poses = 0;
+  const advance = (delta: number) => scheduler.advance(delta, () => sampled.push(lean), () => poses++);
+  advance(10);
+  lean = 1;
+  advance(6);
+  assert.deepEqual(sampled, [1]);
+  assert.equal(poses, 1);
+  lean = 0;
+  advance(14);
+  assert.deepEqual(sampled, [1, 0]);
+  assert.equal(poses, 2);
 });

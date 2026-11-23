@@ -33,6 +33,8 @@ export class Physics {
     loader.prepareLevelGeometry(level);
     this.core = new GamePhysics(loader);
     this.core.setMode(1);
+    // The original Play menu applies the starting 100 cc league after boot mode selects 175 cc.
+    this.core.setMotoLeague(0);
     this.core.syncRenderStateFromSimulation();
   }
 

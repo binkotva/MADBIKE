@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { normalizeNickname, defaultNickname } from '../src/leaderboard-name.ts';
 import { Records } from '../src/records.ts';
 import { archive, tracks } from './fixtures/courses.ts';
 import { Physics, NEUTRAL } from '../src/physics.ts';
@@ -119,4 +120,80 @@ test('stale nonempty host keeps faster verified times and pending proofs only fo
   assert.deepEqual(result.pending,backup.pending);
   assert.equal(mergeRankProfile(remote, JSON.stringify({...backup,token:randomUUID()})),remote);
   assert.equal(mergeRankProfile(remote, JSON.stringify({...backup,season:'old'})),remote);
+});
+
+
+test('a current season checkpoint survives an older remote season for the same signed racer', () => {
+  const token = randomUUID();
+  const old = JSON.stringify({token, season:'previous', confirmed:{}, pending:{}});
+  const current = JSON.stringify({token, season:SEASON, confirmed:{1:920}, pending:{2:{time:820,inputs:'4'}}});
+  assert.equal(mergeRankProfile(old,current),current);
+});
+
+test('nickname edits survive reload, rejected renames and an older cloud snapshot', async t => {
+  const db = new Map<string,string>();
+  const storage = () => ({getItem:(k:string)=>db.get(k) ?? null,setItem:(k:string,v:string)=>{db.set(k,v);}});
+  const racer = new CampaignRanking(storage);
+  const key = 'gravity:rank-profile:v1';
+  const older = db.get(key)!;
+  const token = JSON.parse(older).token;
+  const rider = createHash('sha256').update(token).digest('hex').slice(0,12);
+  assert.equal(await racer.nickname(), defaultNickname(rider));
+  let online = true;
+  const payloads: string[] = [];
+  t.mock.method(globalThis,'fetch',async (_url: unknown, options: RequestInit) => {
+    if (!options.body) return Response.json({season:SEASON,rows:[{rider,nickname:'Red Кот',total:90000}]});
+    const body = JSON.parse(String(options.body)); payloads.push(body);
+    assert.equal(body.token,token); assert.equal(body.action,'profile');
+    return online ? Response.json({nickname:body.nickname}) : new Response(null,{status:503});
+  });
+  assert.equal(normalizeNickname('  Red   Кот '),'Red Кот');
+  for (const bad of ['a','constructor!','<b>racer</b>','1234567890123456789','abc\u202edef'])
+    assert.equal(normalizeNickname(bad),undefined);
+  await racer.rename('  Red   Кот ');
+  assert.equal(await new CampaignRanking(storage).nickname(),'Red Кот');
+  const fresh = db.get(key)!;
+  assert.equal(JSON.parse(mergeRankProfile(older,fresh)).nickname,'Red Кот');
+  await assert.rejects(racer.rename('><')); assert.equal(payloads.length,1);
+  online=false; await assert.rejects(racer.rename('Different'));
+  assert.equal(db.get(key),fresh);
+  assert.deepEqual(await racer.rows(),[{rider,nickname:'Red Кот',total:90000,own:true}]);
+});
+
+test('public ranking projects sorted totals with display names and never exposes the private token', async t => {
+  const previous = [process.env.UPSTASH_REDIS_REST_URL,process.env.UPSTASH_REDIS_REST_TOKEN];
+  t.after(() => {
+    for (const [i,key] of ['UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN'].entries()) {
+      if (previous[i] === undefined) delete process.env[key]; else process.env[key]=previous[i];
+    }
+  });
+  process.env.UPSTASH_REDIS_REST_URL='https://example.invalid';
+  process.env.UPSTASH_REDIS_REST_TOKEN='test';
+  const token=randomUUID();
+  const rider=createHash('sha256').update(token).digest('hex');
+  const older=createHash('sha256').update(randomUUID()).digest('hex');
+  let alias='';
+  t.mock.method(globalThis,'fetch',async (_url: unknown,options: RequestInit) => {
+    const [cmd,...args] = JSON.parse(String(options.body));
+    if (cmd==='EVAL' && args[1]===1) return Response.json({result:1});
+    if (cmd==='EVAL' && args[1]===3) {
+      assert.equal(args.at(-2),rider); alias=args.at(-1); return Response.json({result:1});
+    }
+    if (cmd==='ZRANGE') return Response.json({result:[rider,'12000',older,'14000']});
+    assert.equal(cmd,'HMGET'); assert.deepEqual(args.slice(1),[rider,older]);
+    return Response.json({result:[alias,null]});
+  });
+  async function call(method: string, body?: object) {
+    const res={statusCode:0,body:'',setHeader(){},end(value?:string){this.body=value ?? '';}};
+    await handler({method,headers:{'content-type':'application/json'},socket:{remoteAddress:'127.0.0.1'},body},res);
+    return res;
+  }
+  assert.equal((await call('POST',{season:SEASON,action:'profile',token,nickname:'<r>'})).statusCode,422);
+  assert.equal((await call('POST',{season:SEASON,action:'profile',token,nickname:'Гонщик 1'})).statusCode,200);
+  const board=await call('GET');
+  assert.equal(board.statusCode,200); assert.ok(!board.body.includes(token)); assert.ok(!board.body.includes(rider));
+  assert.deepEqual(JSON.parse(board.body).rows, [
+    {rider:rider.slice(0,12),total:12000,nickname:'Гонщик 1'},
+    {rider:older.slice(0,12),total:14000,nickname:defaultNickname(older)}
+  ]);
 });

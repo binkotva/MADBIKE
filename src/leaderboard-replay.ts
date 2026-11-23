@@ -2,7 +2,7 @@ import type { Controls } from './physics.ts';
 
 // One ASCII digit per simulation step; the solver only accepts nine digital input combinations.
 export const MAX_REPLAY_STEPS = 18000;
-export const SEASON = 'classic-30-pro-70-v1';
+export const SEASON = 'classic-30-pro-70-100cc-v2';
 export type Proof = { time: number; inputs: string };
 
 export function encodeStep(input: Controls): string {
