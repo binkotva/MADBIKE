@@ -29,9 +29,9 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
   const art: PixelEnvironment = {
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
     ...(cedar ? { background: image(710, 470), near: image(1200, 470),
-      cedar: image(1024, 456) } : {}),
+      cedar: image(1024, 456), clouds: image(710, 96), whitewater: image(160, 1600) } : {}),
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road: image(1672, 470) } }
-      : { clouds: image(256, 272), soil: image(256, 256), earth: '#634737' }),
+      : { soil: image(256, 256), earth: '#634737' }),
   };
   const options: EnvironmentOptions = {
     w, h, camera, scale: 5, scene: city ? 7 : 0, terrainOriginX: -camera * 5, terrainOriginY: groundY,
@@ -81,16 +81,59 @@ test('both city decking and the natural tread follow the solver surface with bou
   }
 });
 
-test('authored cloud banks move independently at a fixed camera while the landscape holds', () => {
-  const before = render(false, 960, 540, 0, 450);
-  const after = render(false, 960, 540, 0, 450, 6000);
-  function calls(result: typeof before, key: 'clouds' | 'background' | 'near') {
-    return result.draws.filter(call => call.image === result.art[key]).map(call => call.args);
+function calls(result: ReturnType<typeof render>, key: keyof PixelEnvironment) {
+  return result.draws.filter(draw => draw.image === result.art[key]).map(draw => draw.args);
+}
+
+test('the sky drifts as one upright panorama at its painted scale', () => {
+  for (const [w, h] of [[390, 844], [844, 390], [1920, 1080]]) {
+    for (const camera of [-2210, 0, 5530]) {
+      const still = render(false, w, h, camera, h, 0, true);
+      const later = render(false, w, h, camera, h, 6000, true);
+      const back = calls(still, 'background');
+      const clouds = calls(still, 'clouds');
+      assert.deepEqual(clouds.map(c => c.slice(0, 3)), back.map(c => c.slice(0, 3)));
+      assert.equal(clouds[0][3], 96 * (back[0][3] / 470));
+      assert.deepEqual(still.scales, []);
+      const width = back[0][2];
+      const drift = Math.round(6 * 2.4 * (width / 710));
+      const moved = calls(later, 'clouds');
+      assert.equal((moved[0][0] - clouds[0][0] - drift) % width || 0, 0);
+      assert.ok(moved[0][0] <= 0 && moved.at(-1)![0] + width >= w);
+      assert.ok(moved.length <= Math.ceil(w / width) + 1);
+      for (let i = 1; i < moved.length; i++) assert.equal(moved[i][0], moved[i - 1][0] + width);
+      assert.deepEqual(calls(still, 'background'), calls(later, 'background'));
+      assert.deepEqual(calls(still, 'near'), calls(later, 'near'));
+    }
   }
-  assert.ok(calls(before, 'clouds').length >= 4);
-  assert.notDeepEqual(calls(before, 'clouds'), calls(after, 'clouds'));
-  assert.deepEqual(calls(before, 'background'), calls(after, 'background'));
-  assert.deepEqual(calls(before, 'near'), calls(after, 'near'));
+});
+
+test('water flows on each visible painted cliff behind the grove across crop and wrap', () => {
+  const anchors = [[60, 215], [300, 296], [386, 246], [644, 203]];
+  for (const [w, h] of [[710, 470], [390, 844], [844, 390], [1920, 1080]]) {
+    for (const camera of [-1010, 0, 3973]) {
+      const scene = render(false, w, h, camera, h, 80, true);
+      const falls = calls(scene, 'whitewater');
+      const expected = [];
+      for (const [tileX, tileY, width, height] of calls(scene, 'background')) {
+        const sx = width / 710, sy = height / 470;
+        for (const [column, [ax, ay]] of anchors.entries()) {
+          const x = tileX + ax * sx, y = tileY + ay * sy;
+          if (x + 40 * sx > 0 && x < w && y < h) expected.push([column * 40, 100, 40, 100, x, y, 40 * sx, 100 * sy]);
+        }
+      }
+      assert.deepEqual(falls, expected);
+      const front = scene.draws.findIndex(draw => draw.image === scene.art.near);
+      assert.ok(front > 0 && scene.draws.slice(front).every(draw => draw.image !== scene.art.whitewater));
+    }
+  }
+});
+
+test('water advances on game-time frame boundaries and wraps without a duplicate frame', () => {
+  for (const [time, frame] of [[0, 0], [79, 0], [80, 1], [1200, 15], [1279, 15], [1280, 0]]) {
+    const falls = calls(render(false, 710, 470, 0, 440, time, true), 'whitewater');
+    assert.deepEqual(falls.map(args => args[1]), Array(4).fill(frame * 100));
+  }
 });
 
 test('both forest layers cover their wrap in either direction with upright, adjacent copies', () => {

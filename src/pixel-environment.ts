@@ -5,6 +5,7 @@ export type PixelEnvironment = {
   near?: HTMLImageElement;
   city?: { opaqueHeight: number; baseColor: string; road?: HTMLImageElement };
   clouds?: HTMLImageElement;
+  whitewater?: HTMLImageElement;
   edge?: HTMLImageElement;
   soil?: HTMLImageElement;
   earth?: string;
@@ -29,16 +30,49 @@ function plane(context: CanvasRenderingContext2D, image: HTMLImageElement,
   }
 }
 
-function grovePlane(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
-  options: EnvironmentOptions, factor: number, top: number): void {
-  const { w, h, camera, scale } = options;
+function groveSize(image: HTMLImageElement, { w, h }: EnvironmentOptions) {
   const unit = Math.max(w / Math.min(836, image.width), h / 470);
-  const width = Math.round(image.width * unit);
-  const height = Math.round(image.height * unit);
-  const offset = Math.round(camera * scale * factor);
-  const y = Math.round(top);
-  for (let x = -((offset % width + width) % width); x < w; x += width) {
-    ctx.drawImage(image, x, y, width, height);
+  return { width: Math.round(image.width * unit), height: Math.round(image.height * unit) };
+}
+
+function tileLeft(offset: number, width: number): number {
+  return -((offset % width + width) % width);
+}
+
+// In panorama source pixels, one anchor per atlas column. Each frame is a row.
+const waterfallAnchors = [[60, 215], [300, 296], [386, 246], [644, 203]] as const;
+
+function forestBackdrop(ctx: CanvasRenderingContext2D, art: PixelEnvironment,
+  options: EnvironmentOptions, elapsedMs: number): void {
+  const { w, h, camera, scale } = options;
+  const { width, height } = groveSize(art.background, options);
+  const sx = width / art.background.width, sy = height / art.background.height;
+  const offset = Math.round(camera * scale * .10);
+  const frame = Math.floor(elapsedMs / 80) % 16;
+  for (let tileX = tileLeft(offset, width); tileX < w; tileX += width) {
+    ctx.drawImage(art.background, tileX, 0, width, height);
+    if (!art.whitewater) continue;
+    for (let i = 0; i < waterfallAnchors.length; i++) {
+      const [ax, ay] = waterfallAnchors[i];
+      const x = tileX + ax * sx, y = ay * sy;
+      if (x + 40 * sx <= 0 || x >= w || y >= h) continue;
+      ctx.drawImage(art.whitewater, i * 40, frame * 100, 40, 100, x, y, 40 * sx, 100 * sy);
+    }
+  }
+
+  if (art.clouds) {
+    const drift = Math.round(elapsedMs / 1000 * 2.4 * sx);
+    for (let x = tileLeft(offset - drift, width); x < w; x += width) {
+      ctx.drawImage(art.clouds, x, 0, width, art.clouds.height * sy);
+    }
+  }
+
+  if (art.near) {
+    const grove = groveSize(art.near, options);
+    const first = tileLeft(Math.round(camera * scale * .46), grove.width);
+    for (let x = first; x < w; x += grove.width) {
+      ctx.drawImage(art.near, x, Math.round(h * .12), grove.width, grove.height);
+    }
   }
 }
 
@@ -56,28 +90,6 @@ function cityPlane(context: CanvasRenderingContext2D, art: PixelEnvironment,
     // This asset already contains its mirrored continuation; repeat it only in X.
     context.drawImage(image, 0, 0, image.width, art.city.opaqueHeight,
       Math.round(index * width - offset), 0, width, height);
-  }
-}
-
-const cloudBanks = [
-  { x: 0, y: 20, width: 245, height: 58, speed: 5 },
-  { x: 211, y: 28, width: 203, height: 66, speed: 3.2 },
-  { x: 445, y: 43, width: 181, height: 44, speed: 4 },
-  { x: 581, y: 11, width: 246, height: 64, speed: 6 },
-];
-
-function cloudLayer(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  { w, h, camera, scale }: EnvironmentOptions, seconds: number): void {
-  const unit = Math.max(w / 836, h / 470);
-  const period = 836 * unit;
-  for (const [i, bank] of cloudBanks.entries()) {
-    const origin = (bank.x + seconds * bank.speed) * unit - camera * scale * (.045 + i * .007);
-    const first = origin - Math.ceil((origin + bank.width * unit) / period) * period;
-    for (let x = first; x < w; x += period) {
-      if (x + bank.width * unit <= 0) continue;
-      ctx.drawImage(atlas, 0, i * 68, bank.width, bank.height,
-        Math.round(x), Math.round(bank.y * unit), bank.width * unit, bank.height * unit);
-    }
   }
 }
 
@@ -304,14 +316,11 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     cityPlane(ctx, art, w, h, camera * scale * .10);
     nightFlight(ctx, options, elapsedMs / 1000);
   } else if (art.cedar) {
-    grovePlane(ctx, art.background, options, .10, 0);
-    if (art.clouds) cloudLayer(ctx, art.clouds, options, elapsedMs / 1000);
-    if (art.near) grovePlane(ctx, art.near, options, .46, h * .12);
+    forestBackdrop(ctx, art, options, elapsedMs);
     naturalSlope(ctx, art.cedar, options);
     forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
   } else {
     plane(ctx, art.background, w, h, camera * scale * .10, 0);
-    if (art.clouds) cloudLayer(ctx, art.clouds, options, elapsedMs / 1000);
     if (art.near) plane(ctx, art.near, w, h, camera * scale * .46, h * .14);
     if (art.soil) naturalSlope(ctx, art.soil, options, art.earth ?? '#65594e');
   }
