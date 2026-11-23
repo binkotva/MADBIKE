@@ -6,8 +6,9 @@ export type PixelEnvironment = {
   city?: { opaqueHeight: number; baseColor: string; road?: HTMLImageElement };
   clouds?: HTMLImageElement;
   edge?: HTMLImageElement;
+  soil?: HTMLImageElement;
+  earth?: string;
   cedar?: HTMLImageElement;
-  whitewater?: HTMLImageElement;
 };
 
 function plane(context: CanvasRenderingContext2D, image: HTMLImageElement,
@@ -28,11 +29,8 @@ function plane(context: CanvasRenderingContext2D, image: HTMLImageElement,
   }
 }
 
-// All positions in the waterfall atlas refer to the same 710 × 470 painted panorama.
-const falls = [{ x: 69, y: 221 }, { x: 306, y: 301 }, { x: 394, y: 252 }];
-
 function grovePlane(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
-  options: EnvironmentOptions, factor: number, top: number, water?: HTMLImageElement, seconds = 0): void {
+  options: EnvironmentOptions, factor: number, top: number): void {
   const { w, h, camera, scale } = options;
   const unit = Math.max(w / Math.min(836, image.width), h / 470);
   const width = Math.round(image.width * unit);
@@ -41,32 +39,6 @@ function grovePlane(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   const y = Math.round(top);
   for (let x = -((offset % width + width) % width); x < w; x += width) {
     ctx.drawImage(image, x, y, width, height);
-    if (!water) continue;
-    for (const [index, fall] of falls.entries()) {
-      const left = x + Math.round(fall.x * unit);
-      if (left > w || left + 32 * unit < 0) continue;
-      const frame = (Math.floor(seconds * 14) + index * 3) % 8;
-      ctx.drawImage(water, index * 32, frame * 72, 32, 72,
-        left, y + Math.round(fall.y * unit), 32 * unit, 72 * unit);
-    }
-  }
-}
-
-// The ravens cross the mountain skyline at different speeds and hold their wings on a glide.
-function ravens(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  { w, h, camera, scale }: EnvironmentOptions, seconds: number): void {
-  const unit = Math.max(.7, Math.min(w, h) / 445);
-  const period = w + 178 * unit;
-  for (let i = 0; i < 3; i++) {
-    const clock = seconds + i * .32;
-    const size = unit * (1 - i * .15);
-    const path = w * .46 + (clock * (28 - i * 2) + i * 47) * unit - camera * scale * .18;
-    const x = ((path % period + period) % period) - 48 * unit;
-    const cycle = (clock * 1.17 + i * .8) % 3.1;
-    const frame = cycle < 1.25 ? Math.floor(cycle * 9.6) % 6 : 2;
-    const y = h * .24 + unit * (Math.sin(clock * .8 + i) * 7 - i * 9);
-    ctx.drawImage(atlas, frame * 32, 64, 32, 24,
-      Math.round(x), Math.round(y), 32 * size, 24 * size);
   }
 }
 
@@ -109,24 +81,6 @@ function cloudLayer(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   }
 }
 
-// Distant birds alternate a folded and an outstretched silhouette as they circle the ridge.
-function birds(ctx: CanvasRenderingContext2D, options: EnvironmentOptions, seconds: number): void {
-  const { w, h, camera, scale } = options;
-  const dot = Math.max(1, Math.round(Math.min(w, h) / 300));
-  const repeat = w + 150 * dot;
-  const origin = w * .46 - camera * scale * .14 + seconds * 9 * dot;
-  const left = ((origin % repeat) + repeat) % repeat - 55 * dot;
-  ctx.fillStyle = '#343d4a';
-  for (let i = 0; i < 4; i++) {
-    const x = Math.round(left + i * 13 * dot);
-    const y = Math.round(h * .23 + (Math.abs(i - 1) * 3 + Math.sin(seconds * .8 + i) * 2) * dot);
-    const tip = Math.sin(seconds * 4 + i * 1.8) > .15 ? -dot : dot;
-    ctx.fillRect(x, y, 3 * dot, dot);
-    ctx.fillRect(x - 2 * dot, y + tip, 2 * dot, dot);
-    ctx.fillRect(x + 3 * dot, y + tip, 2 * dot, dot);
-  }
-}
-
 function nightFlight(ctx: CanvasRenderingContext2D, options: EnvironmentOptions, seconds: number): void {
   const { w, h, camera, scale } = options;
   const dot = Math.max(1, Math.round(Math.min(w, h) / 320));
@@ -155,12 +109,12 @@ function beam(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.fill();
 }
 
-function trestles(ctx: CanvasRenderingContext2D, options: EnvironmentOptions, city: boolean): void {
+function cityViaduct(ctx: CanvasRenderingContext2D, options: EnvironmentOptions): void {
   const { w, h, scale, ground, terrainOriginX } = options;
   const pitch = 23 * scale;
   const post = Math.max(2, Math.round(.83 * scale));
-  const dark = city ? '#202c41' : '#392f30';
-  const mid = city ? '#4a607b' : '#765642';
+  const dark = '#202c41';
+  const mid = '#4a607b';
   for (let i = Math.floor(-terrainOriginX / pitch); ; i++) {
     const x = Math.round(terrainOriginX + i * pitch);
     if (x > w + post) break;
@@ -175,114 +129,133 @@ function trestles(ctx: CanvasRenderingContext2D, options: EnvironmentOptions, ci
     ctx.fillRect(x - post, y, post * 1.7, h - y);
     ctx.fillStyle = mid;
     ctx.fillRect(x - post, y, Math.max(1, post * .48), h - y);
-    ctx.fillStyle = city ? '#84919b' : '#b68c60';
+    ctx.fillStyle = '#84919b';
     ctx.fillRect(x - post * 1.6, y + post * 1.6, post * 3, post * .55);
   }
 }
 
-function cedarLog(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  x: number, y: number, endX: number, endY: number, thickness: number, bark: number): void {
-  const dx = endX - x;
-  const dy = endY - y;
-  const length = Math.hypot(dx, dy);
-  if (length < 1) return;
-  ctx.save();
-  ctx.transform(dx / length, dy / length, -dy / length, dx / length, x, y);
-  ctx.drawImage(atlas, 0, bark * 12, 128, 12, 0, -thickness / 2, length, thickness);
-  ctx.restore();
-}
-
-const pierOffsets = [0, 24, 51, 72, 104];
-const pierHeights = [11.5, 8, 14.5, 9.5, 12.8];
-
-type CedarPier = {
-  x: number; seat: number; reach: number; left: number; right: number;
-  leftJoint: number; rightJoint: number; foot: number; variant: number;
-};
-
-function planPier(x: number, variant: number, { ground, scale }: EnvironmentOptions): CedarPier {
-  const seat = ground(x) + scale * .9;
-  const reach = (4.2 + variant % 3) * scale;
-  const left = ground(x - reach) + scale * .8;
-  const right = ground(x + reach) + scale * .8;
-  const leftJoint = Math.max(left, seat) + 4.2 * scale;
-  const rightJoint = Math.max(right, seat) + 4.2 * scale;
-  const foot = Math.max(seat + pierHeights[variant] * scale, leftJoint + scale, rightJoint + scale);
-  return { x, seat, reach, left, right, leftJoint, rightJoint, foot, variant };
-}
-
-function bedrock(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  piers: CedarPier[], { w, h, scale, terrainOriginX, terrainOriginY }: EnvironmentOptions): void {
-  // Continuous rock carries every footing. Between shoulders the gorge opens below the span.
-  const outline = [{ x: piers[0].x, y: piers[0].foot + 2 * scale }];
-  for (let i = 1; i < piers.length; i++) {
-    const a = piers[i - 1];
-    const b = piers[i];
-    const span = b.x - a.x;
-    const bottom = Math.max(a.foot, b.foot) + (10 + a.variant % 3 * 3) * scale;
-    outline.push(
-      { x: a.x + span * .19, y: a.foot + 4 * scale },
-      { x: a.x + span * .27, y: a.foot + 4.6 * scale },
-      { x: a.x + span * .39, y: bottom - scale },
-      { x: a.x + span * .55, y: bottom + scale },
-      { x: b.x - span * .26, y: b.foot + 5.1 * scale },
-      { x: b.x - span * .20, y: b.foot + 4.9 * scale },
-      { x: b.x, y: b.foot + 2 * scale },
-    );
+// A tall asymmetric spur can expose the ravine through a rock window. Low rolls stay solid.
+function rockWindows({ w, h, ground, scale, terrainOriginX }: EnvironmentOptions) {
+  const windows = [];
+  const pitch = 56 * scale;
+  const offset = terrainOriginX - 12 * scale;
+  for (let i = Math.floor((-offset - 20 * scale) / pitch); ; i++) {
+    const x = offset + i * pitch;
+    if (x - 20 * scale > w) break;
+    const crest = ground(x);
+    const left = ground(x - 21 * scale) - crest;
+    const right = ground(x + 21 * scale) - crest;
+    const relief = Math.max(left, right);
+    if (relief < 14 * scale || Math.min(left, right) > relief * .45 || Math.min(left, right) < -8 * scale) continue;
+    const direction = left >= right ? 1 : -1;
+    const point = (u: number, depth: number) => {
+      const px = x + u * direction * scale;
+      return { x: px, y: Math.max(ground(px) + 6.5 * scale, crest + depth * scale) };
+    };
+    const roof = [point(-19.9, 24), point(-17.8, 21.4), point(-17.1, 18.2), point(-14, 17.4),
+      point(-12, 12.7), point(-9.7, 12.4),
+      point(-7, 9.2), point(-3.5, 8.7), point(.4, 7.1), point(4.9, 7.7),
+      point(6.2, 10.9), point(8.7, 11.8), point(9.1, 14.5), point(11.7, 15.3),
+      point(11.4, 20.7), point(12.9, 23.2)];
+    const floor = Math.max(23, Math.min(39, relief / scale + 16));
+    if (Math.min(...roof.map(p => p.y)) > h || crest + (floor + 8) * scale < 0) continue;
+    windows.push({ roof, floor: [point(14.9, floor - 2), point(11, floor - 1.6),
+      point(7.8, floor - 3.7), point(4, floor - 3.3), point(-1, floor + .3),
+      point(-6, floor + .8), point(-10.7, floor + 3.2), point(-16, floor + 3.8),
+      point(-20.8, floor + 6), point(-20.1, floor + 2.4),
+      point(-21, floor - .3), point(-19.5, floor - 3.4), point(-19.8, floor - 6.5)] });
   }
-  const top = Math.max(0, Math.min(...outline.map(p => p.y)));
+  return windows;
+}
+
+// Bedrock is world-aligned. Only the thin layer of worn soil follows the wheel surface.
+function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
+  options: EnvironmentOptions, earth?: string): void {
+  const { w, h, scale, contour, terrainOriginX, terrainOriginY } = options;
+  const top = Math.floor(Math.min(...contour.map(p => p.y)));
   if (top >= h) return;
+  const texel = Math.max(.6, scale * .155);
+  const sourceY = earth ? 0 : 40;
+  const rows = earth ? atlas.height : 384;
+  const width = Math.round(atlas.width * texel);
+  const height = Math.round(rows * texel);
+  const firstY = Math.max(0, top);
+  const startX = Math.round(terrainOriginX) + Math.floor(-Math.round(terrainOriginX) / width) * width;
+  const startY = Math.round(terrainOriginY) + Math.floor((firstY - Math.round(terrainOriginY)) / height) * height;
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(outline[0].x, h + 1);
-  for (const p of outline) ctx.lineTo(p.x, p.y);
-  ctx.lineTo(outline[outline.length - 1].x, h + 1);
+  ctx.moveTo(contour[0].x, h + 1);
+  for (const point of contour) ctx.lineTo(point.x, point.y);
+  ctx.lineTo(contour[contour.length - 1].x, h + 1);
   ctx.closePath();
-  ctx.clip();
-  const width = Math.round(24 * scale);
-  const height = Math.round(12 * scale);
-  const startX = -((-Math.round(terrainOriginX) % width + width) % width);
-  const startY = top - ((top - Math.round(terrainOriginY)) % height + height) % height;
+  const windows = earth ? [] : rockWindows(options);
+  for (const { roof, floor } of windows) {
+    ctx.moveTo(roof[0].x, roof[0].y);
+    for (const point of [...roof.slice(1), ...floor]) ctx.lineTo(point.x, point.y);
+    ctx.closePath();
+  }
+  ctx.clip('evenodd');
+  if (earth) {
+    ctx.fillStyle = earth;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = .22;
+  }
   for (let y = startY; y < h; y += height) {
     for (let x = startX; x < w; x += width) {
-      ctx.drawImage(atlas, 0, 160, 128, 64, x, y, width, height);
+      ctx.drawImage(atlas, 0, sourceY, atlas.width, rows, x, y, width, height);
     }
-  }
-  for (const [i, pier] of piers.entries()) {
-    const width = (21 + pier.variant % 3 * 2) * scale;
-    if (pier.x + width / 2 < 0 || pier.x - width / 2 > w) continue;
-    const neighbor = Math.max(piers[i - 1]?.foot ?? pier.foot, piers[i + 1]?.foot ?? pier.foot);
-    const depth = 26 * scale + Math.max(0, neighbor - pier.foot) * .79;
-    ctx.drawImage(atlas, (pier.variant % 3) * 64, 224, 64, 128,
-      pier.x - width * .50, pier.foot + scale * 2.2, width, depth);
   }
   ctx.restore();
-}
 
-function cedarPiers(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement, options: EnvironmentOptions): void {
-  const { w, h, scale, ground, terrainOriginX } = options;
-  const period = 129 * scale;
-  const first = Math.floor((-terrainOriginX - 33 * scale) / period);
-  const piers: CedarPier[] = [];
-  for (let group = first; terrainOriginX + group * period < w + 33 * scale; group++) {
-    for (const [i, offset] of pierOffsets.entries()) {
-      const x = terrainOriginX + group * period + offset * scale;
-      if (x >= -33 * scale && x <= w + 33 * scale) piers.push(planPier(x, i, options));
+  for (const { roof } of windows) {
+    // The near lip breaks along the joints, with reflected light on the lower planes.
+    for (let i = 1; i < roof.length; i++) {
+      const a = roof[i - 1], b = roof[i];
+      const depthA = i === 1 ? 0 : (.65 + ((i - 1) % 4) * .36) * scale;
+      const depthB = i === roof.length - 1 ? 0 : (.65 + (i % 4) * .36) * scale;
+      ctx.fillStyle = ['#3b4548', '#414b4c', '#364248', '#41494a'][i % 4];
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y - scale * .2);
+      ctx.lineTo(b.x, b.y - scale * .2);
+      ctx.lineTo(b.x, b.y + depthB);
+      ctx.lineTo(a.x, a.y + depthA);
+      ctx.closePath();
+      ctx.fill();
+      if (i % 3 === 1) {
+        ctx.fillStyle = '#535951';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y - scale * .5);
+        ctx.lineTo(b.x, b.y - scale * 1.9);
+        ctx.lineTo(b.x - (b.x - a.x) * .18, b.y - scale * .85);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
   }
-  bedrock(ctx, atlas, piers, options);
-  for (const { x, left, right, foot, seat, reach, leftJoint, rightJoint, variant } of piers) {
-    if (x < -8 * scale || x > w + 8 * scale || Math.min(left, right, seat) > h + scale) continue;
-    const rockWidth = (11 + variant % 3) * scale;
-    ctx.drawImage(atlas, (variant % 3) * 64, 96, 64, 64,
-      x - rockWidth * .51, foot - scale * 1.1, rockWidth, 11.5 * scale);
-    cedarLog(ctx, atlas, x + 1.9 * scale, foot + scale * .3,
-      x + scale, ground(x + scale) + scale, scale * .72, 3);
-    cedarLog(ctx, atlas, x, foot + scale * .2, x, seat, scale * 1.28, variant % 4);
-    cedarLog(ctx, atlas, x - reach, left, x, leftJoint, scale * .75, 2);
-    cedarLog(ctx, atlas, x, rightJoint, x + reach, right, scale * .75, 1);
-    const cap = 1.95 * scale;
-    ctx.drawImage(atlas, 141, 4, 11, 9, x - cap / 2, seat - scale * .12, cap, cap * .82);
+}
+
+const verges = [
+  { offset: 9, type: 2 }, { offset: 22, type: 0 }, { offset: 25, type: 3 },
+  { offset: 54, type: 1 }, { offset: 81, type: 3 }, { offset: 86, type: 2 },
+  { offset: 114, type: 1 },
+];
+
+// Plants grow in pockets beside the tread. Steep bare rock cannot carry a tuft.
+function forestVerge(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
+  { w, h, scale, terrainOriginX, ground }: EnvironmentOptions, seconds: number): void {
+  const texel = Math.max(.6, scale * .14);
+  const period = 131 * scale;
+  const first = Math.floor((-terrainOriginX - 16 * texel) / period);
+  for (let group = first; terrainOriginX + group * period < w + 16 * texel; group++) {
+    for (const verge of verges) {
+      const x = terrainOriginX + group * period + verge.offset * scale;
+      if (x < -16 * texel || x > w + 16 * texel) continue;
+      const y = ground(x);
+      if (y < 0 || y > h + 14 * texel || Math.abs(ground(x + scale) - ground(x - scale)) > 1.45 * scale) continue;
+      const phase = Math.floor(seconds * 2.4 + verge.offset * .17) % 4;
+      ctx.drawImage(atlas, phase * 128 + verge.type * 32, 440, 32, 16,
+        Math.round(x - 16 * texel), Math.round(y - 15 * texel), 32 * texel, 16 * texel);
+    }
   }
 }
 
@@ -292,25 +265,23 @@ function trail(ctx: CanvasRenderingContext2D, art: PixelEnvironment, options: En
   if (!image) return;
   const isCity = !!art.city;
   const texel = Math.max(.55, scale * .12);
-  const tileWidth = art.cedar ? 128 : image.width;
+  const tileWidth = image.width;
   const tile = tileWidth * texel;
-  const top = art.cedar ? 50 : isCity ? 400 : 3;
-  const rows = art.cedar ? 8 : isCity ? 13 : 14;
+  const top = art.cedar ? 0 : isCity ? 400 : 3;
+  const rows = art.cedar ? 24 : isCity ? 13 : 14;
   const lip = art.cedar || isCity ? 0 : 5 * texel;
-  if (art.cedar) cedarPiers(ctx, art.cedar, options);
-  else trestles(ctx, options, isCity);
+  if (isCity) cityViaduct(ctx, options);
   // Shear one strip per visible track segment. Its contact row shares the solver line.
   for (let i = 1; i < contour.length; i++) {
     const a = contour[i - 1], b = contour[i];
     if (b.x <= a.x || Math.min(a.y, b.y) - lip > h || Math.max(a.y, b.y) + 2 * scale < 0) continue;
     ctx.save();
     ctx.transform(1, (b.y - a.y) / (b.x - a.x), 0, 1, a.x, a.y);
-    ctx.fillStyle = isCity ? '#263144' : '#553f32';
-    ctx.fillRect(0, 0, b.x - a.x + .5, scale * 1.55);
-    ctx.fillStyle = isCity ? '#66778b' : '#ac8457';
-    ctx.fillRect(0, scale * 1.05, b.x - a.x + .5, Math.max(1, scale * .22));
-    if (art.cedar) {
-      ctx.drawImage(art.cedar, 0, 0, 128, 12, 0, scale * .38, b.x - a.x + .5, scale * 1.17);
+    if (isCity) {
+      ctx.fillStyle = '#263144';
+      ctx.fillRect(0, 0, b.x - a.x + .5, scale * 1.55);
+      ctx.fillStyle = '#66778b';
+      ctx.fillRect(0, scale * 1.05, b.x - a.x + .5, Math.max(1, scale * .22));
     }
     let dx = 0;
     while (dx < b.x - a.x) {
@@ -333,15 +304,16 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     cityPlane(ctx, art, w, h, camera * scale * .10);
     nightFlight(ctx, options, elapsedMs / 1000);
   } else if (art.cedar) {
-    grovePlane(ctx, art.background, options, .10, 0, art.whitewater, elapsedMs / 1000);
+    grovePlane(ctx, art.background, options, .10, 0);
     if (art.clouds) cloudLayer(ctx, art.clouds, options, elapsedMs / 1000);
-    ravens(ctx, art.cedar, options, elapsedMs / 1000);
     if (art.near) grovePlane(ctx, art.near, options, .46, h * .12);
+    naturalSlope(ctx, art.cedar, options);
+    forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
   } else {
     plane(ctx, art.background, w, h, camera * scale * .10, 0);
     if (art.clouds) cloudLayer(ctx, art.clouds, options, elapsedMs / 1000);
-    birds(ctx, options, elapsedMs / 1000);
     if (art.near) plane(ctx, art.near, w, h, camera * scale * .46, h * .14);
+    if (art.soil) naturalSlope(ctx, art.soil, options, art.earth ?? '#65594e');
   }
   trail(ctx, art, options);
   ctx.restore();
