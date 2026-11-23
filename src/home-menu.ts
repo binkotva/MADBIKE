@@ -16,7 +16,6 @@ const paths = {
   flag: 'M4 18V3h6l2 2h5v7h-6l-2-2H4',
   edit: 'M3 17l1-5L14 2l4 4L8 16z M12 5l3 3',
   refresh: 'M16 8a6 6 0 1 0 0 6 M16 3v5h-5',
-  weight: 'M3 5h14 M6 9h11 M9 13h8 M12 17h5',
   music: 'M8 14V4l8-2v10 M4 14h4v3H4z M12 12h4v3h-4z',
 } as const;
 
@@ -39,12 +38,12 @@ export function showHome(menu: HTMLElement, records: Records, options: {
   const personal = records.campaignBest();
   const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'dusk', 'glacier', 'dawn'];
   const scene = names[Math.min(9, Math.floor((nextId - 1) / 10))] ?? 'forest';
-  home.style.setProperty('--hub-scene', `url("./art/pixel-v6/environments/${scene}-background.png")`);
   home.innerHTML = `<div class="hub-wrap">
     <header class="hub-mast"><div class="hub-wordmark"><i aria-hidden="true"></i>MAD BIKE</div><h2 id="menu-title" tabindex="-1">${ru ? 'Главное меню' : 'Main menu'}</h2></header>
     <div class="hub-grid">
       <article class="hub-poster">
         <div class="hub-landscape">
+          <img class="hub-scenery" src="${import.meta.env.BASE_URL}art/pixel-v6/environments/${scene}-background.png" alt="" />
           <div class="hub-raceplate"><small>${ru ? 'ТРАССА' : 'TRACK'}</small><strong>${two(nextId)}</strong></div>
           <canvas class="hub-bike" width="340" height="240" aria-hidden="true"></canvas>
           <div class="hub-trestle" aria-hidden="true"></div>

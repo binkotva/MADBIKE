@@ -198,7 +198,7 @@ body[data-screen='tutorial'] .touch-controls { z-index: 7; }
   .level-sheet { display: contents; }
   .menu-heading { position: absolute; left: 20px; top: 102px; width: 224px; min-height: 30px; }
   .menu-heading h2 { font-size: 24px; }
-  .menu-heading .back { display: none; }
+  .menu-heading .back { position: static; height: 44px; }
   .level-pages { position: absolute; left: 270px; right: 20px; top: 16px; margin: 0; }
   .list-head { position: absolute; left: 270px; right: 20px; top: 82px; height: 15px; padding: 0 18px; }
   .level-list { position: absolute; left: 270px; right: 20px; top: 104px; bottom: 20px; }
