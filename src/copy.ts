@@ -21,6 +21,9 @@ export const copy = {
     "ru": "100 трасс. Держи равновесие.",
     "en": "100 tracks. Find your balance."
   },
+  "tracks.nickname": { ru: "Ник", en: "Nickname" },
+  "tracks.world": { ru: "Топ-10", en: "Top 10" },
+  "tracks.personal": { ru: "Рекорды", en: "My bests" },
   "tracks.title": {
     "ru": "Выбор трассы",
     "en": "Choose a track"

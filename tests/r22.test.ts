@@ -17,6 +17,20 @@ test('audit copy describes restart, separate Copy and the existing Controls dest
   }
 });
 
+test('first arrival starts a ride only once, even when the player leaves before finishing', () => {
+  const values = new Map<string, string>();
+  const storage = { getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); } };
+  const first = new Tutorial(() => storage);
+  assert.equal(first.enterFirstRide(), true);
+  assert.equal(first.enterFirstRide(), false);
+  assert.equal(new Tutorial(() => storage).enterFirstRide(), false);
+  assert.equal(new Tutorial(() => storage).needed, true);
+  values.clear();
+  values.set(KEY, 'true');
+  assert.equal(new Tutorial(() => storage).enterFirstRide(), false);
+});
+
 test('first ride waits for tutorial dismissal, independently of platform suspension', () => {
   const values = new Map([['existing-player-data', 'unchanged']]);
   const storage = { getItem: (key: string) => values.get(key) ?? null,

@@ -7,7 +7,7 @@ export function logo(className = ''): string {
 }
 
 export function button(label: string, action: string, primary = false): string {
-  const role = primary ? 'primary' : ['levels', 'riders', 'close-riders'].includes(action) ? 'utility' : 'secondary';
+  const role = primary ? 'primary' : ['levels', 'ranking', 'personal', 'riders', 'close-riders'].includes(action) ? 'utility' : 'secondary';
   return `<button class="control ${role}" data-action="${action}"><span>${label}</span></button>`;
 }
 

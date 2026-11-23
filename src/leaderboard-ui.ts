@@ -4,16 +4,32 @@ import type { Records } from './records.ts';
 import { locale, t } from './i18n.ts';
 import { courseName } from './course-names.ts';
 import { formatTime } from './session.ts';
-import { hubIcon } from './home-menu.ts';
 import './leaderboard.css';
 
-export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records: Records): void {
+const paths = {
+  rider: 'M3 12V9l3-5h8l4 4v4l-5 4H7z M11 7h6l-2 4h-5z',
+  ranking: 'M6 3h8v4c0 4-2 6-4 6s-4-2-4-6z M6 5H2v3l4 2 M14 5h4v3l-4 2 M10 13v3 M6 17h8',
+  arrow: 'M3 10h13 M11 4l6 6-6 6',
+  back: 'M17 10H4 M9 4l-6 6 6 6',
+  clock: 'M8 2h4 M10 3v2 M10 6a6 6 0 1 0 .01 0 M10 8v4l3 1',
+  edit: 'M3 17l1-5L14 2l4 4L8 16z M12 5l3 3',
+  refresh: 'M16 8a6 6 0 1 0 0 6 M16 3v5h-5',
+} as const;
+
+function hubIcon(name: keyof typeof paths): string {
+  return `<svg class="hub-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="${paths[name]}" /></svg>`;
+}
+
+export type RankingView = 'ranking' | 'personal' | 'nickname';
+
+export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records: Records, view: RankingView): void {
   const ru = locale === 'ru';
   const personal = records.campaignBest();
   const node = document.createElement('section');
   node.className = 'campaign-ranking';
+  node.dataset.view = view;
   node.innerHTML = `<div class="rank-wrap">
-    <header class="rank-mast"><div class="hub-wordmark"><i aria-hidden="true"></i>MAD BIKE</div>
+    <header class="rank-mast"><div class="hub-wordmark">MAD BIKE</div>
       <button class="rank-secondary" data-action="rank-back">${hubIcon('back')}${t('action.back')}</button></header>
     <h2 class="rank-title" id="menu-title" tabindex="-1">${ru ? 'Рейтинг' : 'Leaderboard'}</h2>
     <div class="rank-grid"><aside class="rank-pass">
@@ -63,6 +79,7 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records
   void ranking.nickname().then(value => {
     name.textContent = value ?? unavailable;
     edit.disabled = !value;
+    if (value && view === 'nickname' && node.isConnected) setEditing(true);
   }).catch(() => { name.textContent = unavailable; });
   const setEditing = (open: boolean) => {
     form.hidden = !open;
@@ -147,6 +164,7 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, records
     world.hidden = personalTab; local.hidden = !personalTab;
     worldTab.setAttribute('aria-pressed', String(!personalTab)); localTab.setAttribute('aria-pressed', String(personalTab));
   };
+  choose(view === 'personal');
   worldTab.onclick = () => choose(false);
   localTab.onclick = () => choose(true);
   find('#menu-title').focus({preventScroll:true});
