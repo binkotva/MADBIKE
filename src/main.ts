@@ -900,7 +900,7 @@ async function start(): Promise<void> {
     });
     musicButton.disabled = false;
     // Let a first-time portal player learn gas and lean on the track itself.
-    if (directRide && records.completed === 0 && tutorial.enterFirstRide()) session.selectLevel(0);
+    if (directRide && records.completed === 0 && !ranking.hadSavedProfile && tutorial.enterFirstRide()) session.selectLevel(0);
     refreshAttempt();
     mountInput();
     renderHud();

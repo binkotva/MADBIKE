@@ -57,10 +57,12 @@ test('retry after reload sends the fastest queued proof and acknowledges it once
     return ready ? Response.json({time: 80}) : new Response(null,{status:503});
   });
   const first = new CampaignRanking(getStore);
+  assert.equal(first.hadSavedProfile, false);
   first.finish(1, 100, '444');
   await first.flush();
   first.finish(1, 80, '488');
   const reopened = new CampaignRanking(getStore);
+  assert.equal(reopened.hadSavedProfile, true);
   ready = true;
   await reopened.flush();
   assert.deepEqual(submitted, ['444','488']);

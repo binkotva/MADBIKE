@@ -89,6 +89,7 @@ export class CampaignRanking {
   private store?: SaveStorage;
   private writing?: Promise<void>;
   private retryAfter = 0;
+  readonly hadSavedProfile: boolean = false;
   temporaryProofs = false;
 
   constructor(storage: () => SaveStorage) {
@@ -96,6 +97,7 @@ export class CampaignRanking {
       this.store = storage();
       const raw = this.store.getItem(PROFILE);
       const saved = raw ? decodeProfile(raw) : undefined;
+      this.hadSavedProfile = Boolean(saved);
       this.profile = saved?.season === SEASON ? saved : {
         token: saved?.token ?? crypto.randomUUID(), nickname: saved?.nickname, namedAt: saved?.namedAt, season: SEASON, pending: {}, confirmed: {},
       };
