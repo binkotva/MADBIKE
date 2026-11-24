@@ -8,15 +8,16 @@ Open [index.html](index.html) to inspect all screens, or open any SVG in a vecto
 
 | Source | State |
 |---|---|
-| [01-selector.svg](01-selector.svg) | Existing selector, page 01–10, track 02 recommended, one completed track |
+| [01-selector.svg](01-selector.svg) | Existing selector, page 01–10, per-course leader and personal record, first row linked |
 | [02-finish.svg](02-finish.svg) | Retained result, current time, personal best, next / same-course top-10 / retry / tracks |
-| [03-ranking.svg](03-ranking.svg) | Track 01 ranking, public name, personal best, start / next, Back to retained result |
+| [03-ranking.svg](03-ranking.svg) | Track 01 detail with standings, personal best, race start and return to catalogue |
+| [08-ranking-from-finish.svg](08-ranking-from-finish.svg) | Same course detail opened from the finish, with return to that result |
 | [04-future-modes.svg](04-future-modes.svg) | Future campaign and second-mode selection, desktop |
 | [05-future-campaign.svg](05-future-campaign.svg) | Future campaign selector with return to Modes |
 | [06-future-second-mode.svg](06-future-second-mode.svg) | Explicit route placeholder with return; second-mode gameplay and rules remain a separate task |
 | [07-future-modes-phone.svg](07-future-modes-phone.svg) | Future selection at 390 × 844 |
 
-Current screens are 1280 × 720 compositions derived from implemented UI and actual stage captures. The course and ranking lists show a viewport window, not all rows. Fixture name/times come from the captures. Controls contain file links for reviewing destinations; they do not simulate racing, saving, selecting the next track or backend submission. Selector → result skips the ride for this static review. Retry likewise points to the same result specimen. Production's new-user route still enters course 01 directly; these source screens do not insert an entry screen.
+Current screens are 1280 × 720 compositions derived from implemented UI and actual stage captures. The course and ranking lists show a viewport window, not all rows. Fixture name/times come from the captures. Controls contain file links for reviewing destinations; they do not simulate racing, saving, selecting the next track or backend submission. The first catalogue row opens track 01. Starting from its detail skips the ride in this static review. Retry likewise points to the same result specimen. Production's new-user route still enters course 01 directly; these source screens do not insert an entry screen.
 
 Future selection appears only after a second mode actually becomes available. Campaign retains the same course-selection screen, adding a Modes return. The second-mode card and destination are explicitly unnamed placeholders: no new rules, rewards, progression or availability are claimed. The phone variant demonstrates card reflow; its destination links open the desktop source frames and are not a mobile game prototype.
 

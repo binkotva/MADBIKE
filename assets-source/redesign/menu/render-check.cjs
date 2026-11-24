@@ -27,7 +27,8 @@ const { chromium } = require('/Users/bogdan/.npm/_npx/6bcb61ec6d5aea22/node_modu
     }
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const [from, to, back] of [
-      ['02-finish.svg', '03-ranking.svg', '02-finish.svg'],
+      ['01-selector.svg', '03-ranking.svg', '01-selector.svg'],
+      ['02-finish.svg', '08-ranking-from-finish.svg', '02-finish.svg'],
       ['04-future-modes.svg', '05-future-campaign.svg', '04-future-modes.svg'],
       ['04-future-modes.svg', '06-future-second-mode.svg', '04-future-modes.svg'],
     ]) {
