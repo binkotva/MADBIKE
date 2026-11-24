@@ -4,7 +4,7 @@ import { Renderer } from '../src/renderer.ts';
 import { Physics } from '../src/physics.ts';
 import { Scheduler } from '../src/scheduler.ts';
 import { RenderMotion } from '../src/render-motion.ts';
-import { loadSourceTracks } from '../src/tracks.ts';
+import { loadSourceTracks, type Track } from '../src/tracks.ts';
 import { rigParts, type Art } from '../src/art.ts';
 
 import { archive, tracks } from './fixtures/courses.ts';
@@ -52,6 +52,30 @@ function projection(renderer: Renderer, x: number, y: number) {
   // Inspect the actual renderer projection without copying its camera calculation.
   return Reflect.get(renderer, 'screen').call(renderer, { x, y }) as { x: number; y: number };
 }
+
+test('flat road sits lower while a visible descent keeps its landing margin', () => {
+  for (const [width, height] of viewports) {
+    const { renderer } = fixture(width, height);
+    const initial = new Physics(archive, tracks[0]).bodies;
+    const bodies = initial.map(body => ({ ...body, x: body.x - initial[0].x, y: body.y - initial[0].y + 5 }));
+    const flat: Track = { ...tracks[0], points: [{ x: -1000, y: 0 }, { x: 1000, y: 0 }] };
+    renderer.draw(flat, bodies, 0);
+    const road = projection(renderer, 0, 0);
+    assert.ok(road.y >= height * .78 - 1e-8 && road.y <= height * .80 + 1e-8, 'flat road uses 78–80% of the frame');
+    const scale = Reflect.get(renderer, 'scale') as number;
+    const baseline = Reflect.get(renderer, 'anchorY') as number;
+    const drop = (height * .89 - baseline) / scale;
+    const downhill: Track = { ...flat, points: [{ x: -1000, y: 0 }, { x: 0, y: 0 }, { x: 12, y: -drop }, { x: 1000, y: -drop }] };
+    renderer.reset();
+    renderer.draw(downhill, bodies, 0);
+    assert.ok(projection(renderer, 12, -drop).y <= height * .90 + 1e-8, 'landing stays above the bottom 10%');
+    assert.ok(projection(renderer, 0, 0).y < road.y, 'descent reduces the downward framing adjustment');
+    const narrowDip: Track = { ...flat, points: [{ x: -1000, y: 0 }, { x: 11.9, y: 0 }, { x: 12, y: -drop }, { x: 12.1, y: 0 }, { x: 1000, y: 0 }] };
+    renderer.reset();
+    renderer.draw(narrowDip, bodies, 0);
+    assert.ok(projection(renderer, 12, -drop).y <= height * .90 + 1e-8, 'a narrow authored dip cannot be skipped between samples');
+  }
+});
 
 test('camera exposes forward and reverse route and keeps all 100 native spawns below its numeric headroom bound', () => {
   for (const [width, height] of viewports) {

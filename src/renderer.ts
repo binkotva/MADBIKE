@@ -156,15 +156,7 @@ export class Renderer {
     // Native tracks can spawn or launch the rider far above the local surface.
     // Smooth terrain transitions without delaying the rider's required headroom.
     const airborneFloor = bodies[0].y + 7 - (this.anchorY - safeTop) / this.scale;
-    const targetY = Math.max(heightAt(track, bodies[0].x), airborneFloor);
-    const blend = 1 - Math.exp(-this.frameDelta / 120);
-    const followedY = this.cameraReady ? this.camera.y + (targetY - this.camera.y) * blend : targetY;
-    this.camera = { x: bodies[0].x, y: Math.max(followedY, airborneFloor) };
-    this.cameraReady = true;
-    const origin = this.screen({ x: 0, y: 0 });
-    const worldX = (x: number) => this.camera.x + (x - this.anchorX) / this.scale;
-    const ground = (x: number) => origin.y - heightAt(track, worldX(x)) * this.scale;
-    const contour = [{ x: -2, y: ground(-2) }];
+    const worldX = (x: number) => bodies[0].x + (x - this.anchorX) / this.scale;
     const left = worldX(-2);
     const right = worldX(this.width + 4);
     let lo = 0, hi = track.points.length;
@@ -173,6 +165,24 @@ export class Renderer {
       if (track.points[mid].x <= left) lo = mid + 1;
       else hi = mid;
     }
+    const localGround = heightAt(track, bodies[0].x);
+    // Lower a calm road slightly, but reserve the bottom tenth for a visible landing.
+    // Use every authored vertex ahead so a narrow dip cannot fall between samples.
+    const ahead = worldX(this.width);
+    let lowest = Math.min(localGround, heightAt(track, ahead));
+    for (let i = lo; i < track.points.length && track.points[i].x < ahead; i++) {
+      if (track.points[i].x >= bodies[0].x) lowest = Math.min(lowest, track.points[i].y);
+    }
+    const landingMargin = this.height * .90 - this.anchorY - (localGround - lowest) * this.scale;
+    const lowerRoad = Math.max(0, Math.min(this.height * .04, landingMargin));
+    const targetY = Math.max(localGround + lowerRoad / this.scale, airborneFloor);
+    const blend = 1 - Math.exp(-this.frameDelta / 120);
+    const followedY = this.cameraReady ? this.camera.y + (targetY - this.camera.y) * blend : targetY;
+    this.camera = { x: bodies[0].x, y: Math.max(followedY, airborneFloor) };
+    this.cameraReady = true;
+    const origin = this.screen({ x: 0, y: 0 });
+    const ground = (x: number) => origin.y - heightAt(track, worldX(x)) * this.scale;
+    const contour = [{ x: -2, y: ground(-2) }];
     for (let i = lo; i < track.points.length && track.points[i].x < right; i++) {
       contour.push(this.screen(track.points[i]));
     }

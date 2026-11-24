@@ -36,7 +36,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     ...(cedar ? { background: image(710, 470), near: image(1200, 470),
       cedar: image(1024, 456), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road: image(1672, 470) } }
-      : { soil: image(256, 256), groundMaterial: image(1536, 768), earth: '#634737' }),
+      : { soil: image(256, 256), groundMaterial: image(512, 24), earth: '#634737' }),
   };
   const options: EnvironmentOptions = {
     w, h, camera, trackId, scale: 5, scene: city ? 7 : 0, terrainOriginX: -camera * 5, terrainOriginY: groundY,
@@ -72,16 +72,16 @@ test('city covers portrait, landscape, reverse camera and airborne terrain', () 
 test('both city decking and the natural tread follow the solver surface with bounded texture draws', () => {
   for (const city of [true, false]) {
     const { draws, transforms, art, fills, options } = render(city, 1920, 1080, -107, 500);
-    const image = (city ? art.city!.road : art.edge)!;
+    const image = (city ? art.city!.road : art.groundMaterial)!;
     const road = draws.filter(draw => draw.image === image);
     assert.ok(road.length > 0 && road.length < 20);
-    assert.deepEqual(transforms, [[1, 0, 0, 1, -4, 500]]);
-    const texel = options.scale * .12;
+    assert.deepEqual(transforms, [[1, 0, city ? 0 : -0, 1, -4, 500]]);
+    const texel = city ? options.scale * .12 : Math.max(1, options.scale * .22);
     for (const { args } of road) {
       assert.ok(args[0] >= 0 && args[0] + args[2] <= image.width + 1e-8);
-      assert.equal(args[1], city ? 400 : 3);
-      assert.equal(args[5] + (city ? 0 : 5 * texel), 0, 'authored contact row is on the solver line');
-      assert.ok(args[7] <= 2 * options.scale);
+      assert.equal(args[1], city ? 400 : 0);
+      assert.ok(args[5] === 0, 'authored contact row is on the solver line');
+      assert.ok(args[7] <= (city ? 2 * options.scale : 24 * texel));
     }
     assert.ok(!fills.some(([x, y, width, height]) => x <= 0 && y > 0 && width >= 1920 && height > options.scale * 2));
   }
@@ -184,13 +184,14 @@ test('natural terrain preserves the solver contour and extends to the viewport f
       assert.ok(fills.some(rect => JSON.stringify(rect) === JSON.stringify([0, 0, w, h])), 'opaque backing covers the entire clipped earth');
       const material = draws.filter(d => d.image === art.groundMaterial).map(d => d.args);
       assert.ok(material.length > 0 && material.length <= 20);
-      assert.ok(material[0][4] <= 0 && material[0][5] <= Math.max(0, Math.min(...contour.map(p => p.y))));
-      assert.ok(material.at(-1)![4] + material.at(-1)![6] >= w);
-      assert.ok(material.at(-1)![5] + material.at(-1)![7] >= h, 'there is no transparent region beneath the hillside');
-      const tread = draws.filter(d => d.image === (cedar ? art.cedar : art.edge));
-      assert.ok(tread.length > 0);
-      assert.ok(tread.filter(d => d.args[1] !== 440).every(({ args }) => args[7] <= scale * 3));
-      assert.deepEqual(transforms, [[1, (contour[1].y - contour[0].y) / (contour[1].x - contour[0].x), 0, 1, contour[0].x, contour[0].y]]);
+      assert.equal(material[0][4], 0, 'strip begins at the collision segment origin');
+      assert.ok(material.at(-1)![4] + material.at(-1)![6] >= Math.hypot(contour[1].x - contour[0].x, contour[1].y - contour[0].y));
+      assert.ok(material.every(args => args[5] === 0 && args[7] === 24 * Math.max(1, scale * .22)), 'detail is restricted to the shallow surface strip');
+      const oldTread = draws.filter(d => d.image === (cedar ? art.cedar : art.edge) && d.args[1] !== 440);
+      assert.equal(oldTread.length, 0, 'old photographic tread cannot cover the new contact outline');
+      const length = Math.hypot(contour[1].x - contour[0].x, contour[1].y - contour[0].y);
+      const cos = (contour[1].x - contour[0].x) / length, sin = (contour[1].y - contour[0].y) / length;
+      assert.deepEqual(transforms, [[cos, sin, -sin, cos, contour[0].x, contour[0].y]]);
     }
   }
 });
@@ -202,19 +203,31 @@ test('uneven hills retain every contact point and world-anchored material across
     assert.deepEqual(scene.clips[0].slice(0, 41), scene.options.contour.map(p => [p.x, p.y]));
     assert.equal(scene.clips[0].length, 43, 'only viewport-bottom corners close the polygon');
   }
-  const tiles = scenes.map(scene => calls(scene, 'groundMaterial').map(a => [a[4] + scene.options.camera * 5, a[5]]));
-  const shared = tiles[0].filter(([x,y]) => tiles[1].some(([xx,yy]) => x === xx && y === yy));
-  assert.ok(shared.length >= 2, 'material planes do not slide along the ground as the camera moves');
+  for (const scene of scenes) {
+    const strips = calls(scene, 'groundMaterial');
+    const texel = Math.max(1, scene.options.scale * .22);
+    const tile = 512 * texel;
+    const worldX = scene.options.contour[0].x - scene.options.terrainOriginX;
+    assert.ok(Math.abs(strips[0][0] - ((worldX % tile + tile) % tile) / texel) < 1e-8,
+      'source column is world-anchored across camera movement');
+    for (let i = 0; i < scene.options.contour.length - 1; i++) {
+      const a = scene.options.contour[i], b = scene.options.contour[i + 1];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const cos = (b.x - a.x) / length, sin = (b.y - a.y) / length;
+      assert.deepEqual(scene.transforms[i], [cos, sin, -sin, cos, a.x, a.y]);
+      assert.ok(Math.abs(Math.hypot(...scene.transforms[i].slice(2,4)) - 1) < 1e-12, 'normal thickness is constant even on steep walls');
+    }
+  }
 });
 
-test('nine natural chapters have unique native opaque material exports; city keeps its viaduct', () => {
+test('nine natural chapters have unique native pixel strip exports; city keeps its viaduct', () => {
   const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'glacier', 'dawn'];
   const data = names.map(name => readFileSync(new URL(`../src/scenery/redesign/terrain/${name}.png`, import.meta.url)));
   for (const png of data) {
-    assert.equal(png.readUInt32BE(16), 1536);
-    assert.equal(png.readUInt32BE(20), 768);
+    assert.equal(png.readUInt32BE(16), 512);
+    assert.equal(png.readUInt32BE(20), 24);
     assert.equal(png[25], 3, 'delivery uses an indexed palette, preserving full RGB native masters');
-    assert.ok(png.length < 1_000_000, 'chapter terrain delivery stays below one megabyte');
+    assert.ok(png.length < 5_000, 'authored 8-color strip stays below five kilobytes');
   }
   assert.equal(new Set(data.map(png => png.toString('base64'))).size, 9);
   const city = render(true, 1280, 720, 0, 200);
@@ -257,21 +270,8 @@ test('course 01 retains its enclosed mountain opening with solid roof and two co
 });
 
 
-test('course 21 has one local rock opening below the snow tread with a substantial crown', () => {
-  const track = tracks[20];
-  const ground = (x: number) => 100 - heightAt(track, x / 5) * 5;
+test('course 21 is solid cutaway without an artificial opening', () => {
+  const ground = (x: number) => 100 - heightAt(tracks[20], x / 5) * 5;
   const scene = render(false, 1280, 720, 0, 100, 0, false, 0, ground, undefined, 21);
-  const other = render(false, 1280, 720, 0, 100, 0, false, 0, ground, undefined, 22);
-  assert.deepEqual(scene.clips[0].slice(0, 43), other.clips[0], 'riding contour is unchanged');
-  const opening = scene.clips[0].slice(43);
-  assert.equal(opening.length, 11, 'one bounded irregular opening, not repeated windows');
-  for (let i = 0; i < opening.length; i++) {
-    const a = opening[i], b = opening[(i + 1) % opening.length];
-    for (let step = 0; step <= 20; step++) {
-      const t = step / 20, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
-      assert.ok(y > ground(x) + 8 * 5, 'every edge remains at least eight world units below the snow');
-      assert.ok(x >= 23 * 5 && x <= 39 * 5, 'buttress opening remains local');
-      assert.ok(y < 720 - 250, 'the lower rock base continues below the opening');
-    }
-  }
+  assert.equal(scene.clips[0].length, 43);
 });

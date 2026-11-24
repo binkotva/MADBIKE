@@ -1,3 +1,2 @@
--- Canonical terrain entry point. Replaced the rejected procedural slab material.
--- Run from the MADBIKE project root; optional --script-param theme=alpine.
-dofile('assets-source/redesign/author-illustrated-terrain.lua')
+-- Canonical terrain source: shallow pixel cutaway, owner reference 2026-11-24.
+dofile('assets-source/redesign/author-pixel-cutaway.lua')

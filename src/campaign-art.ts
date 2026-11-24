@@ -50,7 +50,7 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
 async function loadEnvironment(name: string): Promise<PixelEnvironment> {
   const city = name === 'dusk';
   const forest = name === 'forest';
-  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, atmosphere] = await Promise.all([
+  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere] = await Promise.all([
     forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
       : city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${name}-background.webp`, import.meta.url).href),
     forest ? imageFrom(new URL('./scenery/cedar-grove.png', import.meta.url).href)
@@ -61,9 +61,10 @@ async function loadEnvironment(name: string): Promise<PixelEnvironment> {
     forest ? imageFrom(new URL('./scenery/forest-clouds.webp', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/whitewater.png', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/cedar-trail.png', import.meta.url).href) : undefined,
+    forest ? imageFrom(new URL('./scenery/redesign/forest-opening.png', import.meta.url).href) : undefined,
     forest || city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-motion.png`, import.meta.url).href),
   ]);
-  return { background, near, clouds, whitewater, edge, cedar, groundMaterial,
+  return { background, near, clouds, whitewater, edge, cedar, opening, groundMaterial,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
     earth: groundMaterial ? locations[names.indexOf(name)].earth : undefined,
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road } } : {}) };

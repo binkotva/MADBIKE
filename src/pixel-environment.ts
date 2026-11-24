@@ -1,3 +1,5 @@
+import { forestArch, drawForestOpening } from './forest-opening.ts';
+import { drawCoastPanorama } from './coast-panorama.ts';
 import type { EnvironmentOptions } from './art.ts';
 
 export type PixelEnvironment = {
@@ -9,6 +11,7 @@ export type PixelEnvironment = {
   edge?: HTMLImageElement;
   soil?: HTMLImageElement;
   groundMaterial?: HTMLImageElement;
+  opening?: HTMLImageElement;
   earth?: string;
   cedar?: HTMLImageElement;
   atmosphere?: { image: HTMLImageElement; theme: string };
@@ -169,31 +172,19 @@ function cityViaduct(ctx: CanvasRenderingContext2D, options: EnvironmentOptions)
   }
 }
 
-// A single enclosed opening in the post-finish hill on course 01. Both abutments
-// remain solid down to the floor. Coordinates are in world units, never camera-relative.
-const forestArch = [[137, 0], [138, 9], [140, 16], [143, 21], [147, 24],
-  [151, 26], [156, 26.5], [161, 25], [165, 22], [169, 17], [171, 10],
-  [172, 1], [166, -1], [158, -2], [149, -1], [142, 0]] as const;
+// The riding silhouette remains exact. Only a shallow authored band carries detail;
+// the quiet, opaque cutaway continues to the floor behind it.
+const cutawayBodies: Record<string, string> = {
+  forest: '#231f24', canyon: '#2e2025', alpine: '#222632', coast: '#20282b',
+  quarry: '#25272b', volcanic: '#241f2a', autumn: '#292028', glacier: '#1e2836', dawn: '#29232f',
+};
 
-// A weathered opening in course 21's broad uphill buttress. The narrow,
-// irregular crown remains well below the snow tread, with rock on both sides.
-const alpineArch = [[23, -61], [24, -54], [26, -49], [29, -46], [32, -44],
-  [35, -46], [38, -51], [39, -57], [36, -62], [30, -64], [25, -63]] as const;
-
-// The original solver contour is the only terrain silhouette. The material fills
-// continuously to the viewport floor; authored ledges describe depth within it.
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  options: EnvironmentOptions, earth: string, authored = false): void {
+  options: EnvironmentOptions, theme: string): void {
   const { w, h, scale, contour, terrainOriginX, terrainOriginY } = options;
-  const top = Math.floor(Math.min(...contour.map(p => p.y)));
-  if (top >= h) return;
-  const texel = Math.max(.4, scale * .095);
-  const sourceY = authored || atlas.height !== 456 ? 0 : 40;
-  const rows = sourceY ? 384 : atlas.height;
-  const width = Math.round(atlas.width * texel);
-  const height = Math.round(rows * texel);
-  const startX = Math.floor(terrainOriginX) + Math.floor(-terrainOriginX / width) * width;
-  const startY = Math.floor(terrainOriginY) + Math.floor((Math.max(0, top) - terrainOriginY) / height) * height;
+  if (Math.min(...contour.map(p => p.y)) >= h) return;
+  const texel = Math.max(1, scale * .22);
+  const tile = atlas.width * texel;
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(contour[0].x, contour[0].y);
@@ -201,7 +192,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   ctx.lineTo(contour.at(-1)!.x, Math.max(h, contour.at(-1)!.y));
   ctx.lineTo(contour[0].x, Math.max(h, contour[0].y));
   ctx.closePath();
-  const opening = options.trackId === 1 ? forestArch : options.trackId === 21 ? alpineArch : undefined;
+  const opening = options.trackId === 1 ? forestArch : undefined;
   if (opening) {
     for (const [i, [x, y]] of opening.entries()) {
       const sx = terrainOriginX + x * scale, sy = terrainOriginY - y * scale;
@@ -210,13 +201,43 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
     ctx.closePath();
   }
   ctx.clip('evenodd');
-  ctx.fillStyle = earth;
+  ctx.fillStyle = cutawayBodies[theme] ?? cutawayBodies.forest;
   ctx.fillRect(0, 0, w, h);
-  ctx.globalAlpha = authored ? 1 : .35;
-  for (let y = startY; y < h; y += height) {
-    for (let x = startX; x < w; x += width) {
-      ctx.drawImage(atlas, 0, sourceY, atlas.width, rows, x, y, width, height);
+  // An inward-clipped, rounded backing joins the normal-projected strips at
+  // valleys. It prevents slivers without extending a false ledge inside the hill.
+  const jointColors: Record<string, readonly [string,string]> = {
+    forest: ['#44302b','#121a1d'], canyon: ['#57302c','#201b21'],
+    alpine: ['#39404e','#151b29'], coast: ['#39423e','#141e24'],
+    quarry: ['#42434a','#171e26'], volcanic: ['#3e2d36','#141824'],
+    autumn: ['#49312e','#171b24'], glacier: ['#2e4558','#111c2b'], dawn: ['#493a42','#181b29'],
+  };
+  const colors = jointColors[theme] ?? jointColors.forest;
+  ctx.beginPath();ctx.moveTo(contour[0].x, contour[0].y);
+  for (const point of contour.slice(1)) ctx.lineTo(point.x, point.y);
+  ctx.lineJoin = 'round';
+  // Dark substrate alone closes corners; the authored clusters supply every
+  // material highlight, avoiding continuous parallel colored piping.
+  for (const [index, depth] of [5, .8].entries()) {
+    ctx.strokeStyle = colors[index];ctx.lineWidth = depth * texel * 2;ctx.stroke();
+  }
+  // Each source column stays anchored to world X. The contact row is on the
+  // collision line, including steep segments; no independent decorative ledge.
+  for (let i = 1; i < contour.length; i++) {
+    const a = contour[i - 1], b = contour[i];
+    if (b.x <= a.x || Math.min(a.y, b.y) > h || Math.max(a.y, b.y) + atlas.height * texel < 0) continue;
+    ctx.save();
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    const cos = (b.x - a.x) / length, sin = (b.y - a.y) / length;
+    ctx.transform(cos, sin, -sin, cos, a.x, a.y);
+    let dx = 0;
+    while (dx < length) {
+      const source = (((a.x + dx - terrainOriginX) % tile) + tile) % tile / texel;
+      const width = Math.min(length - dx, (atlas.width - source) * texel);
+      if (width < .001) { dx += .001; continue; }
+      ctx.drawImage(atlas, source, 0, width / texel, atlas.height, dx, 0, width + .3, atlas.height * texel);
+      dx += width;
     }
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -247,6 +268,7 @@ function forestVerge(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
 }
 
 function trail(ctx: CanvasRenderingContext2D, art: PixelEnvironment, options: EnvironmentOptions): void {
+  if (!art.city && art.groundMaterial) return;
   const { contour, scale, terrainOriginX, h } = options;
   const image = art.cedar ?? art.city?.road ?? art.edge;
   if (!image) return;
@@ -292,14 +314,16 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     nightFlight(ctx, options, elapsedMs / 1000);
   } else if (art.cedar) {
     forestBackdrop(ctx, art, options, elapsedMs);
-    naturalSlope(ctx, art.groundMaterial ?? art.cedar, options, art.earth ?? '#3c453c', !!art.groundMaterial);
+    naturalSlope(ctx, art.groundMaterial ?? art.cedar, options, 'forest');
+    if (options.trackId === 1 && art.opening) drawForestOpening(ctx, art.opening, options);
     forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
   } else {
-    plane(ctx, art.background, w, h, camera * scale * .10, 0);
+    if (art.atmosphere?.theme === 'coast') drawCoastPanorama(ctx, art.background, options);
+    else plane(ctx, art.background, w, h, camera * scale * .10, 0);
     if (art.atmosphere) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
     if (art.near) plane(ctx, art.near, w, h, camera * scale * .46, h * .14);
     const material = art.groundMaterial ?? art.soil;
-    if (material) naturalSlope(ctx, material, options, art.earth ?? '#65594e', !!art.groundMaterial);
+    if (material) naturalSlope(ctx, material, options, art.atmosphere?.theme ?? 'forest');
   }
   trail(ctx, art, options);
   ctx.restore();
