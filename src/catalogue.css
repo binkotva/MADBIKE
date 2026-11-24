@@ -53,3 +53,10 @@
   .catalogue-heading { padding-right: 112px; }
   .catalogue .list-head { margin-top: 4px; }
 }
+@media (max-width: 350px) {
+  .level-menu.catalogue { --course-columns: minmax(0, 1.5fr) minmax(0, 1fr) 68px 12px; }
+  .catalogue .course-record .level-row, .catalogue .course-leader, .catalogue .course-own { padding-inline: 4px; }
+  .catalogue .course-record-link .level-no { flex-basis: 18px; width: 18px; font-size: 16px; }
+  .catalogue .course-leader, .catalogue .course-own { font-size: 16px; }
+  .catalogue .list-head > span { padding-inline: 4px; }
+}
