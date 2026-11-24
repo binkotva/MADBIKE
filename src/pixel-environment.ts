@@ -285,12 +285,11 @@ function trail(ctx: CanvasRenderingContext2D, art: PixelEnvironment, options: En
     const a = contour[i - 1], b = contour[i];
     if (b.x <= a.x || Math.min(a.y, b.y) - lip > h || Math.max(a.y, b.y) + 2 * scale < 0) continue;
     ctx.save();
-    ctx.transform(1, (b.y - a.y) / (b.x - a.x), 0, 1, a.x, a.y);
+    const slope = (b.y - a.y) / (b.x - a.x);
+    ctx.transform(1, slope, 0, 1, a.x, a.y);
     if (isCity) {
-      ctx.fillStyle = '#263144';
+      ctx.fillStyle = '#111b30';
       ctx.fillRect(0, 0, b.x - a.x + .5, scale * 1.55);
-      ctx.fillStyle = '#66778b';
-      ctx.fillRect(0, scale * 1.05, b.x - a.x + .5, Math.max(1, scale * .22));
     }
     let dx = 0;
     while (dx < b.x - a.x) {
@@ -302,6 +301,31 @@ function trail(ctx: CanvasRenderingContext2D, art: PixelEnvironment, options: En
     }
     ctx.restore();
   }
+  if (isCity) {
+    // Clip all deck emphasis below the exact solver edge. Stroke widths stay
+    // legible at phone scale without shear spikes on near-vertical segments.
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(contour[0].x, contour[0].y);
+    for (const point of contour.slice(1)) ctx.lineTo(point.x, point.y);
+    ctx.lineTo(contour.at(-1)!.x, Math.max(h, contour.at(-1)!.y));
+    ctx.lineTo(contour[0].x, Math.max(h, contour[0].y));
+    ctx.closePath();
+    ctx.clip();
+    ctx.beginPath();
+    ctx.moveTo(contour[0].x, contour[0].y);
+    for (const point of contour.slice(1)) ctx.lineTo(point.x, point.y);
+    ctx.lineJoin = 'bevel';
+    const contactDepth = Math.max(2.5, scale * .42);
+    for (const [color, depth] of [['#111b30', contactDepth + 3],
+      ['#c7c4ad', contactDepth], ['#141c2b', .65]] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = depth * 2;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
 }
 
 export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEnvironment,

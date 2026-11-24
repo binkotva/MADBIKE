@@ -13,6 +13,7 @@ function image(width: number, height: number): HTMLImageElement {
 function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number) {
   const draws: { image: unknown; args: number[] }[] = [];
   const fills: number[][] = [];
+  const strokes: { color: string; width: number; path: number[][] }[] = [];
   const transforms: number[][] = [];
   const scales: number[][] = [];
   const clips: number[][][] = [];
@@ -20,11 +21,11 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
   let path: number[][] = [];
   let depth = 0;
   const context = {
-    imageSmoothingEnabled: true, fillStyle: '',
+    imageSmoothingEnabled: true, fillStyle: '', strokeStyle: '', lineWidth: 0,
     save() { depth++; }, restore() { depth--; },
     translate() {}, scale(...args: number[]) { scales.push(args); },
     beginPath() { path = []; }, moveTo(x: number, y: number) { path.push([x, y]); },
-    lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {}, stroke() {},
+    lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {}, stroke() { strokes.push({ color: this.strokeStyle, width: this.lineWidth, path: [...path] }); },
     clip(rule?: string) { clips.push(path); clipRules.push(rule); },
     transform(...args: number[]) { transforms.push(args); },
     fillRect(...args: number[]) { fills.push(args); },
@@ -46,7 +47,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
   drawPixelEnvironment(context as unknown as CanvasRenderingContext2D, art, options, elapsedMs);
   assert.equal(depth, 0);
   assert.equal(context.imageSmoothingEnabled, false);
-  return { draws, fills, transforms, scales, clips, clipRules, art, options };
+  return { draws, fills, strokes, transforms, scales, clips, clipRules, art, options };
 }
 
 test('city covers portrait, landscape, reverse camera and airborne terrain', () => {
@@ -231,7 +232,8 @@ test('nine natural chapters have unique native pixel strip exports; city keeps i
   }
   assert.equal(new Set(data.map(png => png.toString('base64'))).size, 9);
   const city = render(true, 1280, 720, 0, 200);
-  assert.equal(city.clips.length, 0, 'natural terrain must never fill the open city bays');
+  assert.equal(city.clips.length, 1, 'only the city contact strokes are clipped below the solver edge');
+  assert.equal(city.strokes.length, 3, 'city bay interiors receive no terrain fill');
   assert.ok(city.fills.some(([,y,,height]) => y === 200 && y + height === 720), 'viaduct posts reach the viewport bottom');
 });
 
@@ -274,4 +276,18 @@ test('course 21 is solid cutaway without an artificial opening', () => {
   const ground = (x: number) => 100 - heightAt(tracks[20], x / 5) * 5;
   const scene = render(false, 1280, 720, 0, 100, 0, false, 0, ground, undefined, 21);
   assert.equal(scene.clips[0].length, 43);
+});
+
+
+test('city contact face remains visible across steep slopes and is clipped below the exact solver line', () => {
+  for (const slope of [-12, -1.7, 0, 2.2, 12]) {
+    const scene = render(true, 390, 844, 0, 400, 0, false, slope);
+    const edge = scene.options.contour.map(p => [p.x, p.y]);
+    assert.deepEqual(scene.clips[0].slice(0, 2), edge);
+    const face = scene.strokes.find(s => s.color === '#c7c4ad');
+    assert.ok(face && face.width >= 5, 'contact face keeps at least 2.5 pixels inward width');
+    assert.deepEqual(face.path, edge, 'readability treatment cannot shift the collision silhouette');
+    assert.ok(scene.strokes.every(s => s.width <= 12), 'near-vertical segments cannot create huge shear wedges');
+    assert.equal(scene.strokes[0].color, '#111b30', 'dark backing separates road from neon facades');
+  }
 });
