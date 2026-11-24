@@ -35,7 +35,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     ...(atmosphereTheme ? { atmosphere: { image: image(64, 1024), theme: atmosphereTheme } } : {}),
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
     ...(cedar ? { background: image(710, 470), near: image(1200, 470),
-      cedar: image(1024, 456), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
+      cedar: image(1024, 456), opening: image(848, 448), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road: image(1672, 470) } }
       : { soil: image(256, 256), groundMaterial: image(512, 24), earth: '#634737' }),
   };
@@ -256,21 +256,38 @@ test('every chapter cycle advances at rest behind the near plane without moving 
 });
 
 
-test('course 01 retains its enclosed mountain opening with solid roof and two continuous abutments', () => {
+test('course 01 keeps the playable finish approach and opens only the unreachable decorative cliff', () => {
   const ground = (x: number) => 500 - heightAt(tracks[0], x / 5) * 5;
   const first = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 1);
   const other = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 2);
-  assert.deepEqual(first.clips[0].slice(0, 43), other.clips[0]);
-  assert.deepEqual(first.clipRules, ['evenodd']);
-  const opening = first.clips[0].slice(43);
-  assert.equal(opening.length, 16);
-  for (const [x,y] of opening) {
-    assert.ok(y > ground(x) + 6 * 5, 'the original riding contour retains a substantial stone roof');
-    assert.ok(x >= 137 * 5 && x <= 172 * 5, 'opening is local to the post-finish hill');
-    assert.ok(y < 720 - 150, 'stone joins both abutments below the enclosed opening');
-  }
+  const protectedEdge = first.options.contour.filter(p => p.x <= (tracks[0].finishX + 15) * 5).map(p => [p.x,p.y]);
+  assert.deepEqual(first.clips[0].slice(0, protectedEdge.length), protectedEdge,
+    'all solver points on and immediately beyond the finish approach remain exact');
+  assert.deepEqual(other.clips[0].slice(0, 41), other.options.contour.map(p => [p.x,p.y]),
+    'other forest courses retain their whole original contour');
+  assert.ok(first.clips[0].every(([x]) => x < 140 * 5), 'right horizon opens beyond the local buttress');
+  assert.ok(first.clips[0].some(([,y]) => y >= 720), 'connected cliff extends to the floor');
+  const rock = first.draws.findIndex(d => d.image === first.art.opening);
+  const sod = first.draws.findIndex(d => d.image === first.art.groundMaterial);
+  assert.ok(rock >= 0 && rock < sod, 'rock sits inside the clipped ground beneath the preserved sod');
+  assert.equal(other.draws.filter(d => d.image === other.art.opening).length, 0);
+  const plants = first.draws.filter(d => d.image === first.art.cedar && d.args[1] === 440);
+  assert.ok(plants.every(d => d.args[4] < 126 * 5), 'no old hilltop plant remains suspended in the opened valley');
 });
 
+
+test('forest cliff delivery covers the whole approach and is cropped beyond the unreachable outer toe', () => {
+  const placement = JSON.parse(readFileSync(new URL('../src/scenery/redesign/forest-opening.json', import.meta.url), 'utf8'));
+  const png = readFileSync(new URL('../src/scenery/redesign/forest-opening.png', import.meta.url));
+  const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
+  assert.equal(height, 448);
+  assert.equal(png[25], 3, 'foreground exports use an indexed palette');
+  assert.ok(placement.left <= -60, 'material begins beyond the left edge of the start camera');
+  const right = placement.left + width / placement.pixelsPerUnit;
+  assert.ok(right >= placement.ledgeX + 12 && right <= placement.ledgeX + 15,
+    'crop covers the furthest cliff toe with only a small raster margin');
+  assert.deepEqual(png, readFileSync(new URL('../assets-source/redesign/exports/forest-opening.png', import.meta.url)));
+});
 
 test('course 21 is solid cutaway without an artificial opening', () => {
   const ground = (x: number) => 100 - heightAt(tracks[20], x / 5) * 5;
