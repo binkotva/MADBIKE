@@ -348,6 +348,14 @@ export const copy = {
     "ru": "Ручки наклоняют байк. Газ и наклон можно нажимать вместе.",
     "en": "Grips lean the bike. Use accelerate and lean together."
   },
+  "tutorial.gas_compact": {
+    "ru": "Держи правую педаль",
+    "en": "Hold the right pedal"
+  },
+  "tutorial.lean_compact": {
+    "ru": "Наклоняй байк ручками",
+    "en": "Use the grips to lean"
+  },
   "tutorial.gas_key": {
     "ru": "{gas} — газ. {brake} — тормоз.",
     "en": "{gas} to accelerate. {brake} to brake."

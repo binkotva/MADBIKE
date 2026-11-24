@@ -599,7 +599,8 @@ function renderTutorialGuidance(): void {
   tutorialGuidance.hidden = !step;
   tutorialGuidance.dataset.step = step ?? '';
   if (step) {
-    tutorialGuidance.innerHTML = `<p>${t(step === 'gas' ? 'tutorial.gas_hint' : 'tutorial.lean_hint')}</p>
+    tutorialGuidance.innerHTML = `<p class="guidance-detail">${t(step === 'gas' ? 'tutorial.gas_hint' : 'tutorial.lean_hint')}</p>
+      <p class="guidance-compact">${t(step === 'gas' ? 'tutorial.gas_compact' : 'tutorial.lean_compact')}</p>
       <p class="guidance-keyboard">${t(step === 'gas' ? 'tutorial.gas_key' : 'tutorial.lean_key', layoutHintValues(controlPreferences.active ?? 'classic', locale))}</p>`;
   }
   for (const group of document.querySelectorAll<HTMLElement>('[data-input-group]')) {

@@ -286,7 +286,7 @@ test('dense screens cap backing pixels with consistent CSS projections', () => {
 });
 
 // Bounds checks prove coverage of the finite canvas, not the visual quality of its pixels.
-test('course 01 mountainside covers native ride and reverse cameras without exposing a finite side or bottom edge', () => {
+test('course 01 keeps upcoming landings visible and the mountainside covers the ride and reverse cameras', () => {
   const png = readFileSync(new URL('../src/scenery/redesign/forest-opening.png', import.meta.url));
   const right = opening.left + png.readUInt32BE(16) / opening.pixelsPerUnit;
   const bottom = opening.top - png.readUInt32BE(20) / opening.pixelsPerUnit;
@@ -307,6 +307,13 @@ test('course 01 mountainside covers native ride and reverse cameras without expo
       session.tick(physics.step({ throttle: 1, lean: 0 }));
       renderer.draw(track, physics.bodies, 0);
       covered(`native step ${step}`);
+      for (const vertex of track.points) {
+        if (vertex.x < physics.bodies[0].x || vertex.x > track.finishX) continue;
+        const screen = projection(renderer, vertex.x, vertex.y);
+        if (screen.x > width) break;
+        const limit = screen.x <= width * .60 ? .92 : .96;
+        assert.ok(screen.y <= height * limit, `${width}×${height} step ${step}: upcoming landing visible`);
+      }
     }
     assert.equal(session.phase, 'finished', 'coverage includes the real finish');
     // Synthetic grounded camera positions exercise reverse inspection, not completed rides.
@@ -321,7 +328,7 @@ test('course 01 mountainside covers native ride and reverse cameras without expo
   }
 });
 
-test('course 01 camera leaves room below the trail while other courses retain their framing', () => {
+test('the opening trail matches the original flat-road framing across orientations', () => {
   for (const [width, height] of viewports) {
     const { renderer } = fixture(width, height);
     const initial = new Physics(archive, tracks[0]).bodies;
@@ -329,6 +336,6 @@ test('course 01 camera leaves room below the trail while other courses retain th
     const flat: Track = { ...tracks[0], points: [{ x: -1000, y: 0 }, { x: 1000, y: 0 }] };
     renderer.draw(flat, bodies, 0);
     const road = projection(renderer, 0, 0);
-    assert.ok(road.y >= height * .64 - 1e-8 && road.y <= height * .66 + 1e-8);
+    assert.ok(road.y >= height * .74 - 1e-8 && road.y <= height * .76 + 1e-8);
   }
 });

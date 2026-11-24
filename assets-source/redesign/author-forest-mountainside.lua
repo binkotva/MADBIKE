@@ -45,7 +45,26 @@ end
 -- resolution. Slow-moving peripheral scree fills the wide reverse cameras.
 local registration = {{-140,0},{-95,125},{-60,240},{-32,395},{-12,525},
                       {25,780},{60,1015},{90,1300},{120,1585},{141,1745},
-                      {172,1982},{220,1625},{270,1287}}
+                      {172,1982}}
+-- After the finish the hillside continues through the western material in
+-- its original lighting direction. This contour follows compatible granite
+-- joints and grassy ledges in the overlap, in native canvas coordinates.
+local finishJoint = {
+  {0,1840},{332,1840},{347,1822},{351,1823},{358,1834},{363,1828},{368,1833},
+  {374,1825},{377,1827},{383,1823},{396,1803},{408,1801},{430,1787},{434,1792},
+  {436,1789},{442,1800},{462,1782},{470,1789},{477,1777},{482,1786},{485,1782},
+  {491,1788},{496,1785},{517,1810},{527,1798},{530,1801},{539,1792},{547,1790},
+  {551,1797},{556,1789},{563,1787},{571,1795},{578,1795},{585,1788},{591,1788},
+  {595,1782},{603,1780},{616,1798},{623,1796},{626,1801},{630,1800},{635,1805},
+  {642,1819},{647,1817},{651,1822},{668,1825},{675,1823},{677,1827},{686,1824},
+  {693,1833},{706,1830},{714,1824},{722,1830},{733,1829},{750,1818},{794,1823},
+  {805,1816},{842,1821},{850,1829},{863,1834},{885,1831},{890,1823},{900,1823},
+  {904,1817},{974,1820},{976,1823},{1051,1822},{1068,1790},{1192,1790},{1194,1794},
+  {1559,1794}
+}
+local jointByRow = {}
+for y = 0, H - 1 do jointByRow[y] = interpolate(finishJoint, y) end
+
 -- Wheel-touch positions picked on the upward-facing granite planes in the
 -- painting. These vary independently of the silhouette formed by shrubs,
 -- rear shoulders, exposed boulders and the lip of each fractured slab.
@@ -58,6 +77,29 @@ local tread = {{0,390},{52,383},{110,374},{167,371},{229,370},{303,381},
 local pc = app.pixelColor
 local function rgb(r,g,b)
   return pc.rgba(math.min(255,r), math.min(255,g), math.min(255,b), 255)
+end
+local function sampleColumn(sx)
+  local touch = interpolate(tread, sx)
+  local lowerTurn = (plate.height - touch) * .61
+  return {x = sx, touch = touch, lowerTurn = lowerTurn,
+    tail = plate.height - 1 - touch - lowerTurn}
+end
+local function stonePixel(column, offset)
+  if offset > column.lowerTurn then
+    offset = column.lowerTurn + column.tail * (1 - math.exp(-(offset - column.lowerTurn) / column.tail))
+  end
+  local sy = math.floor(column.touch + offset + .5)
+  if sy < 0 or sy >= plate.height then return 0 end
+  return plate:getPixel(column.x, sy)
+end
+local function joinStone(west, east, fraction)
+  if pc.rgbaA(west) < 135 or pc.rgbaA(east) < 135 then
+    return fraction < .5 and west or east
+  end
+  local function channel(a, b) return math.floor(a + (b - a) * fraction + .5) end
+  return rgb(channel(pc.rgbaR(west), pc.rgbaR(east)),
+    channel(pc.rgbaG(west), pc.rgbaG(east)),
+    channel(pc.rgbaB(west), pc.rgbaB(east)))
 end
 local function smooth(t)
   t = math.max(0, math.min(1, t))
@@ -95,9 +137,11 @@ for x = 0, W - 1 do
     blockTopY, blockFootY = interpolate(blockTop, blockX), interpolate(blockFoot, blockX)
   end
   local sx = math.floor(interpolate(registration, wx) + .5)
-  local touch = interpolate(tread, sx)
-  local lowerTurn = (plate.height - touch) * .61
-  local tail = plate.height - 1 - touch - lowerTurn
+  local west = sampleColumn(sx)
+  local east
+  if wx >= 155 then
+    east = sampleColumn(math.floor(120 + (wx - 155) * 7.35 + .5))
+  end
   for y = 0, H - 1 do
     local depth = peak - (T - y / P)
     -- A shallow bump changes the contact plane; it does not kink an entire
@@ -108,30 +152,32 @@ for x = 0, W - 1 do
     local contactInfluence = math.exp(-((depth / 2.5) ^ 2))
     local offset = (depth - recess * (1 - contactInfluence * (1 - notch))
       - notch * 1.0) * 8.5
-    if offset > lowerTurn then
-      offset = lowerTurn + tail * (1 - math.exp(-(offset - lowerTurn) / tail))
+    local jointOffset = x - jointByRow[y]
+    local color
+    if not east or jointOffset <= -3 then
+      color = stonePixel(west, offset)
+    elseif jointOffset >= 3 then
+      color = stonePixel(east, offset)
+    else
+      color = joinStone(stonePixel(west, offset), stonePixel(east, offset), (jointOffset + 3) / 6)
     end
-    local sy = math.floor(touch + offset + .5)
-    if sy >= 0 and sy < plate.height then
-      local color = plate:getPixel(sx, sy)
-      if pc.rgbaA(color) >= 135 then
-        -- Solid pixel edges keep the distant sky out of semi-transparent grass.
-        local r, g, b = pc.rgbaR(color), pc.rgbaG(color), pc.rgbaB(color)
-        bedrock:drawPixel(x, y, rgb(r, g, b))
-        if depth > -1.8 and depth < 3 and r > 138 and g > 123 and b > 90
-          and r >= g and r - b < 91 then
-          -- Repaint the warm planes with the granite and peach highlights of
-          -- the foreshortened sunset shoulders. Grass breaks up the exposure.
-          local strength = 1 - math.min(1, math.abs(depth - .35) / 3)
-          minerals:drawPixel(x, y, rgb(math.floor(r + strength * 5),
-            math.floor(g + strength * 3), math.floor(b + strength * 5)))
-        elseif depth > 2 and b >= r and b > g and g < 125 then
-          -- Mineral bounce comes from the blue sky in the negative spaces
-          -- between buttresses. Keep lichen, turf, and light-facing slabs warm.
-          local strength = smooth((depth - 2) / 9)
-          shadows:drawPixel(x, y, rgb(math.floor(r * (1 - .055 * strength)),
-            math.floor(g + 2 * strength), math.floor(b + 6 * strength)))
-        end
+    if pc.rgbaA(color) >= 135 then
+      -- Solid pixel edges keep the distant sky out of semi-transparent grass.
+      local r, g, b = pc.rgbaR(color), pc.rgbaG(color), pc.rgbaB(color)
+      bedrock:drawPixel(x, y, rgb(r, g, b))
+      if depth > -1.8 and depth < 3 and r > 138 and g > 123 and b > 90
+        and r >= g and r - b < 91 then
+        -- Repaint the warm planes with the granite and peach highlights of
+        -- the foreshortened sunset shoulders. Grass breaks up the exposure.
+        local strength = 1 - math.min(1, math.abs(depth - .35) / 3)
+        minerals:drawPixel(x, y, rgb(math.floor(r + strength * 5),
+          math.floor(g + strength * 3), math.floor(b + strength * 5)))
+      elseif depth > 2 and b >= r and b > g and g < 125 then
+        -- Mineral bounce comes from the blue sky in the negative spaces
+        -- between buttresses. Keep lichen, turf, and light-facing slabs warm.
+        local strength = smooth((depth - 2) / 9)
+        shadows:drawPixel(x, y, rgb(math.floor(r * (1 - .055 * strength)),
+          math.floor(g + 2 * strength), math.floor(b + 6 * strength)))
       end
     end
     if blockTopY then
