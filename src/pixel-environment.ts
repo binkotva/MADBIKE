@@ -203,7 +203,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   ctx.clip('evenodd');
   ctx.fillStyle = cutawayBodies[theme] ?? cutawayBodies.forest;
   ctx.fillRect(0, 0, w, h);
-  // An inward-clipped, rounded backing joins the normal-projected strips at
+  // An inward-clipped, bevelled backing joins the normal-projected strips at
   // valleys. It prevents slivers without extending a false ledge inside the hill.
   const jointColors: Record<string, readonly [string,string]> = {
     forest: ['#44302b','#121a1d'], canyon: ['#57302c','#201b21'],
@@ -214,7 +214,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   const colors = jointColors[theme] ?? jointColors.forest;
   ctx.beginPath();ctx.moveTo(contour[0].x, contour[0].y);
   for (const point of contour.slice(1)) ctx.lineTo(point.x, point.y);
-  ctx.lineJoin = 'round';
+  ctx.lineJoin = 'bevel';
   // Dark substrate alone closes corners; the authored clusters supply every
   // material highlight, avoiding continuous parallel colored piping.
   for (const [index, depth] of [5, .8].entries()) {
