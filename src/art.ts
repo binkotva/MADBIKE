@@ -1,4 +1,5 @@
 import type { Point } from './tracks.ts';
+import type { RiderPose } from './render-motion.ts';
 
 export const bikeParts = ['rear-wheel', 'front-wheel', 'shock', 'swingarm', 'chassis', 'fork', 'handlebar'] as const;
 export const riderParts = ['thigh', 'shin', 'torso', 'upper-arm', 'forearm', 'helmet'] as const;
@@ -14,7 +15,7 @@ type RigOptions = {
   angle: number;
   compression: number;
   wheels: { rear: Wheel; front: Wheel };
-  rider: { pose: number };
+  rider: { pose: number; motion?: RiderPose };
 };
 export type EnvironmentOptions = {
   w: number;
@@ -92,9 +93,9 @@ export function drawRig(context: Context, art: RigArt, options: RigOptions): voi
   const front = sourceWheel(wheels.front);
   const lean = Math.max(-1, Math.min(1, rider.pose));
   const bend = Math.max(0, Math.min(1, compression / .32));
-  const hip = { x: 137, y: 122 + bend * 3 };
+  const hip = { x: rider.motion?.hipX ?? 137, y: (rider.motion?.hipY ?? 122) + bend * 3 };
   const neutralTorsoAngle = Math.atan2(-43, 27);
-  const torsoAngle = neutralTorsoAngle + lean * .12 + bend * .06;
+  const torsoAngle = neutralTorsoAngle + (rider.motion?.torso ?? 0) + lean * .12 + bend * .06;
   const shoulder = {
     x: hip.x + Math.cos(torsoAngle) * Math.hypot(27, 43),
     y: hip.y + Math.sin(torsoAngle) * Math.hypot(27, 43),
@@ -135,7 +136,7 @@ export function drawRig(context: Context, art: RigArt, options: RigOptions): voi
   segment(context, art, 'upper-arm', shoulder, elbow);
   segment(context, art, 'forearm', elbow, grip);
   context.translate(neck.x, neck.y);
-  context.rotate(lean * .08 - angle * .2);
+  context.rotate((rider.motion?.head ?? 0) + lean * .08 - angle * .2);
   context.drawImage(art.helmet, -166, -70);
   context.restore();
 }

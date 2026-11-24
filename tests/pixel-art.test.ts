@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { drawRig, rigParts, tireRadius, type RigArt } from '../src/art.ts';
 import { drawContact, drawFinish } from '../src/pixel-effects.ts';
+import riderKeys from '../src/scenery/rider-motion.json' with { type: 'json' };
 
 type Matrix = [number, number, number, number, number, number];
 function commandSink() {
@@ -56,11 +57,11 @@ test('pixel rig preserves interpolated solver wheel centers and physical tire ra
 });
 
 test('pixel rider keeps hand on grip and foot on peg across lean and compression', () => {
-  for (const pose of [-2, -1, 0, 1, 2]) for (const compression of [-.5, 0, .16, .32, 1]) {
+  for (const motion of Object.values(riderKeys)) for (const pose of [-2, -1, 0, 1, 2]) for (const compression of [-.5, 0, .16, .32, 1]) {
     const sink = commandSink();
     drawRig(sink.context, art, { x: 0, y: 0, scale: 1, angle: 0, compression,
       wheels: { rear: { x: -3.5, y: -compression, angle: 0 }, front: { x: 3.5, y: -compression, angle: 0 } },
-      rider: { pose } });
+      rider: { pose, motion } });
     for (const [part, anchor] of [['forearm', [242, 103]], ['shin', [174, 190]]] as const) {
       const draw = sink.draws.find(draw => draw.source === art[part])!;
       close(point(draw.matrix, anchor[0] + draw.args[0], anchor[1] + draw.args[1]),

@@ -2,6 +2,8 @@ import { drawRig, type Art } from './art.ts';
 import { drawLocation, type CampaignArt } from './campaign-art.ts';
 import { drawContact, drawFinish, drawImpact, dustDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
 import type { Body } from './physics.ts';
+import riderKeys from './scenery/rider-motion.json' with { type: 'json' };
+import type { RiderPose } from './render-motion.ts';
 import { heightAt, type Point, type Track } from './tracks.ts';
 
 export type HudBounds = { left: number; right: number; top: number; bottom: number };
@@ -28,6 +30,12 @@ export class Renderer {
   private airSteps = 0;
   private apexY = 0;
   private impact?: Impact;
+  private riderPose: RiderPose = { ...riderKeys.neutral };
+  private riderTravel = 0;
+  private riderDrive = 0;
+  private lastLanding = -Infinity;
+  private riderGrounded = true;
+  private riderCrashed = false;
   private previousBodies: readonly Body[] | undefined;
 
   constructor(canvas: HTMLCanvasElement, art: Art, campaign: CampaignArt) {
@@ -51,6 +59,12 @@ export class Renderer {
     this.airSteps = 0;
     this.impact = undefined;
     this.cameraReady = false;
+    this.riderPose = { ...riderKeys.neutral };
+    this.riderTravel = 0;
+    this.riderDrive = 0;
+    this.lastLanding = -Infinity;
+    this.riderGrounded = true;
+    this.riderCrashed = false;
   }
 
   get crashAnimating(): boolean {
@@ -76,6 +90,14 @@ export class Renderer {
     this.previousBodies = bodies;
     if (this.reducedMotion.matches) return;
     const center = bodies[0];
+    this.riderCrashed = crashed;
+    this.riderGrounded = !!(contactMask & 6);
+    if (previous) {
+      const travel = center.x - previous[0].x;
+      const acceleration = Math.max(-1, Math.min(1, (travel - this.riderTravel) * 160));
+      this.riderDrive += (acceleration - this.riderDrive) * .14;
+      this.riderTravel = travel;
+    }
     if (crashed) {
       if (!this.crashAnimating) {
         this.impact = { x: center.x, y: center.y, born: this.time, strength: 1, crash: true };
@@ -85,6 +107,7 @@ export class Renderer {
     }
     if (!previous) return;
     if (contactMask & 6) {
+      if (this.airSteps >= 5) this.lastLanding = this.time;
       // Ignore solver contact chatter. Only a sustained flight and measurable fall throw gravel.
       const drop = this.apexY - center.y;
       if (this.airSteps >= 8 && drop > .55) {
@@ -204,6 +227,39 @@ export class Renderer {
       y: this.anchorY - (point.y - this.camera.y) * this.scale };
   }
 
+  private poseForRide(angle: number): RiderPose {
+    if (this.reducedMotion.matches) return riderKeys.neutral;
+    const landingAge = this.time - this.lastLanding;
+    let target: RiderPose;
+    let duration: number;
+    if (this.riderCrashed) {
+      target = riderKeys.crash; duration = riderKeys.crash.duration;
+    } else if (!this.riderGrounded && this.airSteps > 3) {
+      const key = this.airSteps < 14 ? riderKeys.release : riderKeys.flight;
+      target = key; duration = key.duration;
+    } else if (landingAge < riderKeys.landing.duration) {
+      target = riderKeys.landing; duration = 45;
+    } else if (landingAge < riderKeys.landing.duration + riderKeys.recovery.duration) {
+      target = riderKeys.recovery; duration = 75;
+    } else {
+      const slope = angle < 0 ? riderKeys.climb : riderKeys.descent;
+      const slopeWeight = Math.min(1, Math.abs(angle) / .65);
+      const drive = this.riderDrive < -.04 ? riderKeys.brake : riderKeys.drive;
+      const driveWeight = Math.min(.65, Math.abs(this.riderTravel) * 1.8 + Math.abs(this.riderDrive) * .5);
+      target = { ...riderKeys.neutral };
+      for (const key of ['hipX', 'hipY', 'torso', 'head'] as const) {
+        target[key] += (slope[key] - riderKeys.neutral[key]) * slopeWeight
+          + (drive[key] - riderKeys.neutral[key]) * driveWeight;
+      }
+      duration = 120;
+    }
+    const blend = 1 - Math.exp(-this.frameDelta / duration);
+    for (const key of ['hipX', 'hipY', 'torso', 'head'] as const) {
+      this.riderPose[key] += (target[key] - this.riderPose[key]) * blend;
+    }
+    return this.riderPose;
+  }
+
   private motorcycle(bodies: readonly Body[], pose: number): void {
     const center = this.screen(bodies[0]);
     const front = this.screen(bodies[1]);
@@ -224,6 +280,6 @@ export class Renderer {
       compression: -(rearLocal.y + frontLocal.y) * .5,
       wheels: { rear: { ...rearLocal, angle: -bodies[2].angle - angle },
         front: { ...frontLocal, angle: -bodies[1].angle - angle } },
-      rider: { pose } });
+      rider: { pose, motion: this.poseForRide(angle) } });
   }
 }

@@ -45,3 +45,7 @@ export class RenderMotion {
     return this.presented;
   }
 }
+
+// Joint keys exported from the saved, layered Aseprite document. These values
+// only deform the original artwork; no visual state is returned to the solver.
+export type RiderPose = { hipX: number; hipY: number; torso: number; head: number };

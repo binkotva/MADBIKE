@@ -33,7 +33,8 @@ export class Advertising {
     this.terminalGeneration = generation;
     if (phase === 'finished') this.finishes = Math.min(2, this.finishes + 1);
     else this.deaths = Math.min(2, this.deaths + 1);
-    if (phase === 'finished') this.session.waitForNext = this.eligible;
+    // Results belong to the player: ad eligibility must never dismiss them.
+    if (phase === 'finished') this.session.waitForNext = true;
   }
 
   transition(destination: () => void): void {

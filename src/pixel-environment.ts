@@ -1,4 +1,5 @@
 import type { EnvironmentOptions } from './art.ts';
+import terrainDepth from './scenery/terrain-depth.json' with { type: 'json' };
 
 export type PixelEnvironment = {
   background: HTMLImageElement;
@@ -10,21 +11,18 @@ export type PixelEnvironment = {
   soil?: HTMLImageElement;
   earth?: string;
   cedar?: HTMLImageElement;
+  atmosphere?: { image: HTMLImageElement; theme: string };
 };
 
 function plane(context: CanvasRenderingContext2D, image: HTMLImageElement,
   w: number, h: number, offset: number, top: number): void {
   const height = Math.ceil(Math.max(h, w * image.height / image.width));
   const width = Math.ceil(height * image.width / image.height);
-  // Mirror alternate copies: both boundary pixels match without blending the authored pixels.
+  // Repeat authored orientation; mirroring creates obvious paired trees at the seam.
   const first = Math.floor(offset / width);
   for (let index = first; index <= Math.ceil((offset + w) / width); index++) {
     context.save();
     context.translate(Math.round(index * width - offset), Math.round(top));
-    if (Math.abs(index % 2) === 1) {
-      context.translate(width, 0);
-      context.scale(-1, 1);
-    }
     context.drawImage(image, 0, 0, width, height);
     context.restore();
   }
@@ -61,9 +59,15 @@ function forestBackdrop(ctx: CanvasRenderingContext2D, art: PixelEnvironment,
   }
 
   if (art.clouds) {
-    const drift = Math.round(elapsedMs / 1000 * 2.4 * sx);
-    for (let x = tileLeft(offset - drift, width); x < w; x += width) {
-      ctx.drawImage(art.clouds, x, 0, width, art.clouds.height * sy);
+    // Each native layer has its own drift, so the sky stays alive while the bike rests.
+    const banks = [[24, 28, 225, 58, 3.4], [286, 14, 110, 34, 2.1],
+      [442, 61, 110, 34, 4.2], [592, 99, 92, 33, 2.8]] as const;
+    for (const [bx, by, bw, bh, speed] of banks) {
+      const drift = elapsedMs / 1000 * speed * sx;
+      for (let x = tileLeft(offset - drift, width); x < w; x += width) {
+        ctx.drawImage(art.clouds, bx, by, bw, bh,
+          Math.round(x + bx * sx), Math.round(by * sy), bw * sx, bh * sy);
+      }
     }
   }
 
@@ -90,6 +94,25 @@ function cityPlane(context: CanvasRenderingContext2D, art: PixelEnvironment,
     // This asset already contains its mirrored continuation; repeat it only in X.
     context.drawImage(image, 0, 0, image.width, art.city.opaqueHeight,
       Math.round(index * width - offset), 0, width, height);
+  }
+}
+
+function chapterAtmosphere(ctx: CanvasRenderingContext2D,
+  atmosphere: NonNullable<PixelEnvironment['atmosphere']>, options: EnvironmentOptions, elapsedMs: number): void {
+  const { w, h, camera, scale } = options;
+  const { theme, image } = atmosphere;
+  const pixel = Math.max(1, Math.min(w, h) / 420);
+  const size = 64 * pixel;
+  const period = size * (theme === 'alpine' ? 2.2 : 3.6);
+  const frame = Math.floor(elapsedMs / 100) % 16;
+  const top = h * (theme === 'coast' ? .58 : theme === 'glacier' ? .44 : theme === 'volcanic' ? .48 : .28);
+  const bands = theme === 'alpine' ? 3 : theme === 'autumn' ? 2 : 1;
+  for (let band = 0; band < bands; band++) {
+    const offset = camera * scale * .10 + band * period * .37;
+    for (let x = tileLeft(offset, period); x < w; x += period) {
+      ctx.drawImage(image, 0, ((frame + band * 5) % 16) * 64, 64, 64,
+        Math.round(x), Math.round(top + band * size * 1.6), size, size);
+    }
   }
 }
 
@@ -146,44 +169,11 @@ function cityViaduct(ctx: CanvasRenderingContext2D, options: EnvironmentOptions)
   }
 }
 
-// A tall asymmetric spur can expose the ravine through a rock window. Low rolls stay solid.
-function rockWindows({ w, h, ground, scale, terrainOriginX }: EnvironmentOptions) {
-  const windows = [];
-  const pitch = 56 * scale;
-  const offset = terrainOriginX - 12 * scale;
-  for (let i = Math.floor((-offset - 20 * scale) / pitch); ; i++) {
-    const x = offset + i * pitch;
-    if (x - 20 * scale > w) break;
-    const crest = ground(x);
-    const left = ground(x - 21 * scale) - crest;
-    const right = ground(x + 21 * scale) - crest;
-    const relief = Math.max(left, right);
-    if (relief < 14 * scale || Math.min(left, right) > relief * .45 || Math.min(left, right) < -8 * scale) continue;
-    const direction = left >= right ? 1 : -1;
-    const point = (u: number, depth: number) => {
-      const px = x + u * direction * scale;
-      return { x: px, y: Math.max(ground(px) + 6.5 * scale, crest + depth * scale) };
-    };
-    const roof = [point(-19.9, 24), point(-17.8, 21.4), point(-17.1, 18.2), point(-14, 17.4),
-      point(-12, 12.7), point(-9.7, 12.4),
-      point(-7, 9.2), point(-3.5, 8.7), point(.4, 7.1), point(4.9, 7.7),
-      point(6.2, 10.9), point(8.7, 11.8), point(9.1, 14.5), point(11.7, 15.3),
-      point(11.4, 20.7), point(12.9, 23.2)];
-    const floor = Math.max(23, Math.min(39, relief / scale + 16));
-    if (Math.min(...roof.map(p => p.y)) > h || crest + (floor + 8) * scale < 0) continue;
-    windows.push({ roof, floor: [point(14.9, floor - 2), point(11, floor - 1.6),
-      point(7.8, floor - 3.7), point(4, floor - 3.3), point(-1, floor + .3),
-      point(-6, floor + .8), point(-10.7, floor + 3.2), point(-16, floor + 3.8),
-      point(-20.8, floor + 6), point(-20.1, floor + 2.4),
-      point(-21, floor - .3), point(-19.5, floor - 3.4), point(-19.8, floor - 6.5)] });
-  }
-  return windows;
-}
-
-// Bedrock is world-aligned. Only the thin layer of worn soil follows the wheel surface.
+// Native Aseprite lower-edge pixels define the rock depth. The solver contact line
+// is never shifted: only the previously opaque region below it becomes open valley.
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   options: EnvironmentOptions, earth?: string): void {
-  const { w, h, scale, contour, terrainOriginX, terrainOriginY } = options;
+  const { w, h, scale, contour, ground, terrainOriginX, terrainOriginY, scene } = options;
   const top = Math.floor(Math.min(...contour.map(p => p.y)));
   if (top >= h) return;
   const texel = Math.max(.6, scale * .155);
@@ -191,59 +181,43 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   const rows = earth ? atlas.height : 384;
   const width = Math.round(atlas.width * texel);
   const height = Math.round(rows * texel);
-  const firstY = Math.max(0, top);
-  const startX = Math.round(terrainOriginX) + Math.floor(-Math.round(terrainOriginX) / width) * width;
-  const startY = Math.round(terrainOriginY) + Math.floor((firstY - Math.round(terrainOriginY)) / height) * height;
+  const startX = Math.floor(terrainOriginX) + Math.floor(-terrainOriginX / width) * width;
+  const startY = Math.floor(terrainOriginY) + Math.floor((Math.max(0, top) - terrainOriginY) / height) * height;
+  const lower = [];
+  // Sample in world space so camera motion cannot reshape the edge or slide its texture.
+  const step = Math.max(2, 3 * texel);
+  const first = Math.floor((-terrainOriginX - step) / step);
+  const last = Math.ceil((w + step - terrainOriginX) / step);
+  for (let sample = first; sample <= last; sample++) {
+    const x = terrainOriginX + sample * step;
+    const source = Math.floor(sample * step / texel + scene * 137 + 1e-7);
+    const index = ((source % terrainDepth.length) + terrainDepth.length) % terrainDepth.length;
+    lower.push({ x, y: ground(x) + terrainDepth[index] * texel * .74 });
+  }
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(contour[0].x, h + 1);
-  for (const point of contour) ctx.lineTo(point.x, point.y);
-  ctx.lineTo(contour[contour.length - 1].x, h + 1);
+  ctx.moveTo(contour[0].x, contour[0].y);
+  for (const point of contour.slice(1)) ctx.lineTo(point.x, point.y);
+  for (const point of lower.slice().reverse()) ctx.lineTo(point.x, point.y);
   ctx.closePath();
-  const windows = earth ? [] : rockWindows(options);
-  for (const { roof, floor } of windows) {
-    ctx.moveTo(roof[0].x, roof[0].y);
-    for (const point of [...roof.slice(1), ...floor]) ctx.lineTo(point.x, point.y);
-    ctx.closePath();
-  }
-  ctx.clip('evenodd');
+  ctx.clip();
   if (earth) {
     ctx.fillStyle = earth;
     ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = .22;
+    ctx.globalAlpha = .35;
   }
   for (let y = startY; y < h; y += height) {
     for (let x = startX; x < w; x += width) {
       ctx.drawImage(atlas, 0, sourceY, atlas.width, rows, x, y, width, height);
     }
   }
+  ctx.globalAlpha = .23;
+  ctx.strokeStyle = '#1c2d35';
+  ctx.lineWidth = Math.max(1, scale * .3);
+  ctx.beginPath();
+  lower.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
+  ctx.stroke();
   ctx.restore();
-
-  for (const { roof } of windows) {
-    // The near lip breaks along the joints, with reflected light on the lower planes.
-    for (let i = 1; i < roof.length; i++) {
-      const a = roof[i - 1], b = roof[i];
-      const depthA = i === 1 ? 0 : (.65 + ((i - 1) % 4) * .36) * scale;
-      const depthB = i === roof.length - 1 ? 0 : (.65 + (i % 4) * .36) * scale;
-      ctx.fillStyle = ['#3b4548', '#414b4c', '#364248', '#41494a'][i % 4];
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y - scale * .2);
-      ctx.lineTo(b.x, b.y - scale * .2);
-      ctx.lineTo(b.x, b.y + depthB);
-      ctx.lineTo(a.x, a.y + depthA);
-      ctx.closePath();
-      ctx.fill();
-      if (i % 3 === 1) {
-        ctx.fillStyle = '#535951';
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y - scale * .5);
-        ctx.lineTo(b.x, b.y - scale * 1.9);
-        ctx.lineTo(b.x - (b.x - a.x) * .18, b.y - scale * .85);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-  }
 }
 
 const verges = [
@@ -321,6 +295,7 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
   } else {
     plane(ctx, art.background, w, h, camera * scale * .10, 0);
+    if (art.atmosphere) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
     if (art.near) plane(ctx, art.near, w, h, camera * scale * .46, h * .14);
     if (art.soil) naturalSlope(ctx, art.soil, options, art.earth ?? '#65594e');
   }

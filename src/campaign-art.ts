@@ -50,19 +50,21 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
 async function loadEnvironment(name: string): Promise<PixelEnvironment> {
   const city = name === 'dusk';
   const forest = name === 'forest';
-  const [background, near, road, edge, soil, clouds, whitewater, cedar] = await Promise.all([
+  const [background, near, road, edge, soil, clouds, whitewater, cedar, atmosphere] = await Promise.all([
     forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
-      : loadImage(city ? 'city-v2/night-backdrop' : `pixel-v6/environments/${name}-background`),
+      : city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${name}-background.webp`, import.meta.url).href),
     forest ? imageFrom(new URL('./scenery/cedar-grove.png', import.meta.url).href)
-      : city ? undefined : loadImage(`pixel-v6/environments/${name}-near`),
+      : city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-near.webp`, import.meta.url).href),
     city ? loadImage('city-v2/night-road') : undefined,
     forest || city ? undefined : loadImage(`pixel-v6/terrain/${name}-edge-1`),
     forest || city ? undefined : loadImage(`pixel-v6/terrain/${name}-soil`),
     forest ? imageFrom(new URL('./scenery/forest-clouds.webp', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/whitewater.png', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/cedar-trail.png', import.meta.url).href) : undefined,
+    forest || city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-motion.png`, import.meta.url).href),
   ]);
   return { background, near, clouds, whitewater, edge, cedar, soil,
+    atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
     earth: soil ? locations[names.indexOf(name)].earth : undefined,
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road } } : {}) };
 }
@@ -80,7 +82,9 @@ export async function loadCampaignArt(base: Art, selected: LookId = 0, firstChap
       [id, id === selected ? base : await loadRiderArt(id, base)])),
     firstChapter === undefined ? Promise.all(names.map((_, index) => loadChapter(index))) : loadChapter(firstChapter),
     Promise.all(['earth', 'sand', 'snow'].map(name => loadImage(`pixel-v6/effects/dust-${name}-sheet`))),
-    Promise.all(['forest', 'canyon', 'alpine'].map(name => loadImage(`pixel-v6/effects/finish-${name}-sheet`))),
+    Promise.all(['forest', 'canyon', 'alpine'].map(name => name === 'forest'
+      ? imageFrom(new URL('./scenery/redesign/finish-forest.png', import.meta.url).href)
+      : loadImage(`pixel-v6/effects/finish-${name}-sheet`))),
   ]);
   return { riders: new Map(riders), environments, loadChapter, effects: { dust, finish } };
 }

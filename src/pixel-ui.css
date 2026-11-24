@@ -51,6 +51,23 @@
 .menu-bottom { position: static; width: auto; padding-top: 12px; }
 .menu-notices { left: 32px; bottom: 8px; top: auto; width: 36%; max-width: 36%; font-size: 12px; }
 .hud-brand { display: none; }
+.route-progress { position: absolute; top: calc(max(20px, env(safe-area-inset-top)) + 76px); right: max(20px, env(safe-area-inset-right)); width: 360px; padding: 6px 10px 8px; background: #09151fe8; color: #eee9ca; pointer-events: none; font: 400 18px/20px Tiny5, sans-serif; }
+.route-progress[hidden] { display: none; }
+.route-progress-label { display: flex; justify-content: space-between; gap: 8px; padding-right: 20px; }
+.route-progress-bar { position: relative; height: 4px; margin: 5px 2px 0; background: #3a4d5e; }
+.route-progress-bar i { display: block; width: 0; height: 100%; background: #ffda41; }
+.route-progress-bar span { position: absolute; right: -2px; bottom: 0; font-size: 16px; }
+.route-minimap { display: none; width: 100%; height: 48px; margin-top: 4px; overflow: visible; }
+.route-minimap path { fill: none; stroke: #89989a; stroke-width: 2; }
+.route-minimap circle { fill: #ffda41; stroke: #09151f; stroke-width: 2; }
+.route-progress[data-mode='minimap'] .route-minimap { display: block; }
+.route-progress[data-mode='minimap'] .route-progress-bar { display: none; }
+@media (max-width: 500px) {
+  .route-progress { right: auto; left: 50%; transform: translateX(-50%); width: min(360px, calc(100vw - 16px)); }
+}
+@media (orientation: landscape) and (max-height: 450px) {
+  .route-progress { padding-block: 2px 6px; }
+}
 .instrument { left: auto; right: 20px; top: 20px; width: 360px; height: 68px; }
 /* Absolute children start at the padding edge, inside the 6px border. */
 .route { left: 10px; top: 0; width: 180px; color: #09151f; }
@@ -154,6 +171,10 @@ kbd {
 .rider-option.chosen { background: #5a7081; color: var(--paper); }
 .control:disabled { background: #5a7081; color: #263746; opacity: 1; }
 .control:active:not(:disabled), button.rider-option:active:not(:disabled) { background: #405767; }
+.finished-panel .control.primary:not(:disabled),
+.rank-course-actions .control.primary:not(:disabled) { background: var(--paper); color: #09151f; }
+.finished-panel .control.primary:active:not(:disabled),
+.rank-course-actions .control.primary:active:not(:disabled) { background: #ffda41; color: #09151f; }
 /* Automatic focus preserves activation without decorating the whole control.
    Tab navigation marks only the label, or a small point for icon-only actions. */
 .control:focus-visible, .rider-option:focus-visible, .level-row:focus-visible,
@@ -192,6 +213,10 @@ kbd {
 .panel .result-caption { text-align: center; }
 .panel .result-caption p { font-size: 20px; line-height: 24px; }
 .panel .result-value { margin-top: 4px; font-size: 44px; line-height: 48px; }
+.panel .finish-best { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 6px 16px; padding: 10px; color: #c3cdca; background: #09151f; font: 400 20px/24px Tiny5, sans-serif; }
+.panel .finish-best time { font-size: 30px; line-height: 32px; white-space: nowrap; }
+.panel .finish-best.is-best { color: #ffda41; box-shadow: inset 3px 0 #ffda41; }
+.panel.panel.finished-panel .dialog-art { height: 112px; }
 .panel.panel .dialog-art { width: 100%; height: 156px; }
 .panel.panel.ad-pending .dialog-art, .panel.panel.error-panel .dialog-art { display: none; }
 .panel.panel .panel-actions { display: grid; gap: 12px; }

@@ -13,6 +13,7 @@ import { KeyboardContext, desktopKeyboard } from './keyboard-context.ts';
 import { bindRideInput } from './ride-input.ts';
 import { Renderer } from './renderer.ts';
 import { HudGeometry } from './hud-geometry.ts';
+import { RouteProgress } from './route-progress.ts';
 import type { RigArt } from './art.ts';
 import { Scheduler } from './scheduler.ts';
 import { RenderMotion } from './render-motion.ts';
@@ -79,7 +80,12 @@ const riderRoot = element('rider-menu');
 const musicButton = element<HTMLButtonElement>('music');
 const canvas = element<HTMLCanvasElement>('scene');
 const clock = element('clock');
-const cameraObstacles = [...document.querySelectorAll<HTMLElement>('.hud-brand, .instrument')];
+const routeProgress = new RouteProgress();
+document.querySelector('.hud')!.append(routeProgress.element);
+if (import.meta.env.MODE === 'stage' && stage) {
+  routeProgress.setMode(location.hash === '#minimap' ? 'minimap' : 'distance');
+}
+const cameraObstacles = [...document.querySelectorAll<HTMLElement>('.hud-brand, .instrument'), routeProgress.element];
 const hudGeometry = new HudGeometry(canvas, cameraObstacles);
 const sceneRedraw = new SceneRedraw();
 function invalidateScene(): void {
@@ -443,6 +449,7 @@ function action(name: string): void {
     return;
   }
   if (name === 'finish-ranking' && session.phase === 'finished') {
+    menu.dataset.returnToFinish = 'true';
     session.openLevels();
     page = Math.floor(session.level / 10);
     savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
@@ -454,6 +461,7 @@ function action(name: string): void {
     return;
   }
   if ((name === 'ranking' || name === 'personal') && session.selecting) {
+    menu.dataset.returnToFinish = 'false';
     savedTrackPosition = trackPosition();
     trackReturnAction = name;
     const group = tracks.slice(page * 10, page * 10 + 10);
@@ -465,6 +473,16 @@ function action(name: string): void {
     return;
   }
   if (name === 'rank-back' && session.selecting) {
+    if (menu.dataset.returnToFinish === 'true' && session.phase === 'finished') {
+      menu.dataset.returnToFinish = 'false';
+      menuPage = 'tracks';
+      session.resume();
+      overlayKey = '';
+      renderHud();
+      panel.querySelector<HTMLButtonElement>('[data-action="finish-ranking"]')?.focus({ preventScroll: true });
+      updateMusic();
+      return;
+    }
     openMenuPage('tracks');
     restoreTrackPosition(savedTrackPosition);
     menu.querySelector<HTMLButtonElement>(`[data-action="${trackReturnAction}"]`)?.focus({ preventScroll: true });
@@ -497,6 +515,10 @@ function action(name: string): void {
     return;
   }
   if (name === 'next' && session.finishReady) { transition(() => session.next()); return; }
+  if (name === 'finish-retry' && session.phase === 'finished' && session.finishReady) {
+    transition(() => session.selectLevel(session.level));
+    return;
+  }
   if (name === 'retry' && session.phase === 'crashed') { transition(() => session.retry()); return; }
   if (name === 'retry') session.retry();
   if (name === 'pause') session.togglePause();
@@ -600,8 +622,16 @@ function renderHud(): void {
   } else if (session.phase === 'crashed') {
     content = `${heading(t('crash.title'))}<div class="panel-actions">${button(t('action.restart'), 'retry', true)}${button(t('action.tracks'), 'levels')}</div>`;
   } else if (session.phase === 'finished') {
-    content = `${heading(t('finish.title'))}${earned.length ? rewardMarkup() : riderIllustration('dialog-art')}
-      ${recordsWarning(records.persistent)}<div class="panel-actions">${session.waitForNext ? `<button class="control primary" data-action="next" ${!session.finishReady || advertising.busy ? 'disabled' : ''}><span>${t('action.next')}</span></button>` : `<p class="auto-next" role="status">${t(session.level === 99 ? 'hud.final_auto' : 'hud.next_auto')}</p>`}${button(t('tracks.finish_ranking'), 'finish-ranking')}</div>`;
+    const best = records.get(tracks[session.level].id);
+    const matchedBest = best !== undefined && session.elapsedMs <= best;
+    const bestLabel = locale === 'ru' ? 'Лучшее на трассе' : 'Track best';
+    const resultLabel = locale === 'ru' ? 'Лучшее время!' : 'Personal best!';
+    const ready = session.finishReady && !advertising.busy;
+    content = `${heading(t('finish.title'))}<div class="finish-best${matchedBest ? ' is-best' : ''}"><span>${matchedBest ? resultLabel : bestLabel}</span><time>${best === undefined ? '—' : formatTime(best)}</time></div>
+      ${earned.length ? rewardMarkup() : riderIllustration('dialog-art')}
+      ${recordsWarning(records.persistent)}<div class="panel-actions"><button class="control primary" data-action="next" ${ready ? '' : 'disabled'}><span>${t('action.next')}</span></button>
+      ${button(t('tracks.finish_ranking'), 'finish-ranking')}
+      <div class="action-pair"><button class="control secondary" data-action="finish-retry" ${ready ? '' : 'disabled'}><span>${locale === 'ru' ? 'Ещё раз' : 'Retry'}</span></button>${button(t('action.tracks'), 'levels')}</div></div>`;
   } else if (session.phase === 'complete') {
     const results = [...session.results].map(([index, value]) => `<li><span class="number">${String(index + 1).padStart(2, '0')}</span><span>${escapeText(courseName(tracks[index].id, locale))}</span><time>${formatTime(value)}</time></li>`).join('');
     content = `${heading(t(session.results.size === 100 ? 'complete.all_title' : 'complete.title'), false)}<p class="campaign-total">${t('complete.count', { runCount: session.results.size })}</p><ol class="results" tabindex="0" aria-label="${t('a11y.results')}">${results}</ol>${recordsWarning(records.persistent)}<div class="panel-actions">${button(t('action.replay'), 'replay', true)}${button(t('action.tracks'), 'levels')}</div>`;
@@ -650,14 +680,8 @@ function frame(now: number): void {
       if (finish) {
         const id = tracks[finish.level].id;
         lastFinishId = id;
-        const firstWin = records.completed === 0;
         earned = records.finish(id, finish.time);
         ranking.finish(id, finish.time, replayInputs);
-        if (firstWin) {
-          menuPage = 'tracks';
-          session.openLevels();
-          page = Math.floor(finish.level / 10);
-        }
       }
       advertising.observe();
       renderer.observe(physics.bodies, physics.core.wheelContactMask, tracks[session.level],
@@ -669,6 +693,8 @@ function frame(now: number): void {
   // Reuse geometry until viewport, content, font or state changes invalidate it.
   const scene = session.simulating ? motion.sample(scheduler.fraction)
     : wasSimulating ? motion.sample(1) : motion.frame;
+  routeProgress.setTrack(tracks[session.level]);
+  routeProgress.update(scene.bodies[0].x, session.simulating);
   if (sceneRedraw.shouldDraw(wasSimulating || crashVisible, document.hidden)) {
     renderer.draw(tracks[session.level], scene.bodies, scene.pose, hudGeometry.read());
   }
@@ -915,6 +941,13 @@ async function start(): Promise<void> {
     await document.fonts.load('400 30px Tiny5');
     campaignArt = await loadCampaignArt(art, records.selected, Math.floor(session.level / 10));
     renderer = new Renderer(canvas, art, campaignArt);
+    if (import.meta.env.MODE === 'stage' && stage) {
+      const { mountStageAudit } = await import('./stage-audit.ts');
+      mountStageAudit({ tracks, archive, art, gameCanvas: canvas,
+        onOpen: () => { session.paused = true; clearInput(); renderHud(); },
+        onClose: () => { invalidateScene(); renderHud(); },
+      });
+    }
     riderMenu = new RiderMenu(riderRoot, records, campaignArt, selected => {
       renderer.setArt(selected);
       invalidateScene();

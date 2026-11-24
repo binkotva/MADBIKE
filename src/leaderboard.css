@@ -67,6 +67,12 @@
 .rider-nameplate:focus-visible, .rider-name-dialog :is(button,input):focus-visible,
 .rank-course:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
 .rank-pass .rider-nameplate { padding: 0; }
+.rank-identity-help { margin: 8px 0 0; color: var(--muted-text); font-size: 18px; line-height: 1.2; }
+.rank-context { margin: 16px 0 0; padding: 10px 12px; border-left: 3px solid var(--yellow); background: var(--row); font: 400 24px/1.15 Tiny5, sans-serif; overflow-wrap: anywhere; }
+.rank-course-actions { display: grid; gap: 6px; margin-top: 16px; }
+.rank-pass .rank-course-actions .control { display: flex; width: 100%; min-height: 48px; }
+.rank-pass .rank-course-actions .control[hidden] { display: none; }
+.rank-rows[aria-busy='true'] { opacity: .6; }
 .rank-course-info { border-top: 2px solid var(--divider); margin-top: 12px; padding-top: 12px; }
 .rank-course {
   display: block; width: 100%; min-width: 0; min-height: 44px; margin: 4px 0 12px;
@@ -157,7 +163,12 @@
   .rank-title { margin: 0 0 6px; font-size: 30px; }
   .rank-grid { gap: 12px; }
   .rank-pass { padding: 10px; }
+  .rank-identity-help { display: none; }
+  .rank-pass .rider-nameplate { min-height: 44px; }
   .rank-course-info { margin-top: 6px; padding-top: 6px; }
+  .rank-course { margin-bottom: 4px; }
+  .rank-course-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 8px; }
+  .rank-pass .rank-course-actions .control { height: auto; min-height: 48px; padding: 6px; font-size: 18px; line-height: 20px; }
   .rank-columns { padding-top: 8px; }
 }
 

@@ -1,0 +1,130 @@
+{ "frames": [
+   {
+    "filename": "rider-motion 0.aseprite",
+    "frame": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 160
+   },
+   {
+    "filename": "rider-motion 1.aseprite",
+    "frame": { "x": 371, "y": 0, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 160
+   },
+   {
+    "filename": "rider-motion 2.aseprite",
+    "frame": { "x": 742, "y": 0, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 160
+   },
+   {
+    "filename": "rider-motion 3.aseprite",
+    "frame": { "x": 1113, "y": 0, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 160
+   },
+   {
+    "filename": "rider-motion 4.aseprite",
+    "frame": { "x": 1484, "y": 0, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 160
+   },
+   {
+    "filename": "rider-motion 5.aseprite",
+    "frame": { "x": 0, "y": 265, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 90
+   },
+   {
+    "filename": "rider-motion 6.aseprite",
+    "frame": { "x": 371, "y": 265, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 160
+   },
+   {
+    "filename": "rider-motion 7.aseprite",
+    "frame": { "x": 742, "y": 265, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 100
+   },
+   {
+    "filename": "rider-motion 8.aseprite",
+    "frame": { "x": 1113, "y": 265, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 180
+   },
+   {
+    "filename": "rider-motion 9.aseprite",
+    "frame": { "x": 1484, "y": 265, "w": 371, "h": 265 },
+    "rotated": false,
+    "trimmed": false,
+    "spriteSourceSize": { "x": 0, "y": 0, "w": 371, "h": 265 },
+    "sourceSize": { "w": 371, "h": 265 },
+    "duration": 160
+   }
+ ],
+ "meta": {
+  "app": "https://www.aseprite.org/",
+  "version": "1.3.18.6-dev",
+  "image": "rider-poses.png",
+  "format": "RGBA8888",
+  "size": { "w": 1855, "h": 530 },
+  "scale": "1",
+  "frameTags": [
+   { "name": "neutral", "from": 0, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "drive", "from": 1, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "brake", "from": 2, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "climb", "from": 3, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "descent", "from": 4, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "release", "from": 5, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "flight", "from": 6, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "landing", "from": 7, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "recovery", "from": 8, "to": 9, "direction": "forward", "color": "#000000ff" },
+   { "name": "crash", "from": 9, "to": 9, "direction": "forward", "color": "#000000ff" }
+  ],
+  "layers": [
+   { "name": "rear-wheel", "opacity": 255, "blendMode": "normal" },
+   { "name": "front-wheel", "opacity": 255, "blendMode": "normal" },
+   { "name": "shock", "opacity": 255, "blendMode": "normal" },
+   { "name": "swingarm", "opacity": 255, "blendMode": "normal" },
+   { "name": "chassis", "opacity": 255, "blendMode": "normal" },
+   { "name": "fork", "opacity": 255, "blendMode": "normal" },
+   { "name": "handlebar", "opacity": 255, "blendMode": "normal" },
+   { "name": "thigh", "opacity": 255, "blendMode": "normal" },
+   { "name": "shin", "opacity": 255, "blendMode": "normal" },
+   { "name": "torso", "opacity": 255, "blendMode": "normal", "cels": [{ "frame": 0, "data": "{\"duration\": 160, \"head\": 0, \"hipX\": 137, \"hipY\": 122, \"name\": \"neutral\", \"torso\": 0}" }, { "frame": 1, "data": "{\"duration\": 160, \"head\": -0.02, \"hipX\": 133, \"hipY\": 124, \"name\": \"drive\", \"torso\": 0.11}" }, { "frame": 2, "data": "{\"duration\": 160, \"head\": 0.029999999999999999, \"hipX\": 145, \"hipY\": 124, \"name\": \"brake\", \"torso\": -0.059999999999999998}" }, { "frame": 3, "data": "{\"duration\": 160, \"head\": -0.050000000000000003, \"hipX\": 145, \"hipY\": 117, \"name\": \"climb\", \"torso\": 0.14999999999999999}" }, { "frame": 4, "data": "{\"duration\": 160, \"head\": 0.050000000000000003, \"hipX\": 127, \"hipY\": 121, \"name\": \"descent\", \"torso\": -0.12}" }, { "frame": 5, "data": "{\"duration\": 90, \"head\": -0.02, \"hipX\": 133, \"hipY\": 113, \"name\": \"release\", \"torso\": -0.040000000000000001}" }, { "frame": 6, "data": "{\"duration\": 160, \"head\": 0.029999999999999999, \"hipX\": 131, \"hipY\": 115, \"name\": \"flight\", \"torso\": -0.089999999999999997}" }, { "frame": 7, "data": "{\"duration\": 100, \"head\": 0.070000000000000007, \"hipX\": 143, \"hipY\": 133, \"name\": \"landing\", \"torso\": 0.17999999999999999}" }, { "frame": 8, "data": "{\"duration\": 180, \"head\": -0.029999999999999999, \"hipX\": 136, \"hipY\": 119, \"name\": \"recovery\", \"torso\": 0.029999999999999999}" }, { "frame": 9, "data": "{\"duration\": 160, \"head\": 0.16, \"hipX\": 149, \"hipY\": 126, \"name\": \"crash\", \"torso\": 0.33000000000000002}" }] },
+   { "name": "upper-arm", "opacity": 255, "blendMode": "normal" },
+   { "name": "forearm", "opacity": 255, "blendMode": "normal" },
+   { "name": "helmet", "opacity": 255, "blendMode": "normal" }
+  ],
+  "slices": [
+  ]
+ }
+}

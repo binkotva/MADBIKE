@@ -30,9 +30,15 @@ test('separate capped counters qualify FF/DD/FDF, not FD; terminal notifications
   assert.equal(ads.deaths, 0);
 });
 
-test('eligible finish holds for 1200 unpaused ms, then waits for one action; level 100 ends', () => {
+test('every finish remains readable until an action, while ads still gate eligible transitions', () => {
   const { ads, session, terminal, callbacks } = fixture();
-  terminal('F'); session.present(1200); assert.equal(session.level, 1);
+  terminal('F'); session.present(1200); session.present(9000);
+  assert.equal(session.level, 0);
+  assert.equal(session.phase, 'finished');
+  assert.equal(session.results.get(0), 20);
+  ads.transition(() => session.next());
+  assert.equal(session.level, 1);
+  assert.equal(callbacks.length, 0);
   terminal('F', 99);
   session.present(400); session.paused = true; session.present(9000);
   session.paused = false; session.suspensions.add('platform'); session.present(9000);

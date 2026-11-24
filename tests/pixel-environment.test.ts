@@ -7,7 +7,7 @@ function image(width: number, height: number): HTMLImageElement {
   return { width, height } as HTMLImageElement;
 }
 
-function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number) {
+function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string) {
   const draws: { image: unknown; args: number[] }[] = [];
   const fills: number[][] = [];
   const transforms: number[][] = [];
@@ -20,16 +20,17 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     save() { depth++; }, restore() { depth--; },
     translate() {}, scale(...args: number[]) { scales.push(args); },
     beginPath() { path = []; }, moveTo(x: number, y: number) { path.push([x, y]); },
-    lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {},
+    lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {}, stroke() {},
     clip() { clips.push(path); },
     transform(...args: number[]) { transforms.push(args); },
     fillRect(...args: number[]) { fills.push(args); },
     drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args }); },
   };
   const art: PixelEnvironment = {
+    ...(atmosphereTheme ? { atmosphere: { image: image(64, 1024), theme: atmosphereTheme } } : {}),
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
     ...(cedar ? { background: image(710, 470), near: image(1200, 470),
-      cedar: image(1024, 456), clouds: image(710, 96), whitewater: image(160, 1600) } : {}),
+      cedar: image(1024, 456), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road: image(1672, 470) } }
       : { soil: image(256, 256), earth: '#634737' }),
   };
@@ -85,23 +86,30 @@ function calls(result: ReturnType<typeof render>, key: keyof PixelEnvironment) {
   return result.draws.filter(draw => draw.image === result.art[key]).map(draw => draw.args);
 }
 
-test('the sky drifts as one upright panorama at its painted scale', () => {
+test('four upright cloud banks drift independently while the stationary landscape stays fixed', () => {
   for (const [w, h] of [[390, 844], [844, 390], [1920, 1080]]) {
     for (const camera of [-2210, 0, 5530]) {
       const still = render(false, w, h, camera, h, 0, true);
       const later = render(false, w, h, camera, h, 6000, true);
       const back = calls(still, 'background');
       const clouds = calls(still, 'clouds');
-      assert.deepEqual(clouds.map(c => c.slice(0, 3)), back.map(c => c.slice(0, 3)));
-      assert.equal(clouds[0][3], 96 * (back[0][3] / 470));
+      const groups = [...new Set(clouds.map(c => c[0]))];
+      assert.equal(groups.length, 4);
       assert.deepEqual(still.scales, []);
       const width = back[0][2];
-      const drift = Math.round(6 * 2.4 * (width / 710));
       const moved = calls(later, 'clouds');
-      assert.equal((moved[0][0] - clouds[0][0] - drift) % width || 0, 0);
-      assert.ok(moved[0][0] <= 0 && moved.at(-1)![0] + width >= w);
-      assert.ok(moved.length <= Math.ceil(w / width) + 1);
-      for (let i = 1; i < moved.length; i++) assert.equal(moved[i][0], moved[i - 1][0] + width);
+      const drifts = groups.map(group => {
+        const before = clouds.filter(c => c[0] === group);
+        const after = moved.filter(c => c[0] === group);
+        assert.ok(after.length >= 1 && after.length <= Math.ceil(w / width) + 1);
+        assert.deepEqual(before[0].slice(0, 4), after[0].slice(0, 4), 'the authored bank is not reshaped');
+        assert.equal(after[0][5], before[0][5], 'bank height stays stable');
+        assert.ok(Math.abs(after[0][6] / after[0][2] - width / 710) < 1e-10, 'source pixel scale matches the panorama');
+        for (let i = 1; i < after.length; i++) assert.ok(Math.abs(after[i][4] - after[i-1][4] - width) <= 1);
+        return ((after[0][4] - before[0][4]) % width + width) % width;
+      });
+      assert.ok(drifts.every(d => d > 0 && d < width * .1), 'all four banks drift at rest');
+      assert.equal(new Set(drifts).size, 4, 'banks do not move as one rigid panorama');
       assert.deepEqual(calls(still, 'background'), calls(later, 'background'));
       assert.deepEqual(calls(still, 'near'), calls(later, 'near'));
     }
@@ -163,8 +171,15 @@ test('the forest cut follows the solver contour, with stable rock and a compact 
   for (const slope of [-1.7, 0, .85]) {
     for (const camera of [-71, 0, 103]) {
       const { draws, art, clips, options, transforms } = render(false, 390, 844, camera, 370, 0, true, slope);
-      const { contour, scale, h } = options;
-      assert.deepEqual(clips, [[[contour[0].x, h + 1], ...contour.map(p => [p.x, p.y]), [contour[1].x, h + 1]]]);
+      const { contour, scale, ground } = options;
+      assert.equal(clips.length, 1);
+      assert.deepEqual(clips[0].slice(0, contour.length), contour.map(p => [p.x, p.y]));
+      const lower = clips[0].slice(contour.length);
+      assert.ok(lower.length > 10);
+      for (const [x,y] of lower) {
+        assert.ok(y - ground(x) >= 5 * scale, 'contact edge retains substantial solid rock');
+        assert.ok(y - ground(x) < 13 * scale, 'cutaway leaves the lower valley open');
+      }
       const rocks = draws.filter(d => d.image === art.cedar && d.args[1] === 40);
       assert.ok(rocks.length > 0 && rocks.length <= 20);
       const tread = draws.filter(d => d.image === art.cedar && d.args[1] === 0);
@@ -176,18 +191,20 @@ test('the forest cut follows the solver contour, with stable rock and a compact 
 });
 
 
-test('a tall forest shoulder can frame the valley, keeping solid rock below every tyre position', () => {
+test('the lower cutaway is anchored to the world as a tall shoulder moves across the camera', () => {
   const floor = (x: number) => Math.min(360, Math.max(200, 200 + (210 - x) * 1.5));
   const openings = [0, 13].map(camera => {
     const worldOffset = camera * 5;
     const ground = (x: number) => floor(x + worldOffset);
     const { clips } = render(false, 390, 600, camera, 300, 0, true, 0, ground);
-    const opening = clips[0].slice(4);
+    const opening = clips[0].slice(2);
     assert.ok(opening.length > 10);
-    for (const [x, y] of opening) assert.ok(y >= ground(x) + 6.5 * 5);
-    return opening.map(([x, y]) => [x + worldOffset, y]);
+    for (const [x, y] of opening) assert.ok(y >= ground(x) + 5 * 5);
+    return opening.map(([x, y]) => [Math.round((x + worldOffset) * 1e6) / 1e6, Math.round(y * 1e6) / 1e6]);
   });
-  assert.deepEqual(openings[0], openings[1]);
+  const shared = openings[0].filter(([x]) => openings[1].some(([other]) => other === x));
+  assert.ok(shared.length > 100, 'the viewport shares a substantial world-space span');
+  for (const [x,y] of shared) assert.equal(openings[1].find(([other]) => other === x)![1], y);
 });
 
 test('later natural chapters render their own soil texture under the original contact edge', () => {
@@ -195,4 +212,23 @@ test('later natural chapters render their own soil texture under the original co
   assert.ok(draws.some(d => d.image === art.soil && d.args[1] === 0));
   assert.ok(draws.some(d => d.image === art.edge && d.args[1] === 3));
   assert.equal(clips.length, 1);
+});
+
+
+test('every chapter cycle advances at rest behind the near plane without moving its placement', () => {
+  for (const theme of ['canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'glacier', 'dawn']) {
+    const scenes = [0, 100, 1600].map(time => render(false, 960, 540, 0, 350, time, false, 0, undefined, theme));
+    const sprites = scenes.map(scene => scene.draws.filter(draw => draw.image === scene.art.atmosphere!.image));
+    assert.ok(sprites[0].length > 0);
+    assert.equal(sprites[0].length, sprites[1].length);
+    for (let i = 0; i < sprites[0].length; i++) {
+      assert.deepEqual(sprites[0][i].args.slice(4), sprites[1][i].args.slice(4));
+      assert.notEqual(sprites[0][i].args[1], sprites[1][i].args[1], `${theme} advances without camera motion`);
+      assert.deepEqual(sprites[0][i].args, sprites[2][i].args, `${theme} wraps at its native cycle length`);
+    }
+    for (const scene of scenes) {
+      const near = scene.draws.findIndex(draw => draw.image === scene.art.near);
+      assert.ok(scene.draws.slice(near).every(draw => draw.image !== scene.art.atmosphere!.image));
+    }
+  }
 });

@@ -73,6 +73,46 @@ test('retry after reload sends the fastest queued proof and acknowledges it once
   assert.deepEqual(submitted, ['444','488']);
 });
 
+test('explicit leaderboard refresh retries a failed proof immediately while passive reads keep backoff', async t => {
+  const values = new Map<string, string>();
+  const racer = new CampaignRanking(() => ({ getItem: k => values.get(k) ?? null,
+    setItem: (k, v) => { values.set(k, v); } }));
+  let online = false;
+  let posts = 0;
+  t.mock.method(globalThis, 'fetch', async (_url: unknown, options: RequestInit) => {
+    if (options.method !== 'POST') return Response.json({ season: SEASON, track: 1, rows: [] });
+    posts++;
+    const proof = JSON.parse(String(options.body));
+    assert.equal(proof.id, 1);
+    assert.equal(proof.inputs, '488');
+    return online ? Response.json({ time: 80 }) : new Response(null, { status: 503 });
+  });
+  racer.finish(1, 80, '488');
+  await racer.flush();
+  online = true;
+  assert.deepEqual(await racer.rows(1), []);
+  assert.equal(posts, 1);
+  assert.equal(racer.verified, 0);
+  assert.deepEqual(await racer.rows(1, { retryPending: true }), []);
+  assert.equal(racer.verified, 1);
+  assert.equal(posts, 2);
+  assert.equal(racer.submissionState(1), 'confirmed');
+});
+
+test('a successful empty GET does not hide the failed pending proof for that track', async t => {
+  const values = new Map<string, string>();
+  const racer = new CampaignRanking(() => ({ getItem: k => values.get(k) ?? null,
+    setItem: (k, v) => { values.set(k, v); } }));
+  t.mock.method(globalThis, 'fetch', async (url: unknown, options: RequestInit) => options.method === 'POST'
+    ? new Response(null, { status: 503 })
+    : Response.json({ season: SEASON, track: Number(new URL(String(url)).searchParams.get('track')), rows: [] }));
+  racer.finish(1, 80, '488');
+  assert.deepEqual(await racer.rows(1), []);
+  assert.equal(racer.submissionState(1), 'pending');
+  assert.equal(racer.submissionState(2), 'none');
+  assert.equal(new CampaignRanking(() => ({ getItem: k => values.get(k) ?? null, setItem() {} })).submissionState(1), 'pending');
+});
+
 test('public endpoint distinguishes absent database from a genuinely empty leaderboard', async t => {
   const result = () => ({ statusCode: 0, body:'', setHeader(){}, end(value?: string){this.body=value ?? ''; } });
   const previous = Object.fromEntries(['UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','KV_REST_API_URL','KV_REST_API_TOKEN'].map(k => [k, process.env[k]]));

@@ -134,6 +134,11 @@ export class CampaignRanking {
 
   get verified(): number { return Object.keys(this.profile?.confirmed ?? {}).length; }
 
+  submissionState(trackId: number): 'pending' | 'confirmed' | 'none' {
+    if (this.profile?.pending[trackId]) return 'pending';
+    return this.profile?.confirmed[trackId] === undefined ? 'none' : 'confirmed';
+  }
+
   private persist(): void {
     const profile = this.profile;
     if (!profile || !this.store) return;
@@ -155,8 +160,8 @@ export class CampaignRanking {
     void this.flush();
   }
 
-  flush(): Promise<void> {
-    if (!this.writing && Date.now() >= this.retryAfter) {
+  flush(retryPending = false): Promise<void> {
+    if (!this.writing && (retryPending || Date.now() >= this.retryAfter)) {
       this.writing = this.drain().catch(() => { this.retryAfter = Date.now() + 30000; })
         .finally(() => { this.writing = undefined; });
     }
@@ -185,9 +190,9 @@ export class CampaignRanking {
     }
   }
 
-  async rows(trackId: number): Promise<Row[]> {
+  async rows(trackId: number, options: { retryPending?: boolean } = {}): Promise<Row[]> {
     if (!validTrack(trackId)) throw new Error('Invalid track');
-    await this.flush();
+    await this.flush(options.retryPending);
     const response = await fetch(ENDPOINT + '?track=' + trackId, { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000) });
     if (!response.ok) throw new Error('Ranking unavailable');
     const result = await response.json();

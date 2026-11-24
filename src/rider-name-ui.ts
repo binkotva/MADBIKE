@@ -7,7 +7,7 @@ const pencil = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="tru
 export function riderNameplate(): string {
   const ru = locale === 'ru';
   return `<button class="rider-nameplate" type="button" aria-haspopup="dialog" disabled>
-    <span><small>${ru ? 'Гонщик' : 'Rider'}</small><b class="rider-name">…</b></span>${pencil}</button>`;
+    <span><small>${ru ? 'Имя в рейтинге' : 'Leaderboard name'}</small><b class="rider-name">…</b></span>${pencil}</button>`;
 }
 
 /** Both screens edit the same public identity, from the nameplate itself. */
@@ -16,21 +16,37 @@ export function bindRiderName(root: HTMLElement, ranking: CampaignRanking, onSav
   const editLabel = ru ? 'Изменить ник гонщика' : 'Edit rider name';
   const button = root.querySelector<HTMLButtonElement>('.rider-nameplate')!;
   const name = button.querySelector<HTMLElement>('.rider-name')!;
+  let currentName: string | undefined;
   const showName = (value: string) => {
+    currentName = value;
     name.textContent = value;
     button.title = editLabel;
+    button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-label', editLabel + ' · ' + value);
   };
-  void ranking.nickname().then(value => {
-    if (value) {
-      showName(value);
+  const loadName = async () => {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const value = await ranking.nickname();
+      if (!button.isConnected) return;
+      if (value) showName(value);
+      else name.textContent = ru ? 'Гость · повторить' : 'Guest · retry';
+    } catch {
+      name.textContent = ru ? 'Имя недоступно · повторить' : 'Name unavailable · retry';
+    } finally {
       button.disabled = false;
-    } else {
-      name.textContent = ru ? 'Гость' : 'Guest';
+      button.setAttribute('aria-busy', 'false');
+      if (!currentName) {
+        button.removeAttribute('aria-haspopup');
+        button.setAttribute('aria-label', ru ? 'Повторить загрузку имени гонщика' : 'Retry loading rider name');
+      }
     }
-  }).catch(() => { name.textContent = ru ? 'Гость' : 'Guest'; });
+  };
+  void loadName();
 
   button.onclick = () => {
+    if (!currentName) { void loadName(); return; }
     const dialog = document.createElement('dialog');
     dialog.className = 'rider-name-dialog';
     dialog.setAttribute('aria-labelledby', 'rider-name-title');
@@ -54,7 +70,7 @@ export function bindRiderName(root: HTMLElement, ranking: CampaignRanking, onSav
     // Preserve native dialog Escape/Tab handling without also navigating the game.
     dialog.onkeydown = event => event.stopPropagation();
     cancel.onclick = close;
-    input.value = name.textContent ?? '';
+    input.value = currentName;
     form.onsubmit = async event => {
       event.preventDefault();
       if (submit.disabled) return;
