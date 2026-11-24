@@ -1,17 +1,31 @@
 {
   "sources": [
     {
+      "file": "opening-granite-concept.png",
+      "origin": "Original ImageGen composition study using the middle view of course 01",
+      "description": "Single grass-fringed, fractured granite spur in the existing alpine valley. The wheels sit on the light-facing slab tops.",
+      "chapters": "forest course 01, composition reference",
+      "sha256": "0ec68bec9c469da8f25c2c90d0ea0f687aab7bce782671cce53911f83ee5c97d"
+    },
+    {
+      "file": "opening-granite-spur.png",
+      "origin": "Original ImageGen production painting using opening-granite-concept.png as its image reference",
+      "description": "Isolated continuous rock formation with upper stone planes, moss, rock joints, scrub and scree.",
+      "chapters": "forest course 01",
+      "sha256": "d21b62a546a54e5dc9781d73c4e0b1c9b30b0d66e262c5950302d602993d161e"
+    },
+    {
       "file": "opening-meadow.png",
       "origin": "Original ImageGen painting for Mad Bike",
       "description": "Sunlit alpine hillside, spruce groves and exposed rock for the opening trail",
-      "chapters": "forest course 01",
+      "chapters": "forest course 01, previous study",
       "sha256": "36606f0b84fe8cdcc29ec00092bb815f994a721a747a8c65050b60a25746ebc5"
     },
     {
       "file": "opening-tread.png",
       "origin": "Original ImageGen painting for Mad Bike",
       "description": "Cross-section of a sunlit gravel trail with a worn center, turf and loose stone on each shoulder",
-      "chapters": "forest course 01",
+      "chapters": "forest course 01, previous study",
       "sha256": "ba555339d554012bc37728311c281c5f146531bc88c15d5c77816765e1dd4974"
     },
     {
@@ -54,5 +68,6 @@
     "src/scenery/redesign/quarry-background.webp",
     "src/scenery/cedar-trail.png",
     "git:c194545:src/pixel-environment.ts"
-  ]
+  ],
+  "openingAuthoring": "author-forest-mountainside.lua registers the complete painted foreground to the measured wheel-contact profile on three editable Aseprite layers. export-forest-mountainside.lua reopens the master, indexes it with transparent index zero, and exports the runtime image."
 }
