@@ -16,10 +16,10 @@ function checkPage(page) {
   check(Number(picker.value) === page, 'Picker reflects current chapter');
   const label = picker.selectedOptions[0].textContent;
   check(label.includes(String(page * 10 + 1).padStart(2, '0')) && label.includes(String(page * 10 + 10)), 'Range matches current chapter');
-  const rows = [...menu.querySelectorAll('[data-ranking-track]')];
-  check(rows.length === 10 && rows.every((row, index) => Number(row.dataset.rankingTrack) === page * 10 + index + 1), 'Ten matching course details');
+  const rows = [...menu.querySelectorAll('.course-record-link[data-level]')];
+  check(rows.length === 10 && rows.every((row, index) => Number(row.dataset.level) === page * 10 + index), 'Ten matching playable tracks');
   check(menu.querySelectorAll('.course-own').length === 10, 'Personal times share the same catalogue');
-  check(menu.querySelectorAll('[data-level], [data-action="personal"], [data-action="ranking"]').length === 0, 'No competing course actions or duplicate catalogue');
+  check(menu.querySelectorAll('[data-action="records"]').length === 1, 'One direct entrance to records');
 }
 async function move(page) {
   const picker = menu.querySelector('#level-range');

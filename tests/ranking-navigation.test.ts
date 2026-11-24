@@ -46,34 +46,26 @@ test('first finish opens exactly its track and Back retains the finish and its f
   assert.equal(focused.at(-1), '[data-action="finish-ranking"]');
 });
 
-test('record selector return preserves chapter, scroll and the chosen Top 10 row', () => {
+test('the records hub keeps the originating chapter, scroll and records button focus', () => {
   const { sandbox: s, focused, run } = fixture();
-  s.menuPage = 'ranking';
-  s.savedTrackPosition = s.trackPosition();
+  s.page = 6;
+  run('records');
+  assert.equal(s.menuPage, 'ranking');
+  assert.equal(s.rankingTrackId, 61);
+  s.menuPage = 'personal';
   s.rankingTrackId = 73;
-  s.menu.dataset.returnToFinish = 'true';
-  run('rank-tracks');
-  assert.equal(s.page, 7);
-  assert.equal(s.menuPage, 'tracks');
-  assert.equal(s.menu.dataset.returnToFinish, 'false');
-  assert.equal(focused.at(-1), '[data-ranking-track="73"]');
-  s.menuPage = 'ranking';
-  s.page = 0;
-  s.rankingOrigin = 'personal';
-  s.rankingReturnTrack = 73;
-  s.savedTrackPosition = s.trackPosition();
   run('rank-back');
-  assert.equal(s.page, 7, 'Escape after an in-detail course switch returns to its chapter');
+  assert.equal(s.page, 6);
   assert.equal(s.menuPage, 'tracks');
-  assert.equal(focused.at(-1), '[data-ranking-track="73"]');
+  assert.equal(focused.at(-1), '[data-action="records"]');
 });
 
-test('one catalogue exposes ten course details, personal times and a functional jump across all chapters', async () => {
+test('one catalogue starts ten courses directly, personal times and a functional jump across all chapters', async () => {
   const render = parsed.statements.find(node => isFunctionDeclaration(node) && node.name?.text === 'renderLevels')!;
   const renderCode = transpileModule(render.getText(parsed), { compilerOptions: { target: ScriptTarget.ES2022 } }).outputText;
   for (const language of ['ru', 'en']) for (const failed of [false, true]) {
     let accessibleName = '';
-    const control = { dataset: { rankingTrack: '11' }, setAttribute(_key: string, value: string) { accessibleName = value; } };
+    const control = { dataset: { level: '10' }, setAttribute(_key: string, value: string) { accessibleName = value; } };
     const time = { textContent: '' };
     const leader = { title: '', closest: () => control, querySelector: (selector: string): object => selector === 'time' ? time : name };
     const name = { textContent: '', parentElement: leader };
@@ -99,8 +91,8 @@ test('one catalogue exposes ten course details, personal times and a functional 
     assert.match(accessibleName, /11 · В помещении/);
     assert.match(accessibleName, /00:26\.00/);
     assert.match(accessibleName, failed ? /недоступен|unavailable/ : /PolarPuma905 · 00:25\.38/);
-    assert.equal((menu.innerHTML.match(/data-ranking-track=/g) ?? []).length, 10);
-    assert.equal((menu.innerHTML.match(/data-level=/g) ?? []).length, 0);
+    assert.equal((menu.innerHTML.match(/data-action="records"/g) ?? []).length, 1);
+    assert.equal((menu.innerHTML.match(/data-level=/g) ?? []).length, 10);
     assert.equal((menu.innerHTML.match(language === 'ru' ? />Моё время<\/span>/g : />My time<\/span>/g) ?? []).length, 1);
     assert.equal((menu.innerHTML.match(language === 'ru' ? />Лидер<\/span>/g : />Leader<\/span>/g) ?? []).length, 1);
     assert.ok(!menu.innerHTML.includes('Пока нет результатов'));
@@ -125,7 +117,7 @@ test('the detail course picker changes context through track 100 without changin
     assert.equal(s.menuPage, 'ranking');
     assert.equal(s.session.level, 10);
     assert.equal(s.session.phase, 'finished');
-    assert.equal(s.menu.dataset.returnToFinish, 'false');
+    assert.equal(s.menu.dataset.returnToFinish, 'true');
     assert.equal(focused.at(-1), '#ranking-course');
   }
   for (const id of [0, 101, 1.5]) {

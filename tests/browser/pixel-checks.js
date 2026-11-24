@@ -34,13 +34,13 @@ try {
   for (let page = 0; page < 10; page += 1) {
     chooseGroup(page);
     await frame();
-    for (const row of menu.querySelectorAll('[data-ranking-track]')) {
+    for (const row of menu.querySelectorAll('.course-record-link[data-level]')) {
       titles += 1;
       const title = row.querySelector('.level-title');
       const time = row.querySelector('.course-own');
       const tr = title.getBoundingClientRect();
       const br = time.getBoundingClientRect();
-      const label = `${row.dataset.rankingTrack}: ${title.textContent}`;
+      const label = `${Number(row.dataset.level) + 1}: ${title.textContent}`;
       check(title.scrollHeight <= 48, `${label}: more than two lines (${title.scrollHeight}px)`);
       check(title.scrollWidth <= title.clientWidth + 1, `${label}: title horizontal overflow`);
       check(tr.bottom <= br.top + 1 || tr.right <= br.left + 1, `${label}: title overlaps time`);
@@ -53,7 +53,6 @@ try {
   check(titles === 100, 'All 100 names checked');
   check(saved === JSON.stringify(Object.entries(sessionStorage).sort()), 'Paging preserves isolated storage');
   chooseGroup(0);
-  menu.querySelector('[data-ranking-track="1"]').click();
   menu.querySelector('[data-level="0"]').click();
   await frame();
   size('.instrument', innerWidth < 379 ? innerWidth - 16 : 360, 68);

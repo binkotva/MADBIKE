@@ -353,10 +353,10 @@ function restoreTrackPosition(position: ReturnType<typeof trackPosition>): void 
 }
 
 function renderMenu(): void {
-  if (menuPage !== 'ranking') renderLevels();
+  if (menuPage === 'tracks') renderLevels();
   else {
     menu.classList.remove('catalogue');
-    showRanking(menu, ranking, rankingTrackId, records.get(rankingTrackId), menu.dataset.returnToFinish === 'true');
+    showRanking(menu, ranking, rankingTrackId, records, menuPage, menu.dataset.returnToFinish === 'true');
   }
 }
 
@@ -373,8 +373,6 @@ function openMenuPage(destination: typeof menuPage): void {
 function switchRankingTrack(id: number): void {
   if (!session.selecting || !Number.isInteger(id) || id < 1 || id > tracks.length) return;
   rankingTrackId = id;
-  menu.dataset.returnToFinish = 'false';
-  savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
   openMenuPage('ranking');
   menu.querySelector<HTMLSelectElement>('#ranking-course')?.focus();
 }
@@ -387,22 +385,22 @@ function renderLevels(): void {
   const first = page * 10;
   const trackLabel = (id: number, leader: string) => {
     const own = records.get(id);
-    return `${ru ? 'Трасса' : 'Track'} ${id} · ${courseName(id, locale)} · ${ru ? 'Лидер' : 'Leader'}: ${leader} · ${ru ? 'Моё время' : 'My time'}: ${own === undefined ? '—' : formatTime(own)}`;
+    return `${ru ? 'Старт · Трасса' : 'Ride · Track'} ${id} · ${courseName(id, locale)} · ${ru ? 'Лидер' : 'Leader'}: ${leader} · ${ru ? 'Моё время' : 'My time'}: ${own === undefined ? '—' : formatTime(own)}`;
   };
   const rows = tracks.slice(first, first + 10).map(track => {
     const best = records.get(track.id);
     const label = best === undefined ? '—' : formatTime(best);
-    return `<li class="course-record" data-track="${track.id}"><button class="course-record-link" data-ranking-track="${track.id}" aria-label="${escapeText(trackLabel(track.id, ru ? 'Загрузка' : 'Loading'))}"><span class="level-row"><span class="level-no">${String(track.id).padStart(2, '0')}</span><span class="level-title">${escapeText(courseName(track.id, locale))}</span></span><span class="course-leader"><span class="course-leader-name">…</span><time></time></span><time class="course-own">${label}</time><span class="course-open" aria-hidden="true">›</span></button></li>`;
+    return `<li class="course-record" data-track="${track.id}"><button class="course-record-link" data-level="${track.id - 1}" aria-label="${escapeText(trackLabel(track.id, ru ? 'Загрузка' : 'Loading'))}"><span class="level-row"><span class="level-no">${String(track.id).padStart(2, '0')}</span><span class="level-title">${escapeText(courseName(track.id, locale))}</span></span><span class="course-leader"><span class="course-leader-name">…</span><time></time></span><time class="course-own">${label}</time><span class="course-open" aria-hidden="true">▶</span></button></li>`;
   }).join('');
   const ranges = Array.from({ length: 10 }, (_, group) => `<option value="${group}" ${group === page ? 'selected' : ''}>${String(group * 10 + 1).padStart(2, '0')}–${(group + 1) * 10}</option>`).join('');
   menu.innerHTML = `<header class="catalogue-header">${logo('catalogue-brand')}
-    <details class="catalogue-menu"><summary>${ru ? 'Меню' : 'Menu'}</summary><div class="catalogue-settings">
+    <div class="catalogue-actions"><button class="catalogue-records" data-action="records">${t('tracks.personal')}</button><details class="catalogue-menu"><summary>${ru ? 'Меню' : 'Menu'}</summary><div class="catalogue-settings">
       ${riderNameplate()}<p class="catalogue-completed">${t('tracks.progress_label')} ${records.completed} / 100</p>
       ${button(t('action.looks'), 'riders')}${musicControls()}
       ${keyboard.enabled ? `<button class="catalogue-setting" data-action="keyboard">${t('layout.entry')}</button>` : ''}
       <button class="catalogue-setting" data-action="credits">${t('music.credits')}</button>
       <p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}
-    </div></details></header>
+    </div></details></div></header>
     <div class="level-sheet"><div class="catalogue-heading"><h2 id="menu-title" tabindex="-1">${ru ? 'Трассы' : 'Tracks'}</h2>
       <label class="catalogue-range">${ru ? 'Номера' : 'Range'}<select id="level-range" aria-label="${t('a11y.ranges')}">${ranges}</select></label></div>
       ${canResumeRide() ? `<button class="catalogue-resume" data-action="resume">${t('tracks.resume')} · ${String(session.level + 1).padStart(2, '0')}</button>` : ''}
@@ -437,7 +435,7 @@ function renderLevels(): void {
         row.querySelector('time')!.textContent = '';
         row.title = locale === 'ru' ? 'Результат недоступен' : 'Time unavailable';
         const control = row.closest('button')!;
-        control.setAttribute('aria-label', trackLabel(Number(control.dataset.rankingTrack), row.title));
+        control.setAttribute('aria-label', trackLabel(Number(control.dataset.level) + 1, row.title));
       }
       const retry = document.createElement('button');
       retry.className = 'course-records-retry';
@@ -503,12 +501,11 @@ function action(name: string): void {
     updateMusic();
     return;
   }
-  if (name === 'rank-tracks' && session.selecting) {
+  if (name === 'records' && session.selecting && menuPage === 'tracks') {
+    savedTrackPosition = trackPosition();
     menu.dataset.returnToFinish = 'false';
-    page = Math.floor((rankingTrackId - 1) / 10);
-    openMenuPage('tracks');
-    restoreTrackPosition(savedTrackPosition);
-    menu.querySelector<HTMLButtonElement>(`[data-ranking-track="${rankingTrackId}"]`)?.focus();
+    if (Math.floor((rankingTrackId - 1) / 10) !== page) rankingTrackId = page * 10 + 1;
+    openMenuPage('ranking');
     return;
   }
   if (name === 'rank-back' && session.selecting) {
@@ -522,10 +519,9 @@ function action(name: string): void {
       updateMusic();
       return;
     }
-    page = Math.floor((rankingTrackId - 1) / 10);
     openMenuPage('tracks');
     restoreTrackPosition(savedTrackPosition);
-    menu.querySelector<HTMLButtonElement>(`[data-ranking-track="${rankingTrackId}"]`)?.focus({ preventScroll: true });
+    menu.querySelector<HTMLButtonElement>('[data-action="records"]')?.focus({ preventScroll: true });
     return;
   }
   if (name === 'credits' && session.selecting) {
@@ -770,14 +766,6 @@ function mountInput(): void {
     const target = event.target.closest<HTMLButtonElement>('button');
     if (!target || target.disabled) return;
     if (target.dataset.action) action(target.dataset.action);
-    if (target.dataset.rankingTrack !== undefined && session.selecting) {
-      const track = Number(target.dataset.rankingTrack);
-      if (!Number.isInteger(track) || track < 1 || track > tracks.length) return;
-      menu.dataset.returnToFinish = 'false';
-      savedTrackPosition = trackPosition();
-      rankingTrackId = track;
-      openMenuPage('ranking');
-    }
     if (target.dataset.level !== undefined) {
       if (advertising.busy || session.suspensions.has('platform')) return;
       const level = Number(target.dataset.level);
@@ -791,6 +779,13 @@ function mountInput(): void {
     }
   });
   menu.addEventListener('change', event => {
+    if (event.target instanceof HTMLInputElement && event.target.name === 'records-view' && session.selecting) {
+      const view = event.target.value;
+      if (view !== 'ranking' && view !== 'personal') return;
+      openMenuPage(view);
+      menu.querySelector<HTMLInputElement>(`[name="records-view"][value="${view}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     if (!(event.target instanceof HTMLSelectElement)) return;
     if (event.target.id === 'level-range') changePage(Number(event.target.value));
     if (event.target.id === 'ranking-course') switchRankingTrack(Number(event.target.value));
@@ -815,7 +810,8 @@ function mountInput(): void {
     }
     const uiOwned = event.target instanceof Element && !!event.target.closest(
       'input, select, textarea, [contenteditable="true"], [role="slider"], [role="radio"], [role="listbox"], [role="menu"], #level-menu, #rider-menu, #panel');
-    if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable="true"]')) return;
+    if (event.target instanceof Element && event.target.closest('input, select, textarea, [contenteditable="true"]')
+      && !(event.code === 'Escape' && event.target.closest('.rank-tabs'))) return;
     if (riderOpen) {
       if (event.code === 'Escape' && !event.repeat) action('close-riders');
       if (event.code === 'KeyR') event.preventDefault();
@@ -829,7 +825,7 @@ function mountInput(): void {
         settings.querySelector<HTMLElement>('summary')?.focus();
         return;
       }
-      action(session.selecting && menuPage === 'ranking' ? 'rank-back' : session.selecting ? (canResumeRide() ? 'resume' : '') : 'pause');
+      action(session.selecting && menuPage !== 'tracks' ? 'rank-back' : session.selecting ? (canResumeRide() ? 'resume' : '') : 'pause');
     } else if (event.code === 'KeyR' && !session.selecting && !event.repeat) {
       event.preventDefault();
       action('retry');

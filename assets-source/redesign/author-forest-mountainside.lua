@@ -68,11 +68,8 @@ for y = 0, H - 1 do jointByRow[y] = interpolate(finishJoint, y) end
 -- Wheel-touch positions picked on the upward-facing granite planes in the
 -- painting. These vary independently of the silhouette formed by shrubs,
 -- rear shoulders, exposed boulders and the lip of each fractured slab.
-local tread = {{0,390},{52,383},{110,374},{167,371},{229,370},{303,381},
-  {371,399},{438,411},{518,425},{580,436},{650,439},{716,432},{785,427},
-  {850,416},{921,399},{984,383},{1055,375},{1126,362},{1190,354},
-  {1265,348},{1340,350},{1412,353},{1487,358},{1552,356},{1610,353},
-  {1672,340},{1730,325},{1803,306},{1855,312},{1910,339},{1982,364}}
+local tread = dofile(root .. 'granite-touchline.lua')
+local worn = dofile(root .. 'granite-tread.lua')
 
 local pc = app.pixelColor
 local function rgb(r,g,b)
@@ -161,6 +158,7 @@ for x = 0, W - 1 do
     else
       color = joinStone(stonePixel(west, offset), stonePixel(east, offset), (jointOffset + 3) / 6)
     end
+    color = worn(color, depth)
     if pc.rgbaA(color) >= 135 then
       -- Solid pixel edges keep the distant sky out of semi-transparent grass.
       local r, g, b = pc.rgbaR(color), pc.rgbaG(color), pc.rgbaB(color)
@@ -183,7 +181,7 @@ for x = 0, W - 1 do
     if blockTopY then
       local by = math.floor(292 + (-7.3 + 2 / P - (T - y / P)) * 9.2 + .5)
       if by >= blockTopY and by <= blockFootY then
-        local c = plate:getPixel(blockX, by)
+        local c = worn(plate:getPixel(blockX, by), depth)
         if pc.rgbaA(c) >= 145 then
           -- Opaque contact and broken vertical grain. The block is separate
           -- from the hill layer so the lip and the ravine can be adjusted.

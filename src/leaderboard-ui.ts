@@ -1,3 +1,4 @@
+import type { Records } from './records.ts';
 import type { CampaignRanking } from './leaderboard.ts';
 import { locale, t } from './i18n.ts';
 import { courseName } from './course-names.ts';
@@ -6,22 +7,30 @@ import { loadDecorativeCity } from './campaign-art.ts';
 import { icon } from './controls.ts';
 import './leaderboard.css';
 
-export type RankingView = 'ranking';
+export type RankingView = 'ranking' | 'personal';
 
-export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initialTrack: number, personalBest?: number, returnToFinish = false): void {
+export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initialTrack: number, records: Pick<Records, 'get'>, view: RankingView, returnToFinish = false): void {
   const ru = locale === 'ru';
   const node = document.createElement('section');
   node.className = 'campaign-ranking';
+  const personal = view === 'personal';
+  const recordsTitle = t('tracks.personal');
+  const personalTitle = ru ? 'Личные рекорды' : 'Personal bests';
+  const timeLabel = ru ? 'Время' : 'Time';
   node.innerHTML = `<div class="rank-scene" aria-hidden="true"></div><div class="rank-wrap">
-    <nav class="rank-navigation"><button class="rank-tracks" data-action="${returnToFinish ? 'rank-back' : 'rank-tracks'}">${icon('left')}<span>${returnToFinish ? (ru ? 'Результат заезда' : 'Race result') : (ru ? 'Все трассы' : 'All tracks')}</span></button></nav>
-    <h2 class="rank-title" id="menu-title" tabindex="-1"><select id="ranking-course" aria-label="${ru ? 'Сменить трассу' : 'Change track'}"></select></h2>
-    <div class="rank-start"><p class="rank-personal"><span>${ru ? 'Личный рекорд' : 'Personal best'}</span><time>${personalBest === undefined ? '—' : formatTime(personalBest)}</time></p>
-      <button class="control primary rank-ride" data-level="${initialTrack - 1}"><span>${ru ? 'На старт' : 'Ride'} · ${String(initialTrack).padStart(2, '0')}</span>${icon('right')}</button></div>
-    <section class="rank-wall" aria-labelledby="rank-table-title">
-      <div class="rank-table-heading"><h3 id="rank-table-title">${t('tracks.world')}</h3><span>${ru ? 'Подтверждённые заезды' : 'Confirmed races'}</span></div>
-      <div class="rank-columns"><span>${ru ? 'Место / Гонщик' : 'Place / Rider'}</span><span>${ru ? 'Время' : 'Time'}</span></div>
+    <header class="rank-header"><h2 id="menu-title" tabindex="-1">${recordsTitle}</h2>
+      <button class="rank-tracks" data-action="rank-back">${icon('left')}<span>${returnToFinish ? (ru ? 'Результат заезда' : 'Race result') : (ru ? 'Трассы' : 'Tracks')}</span></button></header>
+    <div class="rank-tabs" role="radiogroup" aria-label="${recordsTitle}">
+      <label><input type="radio" name="records-view" value="ranking" ${personal ? '' : 'checked'}><span>${t('tracks.world')}</span></label>
+      <label><input type="radio" name="records-view" value="personal" ${personal ? 'checked' : ''}><span>${personalTitle}</span></label>
+    </div>
+    ${personal ? '' : `<div class="rank-tools">
+      <div class="rank-picker"><select id="ranking-course" aria-label="${ru ? 'Выбор трассы для топ-10' : 'Track for Top 10'}"></select></div>
+      <button class="rank-ride" data-level="${initialTrack - 1}">${ru ? 'На старт' : 'Ride'} ${icon('right')}</button></div>`}
+    <section class="rank-wall" aria-label="${personal ? personalTitle : t('tracks.world')}">
+      <div class="rank-columns"><span>${personal ? t('tracks.column') : (ru ? 'Место / Гонщик' : 'Place / Rider')}</span><span>${timeLabel}</span></div>
       <div class="rank-scroll"><div class="rank-state" role="status"></div><ol class="rank-rows"></ol></div>
-      <button class="rank-refresh" hidden>${icon('retry')}<span>${ru ? 'Повторить' : 'Retry'}</span></button>
+      ${personal ? '' : `<button class="rank-refresh" hidden>${icon('retry')}<span>${ru ? 'Повторить' : 'Retry'}</span></button>`}
     </section>
   </div>`;
   menu.replaceChildren(node);
@@ -33,6 +42,22 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initial
 
   const status = find('.rank-state');
   const list = find('.rank-rows');
+  if (personal) {
+    for (let track = 1; track <= 100; track++) {
+      const best = records.get(track);
+      if (best === undefined) continue;
+      const line = document.createElement('li');
+      line.className = 'rank-line';
+      line.innerHTML = `<span class="rank-position">${String(track).padStart(2, '0')}</span><b class="rank-row-name"></b><time>${formatTime(best)}</time>`;
+      line.querySelector('b')!.textContent = courseName(track, locale);
+      list.append(line);
+    }
+    status.hidden = list.childElementCount > 0;
+    if (!status.hidden) status.textContent = ru
+      ? 'Здесь появится твоё лучшее время на каждой пройденной трассе.'
+      : 'Finish a track to see your personal best here.';
+    return;
+  }
   const refresh = find<HTMLButtonElement>('.rank-refresh');
   const picker = find<HTMLSelectElement>('#ranking-course');
   for (let track = 1; track <= 100; track++) {
@@ -69,7 +94,7 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initial
         line.className = row.own ? 'rank-line rank-own' : 'rank-line';
         line.innerHTML = `<span class="rank-position">${String(index + 1).padStart(2, '0')}</span><b class="rank-row-name"></b>
           ${row.own ? `<small>${ru ? 'Ты' : 'You'}</small>` : ''}<time>${formatTime(row.time)}</time>`;
-        line.querySelector('b')!.textContent = row.nickname ?? '';
+        line.querySelector('b')!.textContent = row.nickname ?? (ru ? 'Гонщик' : 'Rider');
         list.append(line);
       });
     } catch {
@@ -85,5 +110,4 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initial
   };
   refresh.onclick = () => void load(true);
   void load();
-  find('#menu-title').focus({ preventScroll: true });
 }

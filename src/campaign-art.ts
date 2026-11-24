@@ -1,6 +1,7 @@
 import productionAssets from '../production-assets/manifest.json' with { type: 'json' };
 import { drawRig, bikeParts, riderParts, type Art, type RigArt, type EnvironmentOptions, tireRadius } from './art.ts';
 import { drawPixelEnvironment, type PixelEnvironment } from './pixel-environment.ts';
+import { createSkyMotion } from './sky-motion.ts';
 import type { PixelEffects } from './pixel-effects.ts';
 import { LOOKS, type LookId } from './records.ts';
 
@@ -50,7 +51,7 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
 async function loadEnvironment(name: string): Promise<PixelEnvironment> {
   const city = name === 'dusk';
   const forest = name === 'forest';
-  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere] = await Promise.all([
+  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere, skyMask] = await Promise.all([
     forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
       : city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${name}-background.webp`, import.meta.url).href),
     forest ? imageFrom(new URL('./scenery/cedar-grove.png', import.meta.url).href)
@@ -63,8 +64,9 @@ async function loadEnvironment(name: string): Promise<PixelEnvironment> {
     forest ? imageFrom(new URL('./scenery/cedar-trail.png', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/redesign/forest-opening.png', import.meta.url).href) : undefined,
     forest || city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-motion.png`, import.meta.url).href),
+    imageFrom(new URL(`./scenery/redesign/sky/${name}.png`, import.meta.url).href),
   ]);
-  return { background, near, clouds, whitewater, edge, cedar, opening, groundMaterial,
+  return { sky: createSkyMotion(background, skyMask), background, near, clouds, whitewater, edge, cedar, opening, groundMaterial,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
     earth: groundMaterial ? locations[names.indexOf(name)].earth : undefined,
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road } } : {}) };

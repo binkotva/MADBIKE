@@ -8,6 +8,8 @@
 .catalogue-header, .catalogue .level-sheet { width: min(100%, 900px); margin-inline: auto; }
 .catalogue-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; position: relative; z-index: 2; }
 .catalogue-header .catalogue-brand { position: static; width: auto; height: auto; margin: 0; font-size: 38px; line-height: 1; }
+.catalogue-actions { display: flex; align-items: center; gap: 6px; }
+.catalogue-actions .catalogue-records { width: auto; min-height: 44px; padding: 6px 10px; border: 1px solid #8194a0; color: var(--paper); background: #162633; font: inherit; }
 .catalogue-menu > summary { display: list-item; cursor: pointer; min-height: 44px; padding: 10px 12px; border: 1px solid #8194a0; background: #162633; color: var(--paper); }
 .catalogue-settings { position: absolute; right: 0; top: calc(100% + 6px); width: min(340px, calc(100vw - 48px)); max-height: calc(100dvh - 90px); overflow: auto; padding: 12px; border: 2px solid #8194a0; background: #162633; box-shadow: 0 8px 24px #0009; }
 .catalogue-settings .control, .catalogue-setting { width: 100%; min-height: 44px; height: auto; margin-block: 4px; padding: 8px; color: var(--paper); background: #263e4d; border: 1px solid #526875; font: inherit; }
@@ -28,7 +30,7 @@
 .catalogue .course-record-link .level-title { font-size: 22px; line-height: 1.05; }
 .catalogue .course-record-link .level-no { flex: 0 0 24px; width: 24px; font-size: 20px; }
 .catalogue .course-leader { min-height: 60px; font-size: 20px; gap: 2px; }
-.catalogue .course-open { align-self: center; color: var(--yellow); font: 24px/1 sans-serif; text-align: center; }
+.catalogue .course-open { align-self: center; color: var(--yellow); font: 12px/1 sans-serif; text-align: center; }
 .catalogue .list-head > span:nth-child(3) { text-align: right; }
 .catalogue .course-own { font-size: 20px; white-space: nowrap; }
 .catalogue .course-record-link:hover { background: #263e4d; }
@@ -50,10 +52,13 @@
   .level-menu.catalogue { gap: 4px; padding-block: 6px; }
   .catalogue-header { position: absolute; top: 6px; right: max(24px, env(safe-area-inset-right)); width: auto; }
   .catalogue-header .catalogue-brand { display: none; }
-  .catalogue-heading { padding-right: 112px; }
+  .catalogue-heading { padding-right: 218px; }
   .catalogue .list-head { margin-top: 4px; }
 }
 @media (max-width: 350px) {
+  .catalogue-header { gap: 4px; }
+  .catalogue-header .catalogue-brand { font-size: 27px; }
+  .catalogue-actions .catalogue-records, .catalogue-menu > summary { padding-inline: 6px; }
   .level-menu.catalogue { --course-columns: minmax(0, 1.5fr) minmax(0, 1fr) 68px 12px; }
   .catalogue .course-record .level-row, .catalogue .course-leader, .catalogue .course-own { padding-inline: 4px; }
   .catalogue .course-record-link .level-no { flex-basis: 18px; width: 18px; font-size: 16px; }

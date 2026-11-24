@@ -1,9 +1,11 @@
+import { drawMovingSky, type SkyMotion } from './sky-motion.ts';
 import { drawForestOpening } from './forest-opening.ts';
 import { drawCoastPanorama } from './coast-panorama.ts';
 import type { EnvironmentOptions } from './art.ts';
 
 export type PixelEnvironment = {
   background: HTMLImageElement;
+  sky?: SkyMotion;
   near?: HTMLImageElement;
   city?: { opaqueHeight: number; baseColor: string; road?: HTMLImageElement };
   clouds?: HTMLImageElement;
@@ -18,7 +20,7 @@ export type PixelEnvironment = {
 };
 
 function plane(context: CanvasRenderingContext2D, image: HTMLImageElement,
-  w: number, h: number, offset: number, top: number): void {
+  w: number, h: number, offset: number, top: number, sky?: HTMLCanvasElement): void {
   const height = Math.ceil(Math.max(h, w * image.height / image.width));
   const width = Math.ceil(height * image.width / image.height);
   // Repeat authored orientation; mirroring creates obvious paired trees at the seam.
@@ -27,6 +29,7 @@ function plane(context: CanvasRenderingContext2D, image: HTMLImageElement,
     context.save();
     context.translate(Math.round(index * width - offset), Math.round(top));
     context.drawImage(image, 0, 0, width, height);
+    drawMovingSky(context, sky, 0, 0, width, height / image.height);
     context.restore();
   }
 }
@@ -50,8 +53,10 @@ function forestBackdrop(ctx: CanvasRenderingContext2D, art: PixelEnvironment,
   const sx = width / art.background.width, sy = height / art.background.height;
   const offset = Math.round(camera * scale * .10);
   const frame = Math.floor(elapsedMs / 80) % 16;
+  const sky = art.sky?.frame(elapsedMs);
   for (let tileX = tileLeft(offset, width); tileX < w; tileX += width) {
     ctx.drawImage(art.background, tileX, 0, width, height);
+    drawMovingSky(ctx, sky, tileX, 0, width, sy);
     if (!art.whitewater) continue;
     for (let i = 0; i < waterfallAnchors.length; i++) {
       const [ax, ay] = waterfallAnchors[i];
@@ -67,9 +72,9 @@ function forestBackdrop(ctx: CanvasRenderingContext2D, art: PixelEnvironment,
       [442, 61, 110, 34, 4.2], [592, 99, 92, 33, 2.8]] as const;
     for (const [bx, by, bw, bh, speed] of banks) {
       const drift = elapsedMs / 1000 * speed * sx;
-      for (let x = tileLeft(offset - drift, width); x < w; x += width) {
+      for (let x = tileLeft(offset - drift - bx * sx, width); x < w; x += width) {
         ctx.drawImage(art.clouds, bx, by, bw, bh,
-          Math.round(x + bx * sx), Math.round(by * sy), bw * sx, bh * sy);
+          Math.round(x), Math.round(by * sy), bw * sx, bh * sy);
       }
     }
   }
@@ -84,19 +89,21 @@ function forestBackdrop(ctx: CanvasRenderingContext2D, art: PixelEnvironment,
 }
 
 function cityPlane(context: CanvasRenderingContext2D, art: PixelEnvironment,
-  w: number, h: number, offset: number): void {
+  w: number, h: number, offset: number, elapsedMs: number): void {
   if (!art.city) return;
   const image = art.background;
   const height = Math.ceil(h);
   const width = Math.ceil(height * image.width / art.city.opaqueHeight);
   // The authored sky/city ends above a transparent strip. Fill the whole viewport
   // so airborne camera movement never exposes the canvas underneath the terrain.
+  const sky = art.sky?.frame(elapsedMs);
   context.fillStyle = art.city.baseColor;
   context.fillRect(0, 0, w, h);
   for (let index = Math.floor(offset / width); index <= Math.ceil((offset + w) / width); index++) {
     // This asset already contains its mirrored continuation; repeat it only in X.
-    context.drawImage(image, 0, 0, image.width, art.city.opaqueHeight,
-      Math.round(index * width - offset), 0, width, height);
+    const left = Math.round(index * width - offset);
+    context.drawImage(image, 0, 0, image.width, art.city.opaqueHeight, left, 0, width, height);
+    drawMovingSky(context, sky, left, 0, width, height / art.city.opaqueHeight);
   }
 }
 
@@ -172,20 +179,20 @@ function cityViaduct(ctx: CanvasRenderingContext2D, options: EnvironmentOptions)
   }
 }
 
-// The riding silhouette remains exact. Only a shallow authored band carries detail;
-// the quiet, opaque cutaway continues to the floor behind it.
-const cutawayBodies: Record<string, string> = {
-  forest: '#231f24', canyon: '#2e2025', alpine: '#222632', coast: '#20282b',
-  quarry: '#25272b', volcanic: '#241f2a', autumn: '#292028', glacier: '#1e2836', dawn: '#29232f',
-};
+// The upper 96 atlas rows depict the worn rock shelf. The rest is seamless
+// two-axis bedrock. Both are registered in world units, including on resize.
+const shelfRows = 96;
+const terrainTexel = .22;
 
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  options: EnvironmentOptions, theme: string): void {
-  const { w, h, scale, terrainOriginX, contour } = options;
-  const tread = contour;
-  if (Math.min(...contour.map(p => p.y)) >= h) return;
-  const texel = Math.max(1, scale * .22);
-  const tile = atlas.width * texel;
+  options: EnvironmentOptions): void {
+  const { w, h, scale, terrainOriginX, terrainOriginY, contour } = options;
+  const top = Math.max(0, Math.floor(Math.min(...contour.map(point => point.y))));
+  if (top >= h) return;
+  const texel = scale * terrainTexel;
+  const width = atlas.width * texel;
+  const wallRows = atlas.height - shelfRows;
+  const height = wallRows * texel;
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(contour[0].x, contour[0].y);
@@ -194,41 +201,37 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   ctx.lineTo(contour[0].x, Math.max(h, contour[0].y));
   ctx.closePath();
   ctx.clip('evenodd');
-  ctx.fillStyle = cutawayBodies[theme] ?? cutawayBodies.forest;
-  ctx.fillRect(0, 0, w, h);
-  // An inward-clipped, bevelled backing joins the normal-projected strips at
-  // valleys. It prevents slivers without extending a false ledge inside the hill.
-  const jointColors: Record<string, readonly [string,string]> = {
-    forest: ['#44302b','#121a1d'], canyon: ['#57302c','#201b21'],
-    alpine: ['#39404e','#151b29'], coast: ['#39423e','#141e24'],
-    quarry: ['#42434a','#171e26'], volcanic: ['#3e2d36','#141824'],
-    autumn: ['#49312e','#171b24'], glacier: ['#2e4558','#111c2b'], dawn: ['#493a42','#181b29'],
-  };
-  const colors = jointColors[theme] ?? jointColors.forest;
-  ctx.beginPath();ctx.moveTo(tread[0].x, tread[0].y);
-  for (const point of tread.slice(1)) ctx.lineTo(point.x, point.y);
-  ctx.lineJoin = 'bevel';
-  // Dark substrate alone closes corners; the authored clusters supply every
-  // material highlight, avoiding continuous parallel colored piping.
-  for (const [index, depth] of [5, .8].entries()) {
-    ctx.strokeStyle = colors[index];ctx.lineWidth = depth * texel * 2;ctx.stroke();
+
+  // A valley or a bump changes the riding surface, not the direction of all
+  // the mineral beds below it. Tile that deep formation in fixed world space.
+  const firstX = tileLeft(-terrainOriginX, width);
+  const firstY = top + tileLeft(top - terrainOriginY, height);
+  for (let y = firstY; y < h; y += height) {
+    const y0 = Math.round(y), y1 = Math.round(y + height);
+    for (let x = firstX; x < w; x += width) {
+      const x0 = Math.round(x), x1 = Math.round(x + width);
+      ctx.drawImage(atlas, 0, shelfRows, atlas.width, wallRows, x0, y0, x1 - x0, y1 - y0);
+    }
   }
-  // Each source column stays anchored to world X. The contact row is on the
-  // collision line, including steep segments; no independent decorative ledge.
-  for (let i = 1; i < tread.length; i++) {
-    const a = tread[i - 1], b = tread[i];
-    if (b.x <= a.x || Math.min(a.y, b.y) > h || Math.max(a.y, b.y) + atlas.height * texel < 0) continue;
+
+  // Sample by world X on both sides of each vertex. Two adjacent segments
+  // then share the same geological feature all the way down their joint.
+  // The fractured lower edge of the painted shelf reveals the bedrock.
+  for (let i = 1; i < contour.length; i++) {
+    const a = contour[i - 1], b = contour[i];
+    const run = b.x - a.x;
+    if (run <= 0 || Math.min(a.y, b.y) >= h || Math.max(a.y, b.y) + shelfRows * texel <= 0) continue;
     ctx.save();
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    const cos = (b.x - a.x) / length, sin = (b.y - a.y) / length;
-    ctx.transform(cos, sin, -sin, cos, a.x, a.y);
-    let dx = 0;
-    while (dx < length) {
-      const source = (((a.x + dx - terrainOriginX) % tile) + tile) % tile / texel;
-      const width = Math.min(length - dx, (atlas.width - source) * texel);
-      if (width < .001) { dx += .001; continue; }
-      ctx.drawImage(atlas, source, 0, width / texel, atlas.height, dx, 0, width + .3, atlas.height * texel);
-      dx += width;
+    ctx.transform(1, (b.y - a.y) / run, 0, 1, a.x, a.y);
+    let start = 0;
+    while (start < run - 1e-6) {
+      const tileX = Math.floor((a.x + start - terrainOriginX) / width + 1e-9);
+      const tileStart = terrainOriginX + tileX * width - a.x;
+      const end = Math.min(run, tileStart + width);
+      const source = Math.max(0, (start - tileStart) / texel);
+      ctx.drawImage(atlas, source, 0, Math.min(atlas.width - source, (end - start) / texel),
+        shelfRows, start, 0, end - start + .35, shelfRows * texel);
+      start = end;
     }
     ctx.restore();
   }
@@ -327,22 +330,22 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   if (art.city) {
-    cityPlane(ctx, art, w, h, camera * scale * .10);
+    cityPlane(ctx, art, w, h, camera * scale * .10, elapsedMs);
     nightFlight(ctx, options, elapsedMs / 1000);
   } else if (art.cedar) {
     forestBackdrop(ctx, art, options, elapsedMs);
     if (options.trackId === 1 && art.opening) drawForestOpening(ctx, art.opening, options);
     else {
-      naturalSlope(ctx, art.groundMaterial ?? art.cedar, options, 'forest');
+      if (art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options);
       forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
     }
   } else {
-    if (art.atmosphere?.theme === 'coast') drawCoastPanorama(ctx, art.background, options);
-    else plane(ctx, art.background, w, h, camera * scale * .10, 0);
+    const sky = art.sky?.frame(elapsedMs);
+    if (art.atmosphere?.theme === 'coast') drawCoastPanorama(ctx, art.background, options, sky);
+    else plane(ctx, art.background, w, h, camera * scale * .10, 0, sky);
     if (art.atmosphere) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
     if (art.near) plane(ctx, art.near, w, h, camera * scale * .46, h * .14);
-    const material = art.groundMaterial ?? art.soil;
-    if (material) naturalSlope(ctx, material, options, art.atmosphere?.theme ?? 'forest');
+    if (art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options);
   }
   trail(ctx, art, options);
   ctx.restore();
