@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Session } from '../src/session.ts';
+import { heightAt } from '../src/tracks.ts';
+import opening from '../src/scenery/redesign/forest-opening.json' with { type: 'json' };
 import { Renderer } from '../src/renderer.ts';
 import { Physics } from '../src/physics.ts';
 import { Scheduler } from '../src/scheduler.ts';
@@ -58,7 +62,7 @@ test('flat road sits lower while a visible descent keeps its landing margin', ()
     const { renderer } = fixture(width, height);
     const initial = new Physics(archive, tracks[0]).bodies;
     const bodies = initial.map(body => ({ ...body, x: body.x - initial[0].x, y: body.y - initial[0].y + 5 }));
-    const flat: Track = { ...tracks[0], points: [{ x: -1000, y: 0 }, { x: 1000, y: 0 }] };
+    const flat: Track = { ...tracks[1], points: [{ x: -1000, y: 0 }, { x: 1000, y: 0 }] };
     renderer.draw(flat, bodies, 0);
     const road = projection(renderer, 0, 0);
     assert.ok(road.y >= height * .78 - 1e-8 && road.y <= height * .80 + 1e-8, 'flat road uses 78–80% of the frame');
@@ -278,5 +282,53 @@ test('dense screens cap backing pixels with consistent CSS projections', () => {
     }
   } finally {
     window.devicePixelRatio = 1;
+  }
+});
+
+// Bounds checks prove coverage of the finite canvas, not the visual quality of its pixels.
+test('course 01 mountainside covers native ride and reverse cameras without exposing a finite side or bottom edge', () => {
+  const png = readFileSync(new URL('../src/scenery/redesign/forest-opening.png', import.meta.url));
+  const right = opening.left + png.readUInt32BE(16) / opening.pixelsPerUnit;
+  const bottom = opening.top - png.readUInt32BE(20) / opening.pixelsPerUnit;
+  const track = tracks[0];
+  for (const [width, height] of [...viewports, [844, 390], [820, 1180], [2560, 1080]]) {
+    const { renderer } = fixture(width, height);
+    const covered = (label: string) => {
+      assert.ok(projection(renderer, opening.left, 0).x <= 0, `${width}×${height} ${label}: left edge outside view`);
+      assert.ok(projection(renderer, right, 0).x >= width, `${width}×${height} ${label}: right edge outside view`);
+      assert.ok(projection(renderer, 0, bottom).y >= height, `${width}×${height} ${label}: bottom edge outside view`);
+    };
+    const physics = new Physics(archive, track);
+    const session = new Session(tracks.length);
+    session.selectLevel(0);
+    for (let step = 0; step < 2000 && session.simulating; step++) {
+      // Scheduler spaces authoritative steps 15 ms apart; no alternate solver is used.
+      renderer.advance(15, true);
+      session.tick(physics.step({ throttle: 1, lean: 0 }));
+      renderer.draw(track, physics.bodies, 0);
+      covered(`native step ${step}`);
+    }
+    assert.equal(session.phase, 'finished', 'coverage includes the real finish');
+    // Synthetic grounded camera positions exercise reverse inspection, not completed rides.
+    const spawn = new Physics(archive, track).bodies;
+    for (const x of [-95, -75, -50]) {
+      const bodies = spawn.map(body => ({ ...body, x: body.x - spawn[0].x + x,
+        y: body.y - spawn[0].y + heightAt(track, x) + 5 }));
+      renderer.reset();
+      renderer.draw(track, bodies, 0);
+      covered(`reverse x=${x}`);
+    }
+  }
+});
+
+test('course 01 camera leaves room below the trail while other courses retain their framing', () => {
+  for (const [width, height] of viewports) {
+    const { renderer } = fixture(width, height);
+    const initial = new Physics(archive, tracks[0]).bodies;
+    const bodies = initial.map(body => ({ ...body, x: body.x - initial[0].x, y: body.y - initial[0].y + 5 }));
+    const flat: Track = { ...tracks[0], points: [{ x: -1000, y: 0 }, { x: 1000, y: 0 }] };
+    renderer.draw(flat, bodies, 0);
+    const road = projection(renderer, 0, 0);
+    assert.ok(road.y >= height * .64 - 1e-8 && road.y <= height * .66 + 1e-8);
   }
 });

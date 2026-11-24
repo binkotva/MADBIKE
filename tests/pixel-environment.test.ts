@@ -5,6 +5,10 @@ import { tracks } from './fixtures/courses.ts';
 import { heightAt } from '../src/tracks.ts';
 import { drawPixelEnvironment, type PixelEnvironment } from '../src/pixel-environment.ts';
 import type { EnvironmentOptions } from '../src/art.ts';
+import opening from '../src/scenery/redesign/forest-opening.json' with { type: 'json' };
+
+const openingPng = readFileSync(new URL('../src/scenery/redesign/forest-opening.png', import.meta.url));
+const openingWidth = openingPng.readUInt32BE(16), openingHeight = openingPng.readUInt32BE(20);
 
 function image(width: number, height: number): HTMLImageElement {
   return { width, height } as HTMLImageElement;
@@ -35,7 +39,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     ...(atmosphereTheme ? { atmosphere: { image: image(64, 1024), theme: atmosphereTheme } } : {}),
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
     ...(cedar ? { background: image(710, 470), near: image(1200, 470),
-      cedar: image(1024, 456), opening: image(848, 448), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
+      cedar: image(1024, 456), opening: image(openingWidth, openingHeight), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road: image(1672, 470) } }
       : { soil: image(256, 256), groundMaterial: image(512, 24), earth: '#634737' }),
   };
@@ -256,37 +260,38 @@ test('every chapter cycle advances at rest behind the near plane without moving 
 });
 
 
-test('course 01 keeps the playable finish approach and opens only the unreachable decorative cliff', () => {
+test('course 01 draws one world-anchored mountainside without the old cutaway or floating verge', () => {
   const ground = (x: number) => 500 - heightAt(tracks[0], x / 5) * 5;
   const first = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 1);
+  const moved = render(false, 1280, 720, 20, 470, 0, true, 0, ground, undefined, 1);
   const other = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 2);
-  const protectedEdge = first.options.contour.filter(p => p.x <= (tracks[0].finishX + 15) * 5).map(p => [p.x,p.y]);
-  assert.deepEqual(first.clips[0].slice(0, protectedEdge.length), protectedEdge,
-    'all solver points on and immediately beyond the finish approach remain exact');
-  assert.deepEqual(other.clips[0].slice(0, 41), other.options.contour.map(p => [p.x,p.y]),
-    'other forest courses retain their whole original contour');
-  assert.ok(first.clips[0].every(([x]) => x < 140 * 5), 'right horizon opens beyond the local buttress');
-  assert.ok(first.clips[0].some(([,y]) => y >= 720), 'connected cliff extends to the floor');
-  const rock = first.draws.findIndex(d => d.image === first.art.opening);
-  const sod = first.draws.findIndex(d => d.image === first.art.groundMaterial);
-  assert.ok(rock >= 0 && rock < sod, 'rock sits inside the clipped ground beneath the preserved sod');
-  assert.equal(other.draws.filter(d => d.image === other.art.opening).length, 0);
-  const plants = first.draws.filter(d => d.image === first.art.cedar && d.args[1] === 440);
-  assert.ok(plants.every(d => d.args[4] < 126 * 5), 'no old hilltop plant remains suspended in the opened valley');
+  const expected = [opening.left * 5, 500 - opening.top * 5,
+    openingWidth * 5 / opening.pixelsPerUnit, openingHeight * 5 / opening.pixelsPerUnit];
+  assert.deepEqual(calls(first, 'opening'), [expected]);
+  assert.deepEqual(calls(moved, 'opening'), [[expected[0] - 100, expected[1] - 30, expected[2], expected[3]]]);
+  assert.equal(first.clips.length, 0, 'no former cutaway masks the authored mountainside');
+  assert.equal(calls(first, 'groundMaterial').length, 0, 'no duplicate tread is overlaid');
+  assert.equal(first.draws.filter(d => d.image === first.art.cedar && d.args[1] === 440).length, 0,
+    'old hilltop verge is not drawn over the benched path');
+  assert.equal(calls(other, 'opening').length, 0);
+  assert.deepEqual(other.clips[0].slice(0, 41), other.options.contour.map(p => [p.x, p.y]),
+    'other forest courses retain their exact solver contour');
 });
 
+test('mountainside source centreline matches the native course through the finish', () => {
+  const source = readFileSync(new URL('../assets-source/redesign/author-forest-mountainside.lua', import.meta.url), 'utf8');
+  const line = source.match(/^local points=(.*)$/m)![1];
+  const points = [...line.matchAll(/\{(-?[\d.]+),(-?[\d.]+)\}/g)].map(match => ({ x: Number(match[1]), y: Number(match[2]) }));
+  assert.ok(points.at(-1)!.x > tracks[0].finishX, 'authored trail extends beyond the finish');
+  assert.deepEqual(points, tracks[0].points.filter(point => point.x <= points.at(-1)!.x));
+  const placement = source.match(/^local W,H,P,L,T=([^\n]+)/m)![1].split(',').map(Number);
+  assert.deepEqual(placement, [openingWidth, openingHeight, opening.pixelsPerUnit, opening.left, opening.top],
+    'source canvas and runtime world placement agree');
+});
 
-test('forest cliff delivery covers the whole approach and is cropped beyond the unreachable outer toe', () => {
-  const placement = JSON.parse(readFileSync(new URL('../src/scenery/redesign/forest-opening.json', import.meta.url), 'utf8'));
-  const png = readFileSync(new URL('../src/scenery/redesign/forest-opening.png', import.meta.url));
-  const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
-  assert.equal(height, 448);
-  assert.equal(png[25], 3, 'foreground exports use an indexed palette');
-  assert.ok(placement.left <= -60, 'material begins beyond the left edge of the start camera');
-  const right = placement.left + width / placement.pixelsPerUnit;
-  assert.ok(right >= placement.ledgeX + 12 && right <= placement.ledgeX + 15,
-    'crop covers the furthest cliff toe with only a small raster margin');
-  assert.deepEqual(png, readFileSync(new URL('../assets-source/redesign/exports/forest-opening.png', import.meta.url)));
+test('mountainside delivery uses the exact indexed export from its editable source', () => {
+  assert.equal(openingPng[25], 3, 'foreground exports use an indexed palette');
+  assert.deepEqual(openingPng, readFileSync(new URL('../assets-source/redesign/exports/forest-opening.png', import.meta.url)));
 });
 
 test('course 21 is solid cutaway without an artificial opening', () => {

@@ -143,7 +143,7 @@ export class Renderer {
     this.scale = Math.min(this.width / (56 + 56 * landscape), this.height / 58);
     // Preserve room behind the bike for reversing while exposing more of the route ahead.
     this.anchorX = this.width * .26;
-    this.anchorY = this.height * (.74 + .02 * landscape);
+    this.anchorY = this.height * (track.id === 1 ? .60 + .02 * landscape : .74 + .02 * landscape);
     let safeTop = Math.min(160, this.height * .32);
     const riderRadius = 7 * this.scale;
     for (const bounds of hud) {
