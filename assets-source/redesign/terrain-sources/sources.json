@@ -1,0 +1,44 @@
+{
+  "sources": [
+    {
+      "file": "illuminated-cliff.png",
+      "origin": "Lead-supplied original ImageGen study",
+      "originalPath": "/Users/bogdan/.codex/generated_images/01a20d26-d112-7450-b517-d0e4405ece7c/exec-89569123-24c2-441e-bc67-80c0221abb0e.png",
+      "description": "Light-facing broken stone",
+      "chapters": "alpine, coast, quarry",
+      "sha256": "744b8d0508efb72f7a00ff20775b622d09e479af73786ba490be507b3d40a054"
+    },
+    {
+      "file": "forest-schist.png",
+      "origin": "Lead-supplied original ImageGen study",
+      "originalPath": "/Users/bogdan/.codex/generated_images/01a20d26-d112-7450-b517-d0e4405ece7c/exec-d57b5685-17ba-4cb7-8835-8ebf42b04642.png",
+      "description": "Mossy diagonal forest schist",
+      "chapters": "forest, autumn, dawn",
+      "sha256": "758e0f33b2510fe26225d599cc1ff0c4d7b481cf7a9749eee295493d06c099a0"
+    },
+    {
+      "file": "red-sandstone.png",
+      "origin": "Lead-supplied original ImageGen study",
+      "originalPath": "/Users/bogdan/.codex/generated_images/01a20d26-d112-7450-b517-d0e4405ece7c/exec-129dbcc6-47a4-4a7b-bda7-30b40ad73ff9.png",
+      "description": "Irregular red sedimentary sandstone",
+      "chapters": "canyon",
+      "sha256": "b07398011f089912d92099be26d9380fcee69adac6a9f397ab6c2e595e248094"
+    },
+    {
+      "file": "glacial-gneiss.png",
+      "origin": "Lead-supplied original ImageGen study",
+      "originalPath": "/Users/bogdan/.codex/generated_images/01a20d26-d112-7450-b517-d0e4405ece7c/exec-799f4eda-3dfc-45e0-953c-990336fa1054.png",
+      "description": "Glacial gneiss with frozen fractures",
+      "chapters": "glacier, volcanic (mineralized veins)",
+      "sha256": "47429b81e2b2be1f0e5edfb2079e465db7a747fca150b56077a0c211416e7dde"
+    }
+  ],
+  "authoring": "Aseprite RGB masters: separate reflected-light base, sunlit mineral faces, two irregular wrap-repair cels. World scale .095. Indexed 256-color delivery only; native masters remain RGB.",
+  "comparisonReferences": [
+    "src/scenery/redesign/alpine-background.webp",
+    "src/scenery/redesign/canyon-background.webp",
+    "src/scenery/redesign/quarry-background.webp",
+    "src/scenery/cedar-trail.png",
+    "git:c194545:src/pixel-environment.ts"
+  ]
+}

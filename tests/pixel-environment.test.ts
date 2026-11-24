@@ -213,6 +213,8 @@ test('nine natural chapters have unique native opaque material exports; city kee
   for (const png of data) {
     assert.equal(png.readUInt32BE(16), 1536);
     assert.equal(png.readUInt32BE(20), 768);
+    assert.equal(png[25], 3, 'delivery uses an indexed palette, preserving full RGB native masters');
+    assert.ok(png.length < 1_000_000, 'chapter terrain delivery stays below one megabyte');
   }
   assert.equal(new Set(data.map(png => png.toString('base64'))).size, 9);
   const city = render(true, 1280, 720, 0, 200);
@@ -239,7 +241,7 @@ test('every chapter cycle advances at rest behind the near plane without moving 
 });
 
 
-test('only course 01 has an enclosed mountain opening with solid roof and two continuous abutments', () => {
+test('course 01 retains its enclosed mountain opening with solid roof and two continuous abutments', () => {
   const ground = (x: number) => 500 - heightAt(tracks[0], x / 5) * 5;
   const first = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 1);
   const other = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 2);
@@ -251,5 +253,25 @@ test('only course 01 has an enclosed mountain opening with solid roof and two co
     assert.ok(y > ground(x) + 6 * 5, 'the original riding contour retains a substantial stone roof');
     assert.ok(x >= 137 * 5 && x <= 172 * 5, 'opening is local to the post-finish hill');
     assert.ok(y < 720 - 150, 'stone joins both abutments below the enclosed opening');
+  }
+});
+
+
+test('course 21 has one local rock opening below the snow tread with a substantial crown', () => {
+  const track = tracks[20];
+  const ground = (x: number) => 100 - heightAt(track, x / 5) * 5;
+  const scene = render(false, 1280, 720, 0, 100, 0, false, 0, ground, undefined, 21);
+  const other = render(false, 1280, 720, 0, 100, 0, false, 0, ground, undefined, 22);
+  assert.deepEqual(scene.clips[0].slice(0, 43), other.clips[0], 'riding contour is unchanged');
+  const opening = scene.clips[0].slice(43);
+  assert.equal(opening.length, 11, 'one bounded irregular opening, not repeated windows');
+  for (let i = 0; i < opening.length; i++) {
+    const a = opening[i], b = opening[(i + 1) % opening.length];
+    for (let step = 0; step <= 20; step++) {
+      const t = step / 20, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+      assert.ok(y > ground(x) + 8 * 5, 'every edge remains at least eight world units below the snow');
+      assert.ok(x >= 23 * 5 && x <= 39 * 5, 'buttress opening remains local');
+      assert.ok(y < 720 - 250, 'the lower rock base continues below the opening');
+    }
   }
 });

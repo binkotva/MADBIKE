@@ -175,6 +175,11 @@ const forestArch = [[137, 0], [138, 9], [140, 16], [143, 21], [147, 24],
   [151, 26], [156, 26.5], [161, 25], [165, 22], [169, 17], [171, 10],
   [172, 1], [166, -1], [158, -2], [149, -1], [142, 0]] as const;
 
+// A weathered opening in course 21's broad uphill buttress. The narrow,
+// irregular crown remains well below the snow tread, with rock on both sides.
+const alpineArch = [[23, -61], [24, -54], [26, -49], [29, -46], [32, -44],
+  [35, -46], [38, -51], [39, -57], [36, -62], [30, -64], [25, -63]] as const;
+
 // The original solver contour is the only terrain silhouette. The material fills
 // continuously to the viewport floor; authored ledges describe depth within it.
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
@@ -182,7 +187,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   const { w, h, scale, contour, terrainOriginX, terrainOriginY } = options;
   const top = Math.floor(Math.min(...contour.map(p => p.y)));
   if (top >= h) return;
-  const texel = Math.max(.6, scale * .155);
+  const texel = Math.max(.4, scale * .095);
   const sourceY = authored || atlas.height !== 456 ? 0 : 40;
   const rows = sourceY ? 384 : atlas.height;
   const width = Math.round(atlas.width * texel);
@@ -196,8 +201,9 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   ctx.lineTo(contour.at(-1)!.x, Math.max(h, contour.at(-1)!.y));
   ctx.lineTo(contour[0].x, Math.max(h, contour[0].y));
   ctx.closePath();
-  if (options.trackId === 1) {
-    for (const [i, [x, y]] of forestArch.entries()) {
+  const opening = options.trackId === 1 ? forestArch : options.trackId === 21 ? alpineArch : undefined;
+  if (opening) {
+    for (const [i, [x, y]] of opening.entries()) {
       const sx = terrainOriginX + x * scale, sy = terrainOriginY - y * scale;
       if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
     }
