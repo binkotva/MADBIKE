@@ -21,9 +21,9 @@ export const copy = {
     "ru": "100 трасс. Держи равновесие.",
     "en": "100 tracks. Find your balance."
   },
-  "tracks.finish_ranking": { ru: "Топ-10 трассы", en: "Track top 10" },
+  "tracks.finish_ranking": { ru: "Топ-10", en: "Top 10" },
   "tracks.world": { ru: "Топ-10", en: "Top 10" },
-  "tracks.personal": { ru: "Рекорды", en: "My bests" },
+  "tracks.personal": { ru: "Рекорды", en: "Records" },
   "tracks.title": {
     "ru": "Выбор трассы",
     "en": "Choose a track"

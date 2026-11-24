@@ -15,7 +15,7 @@ export function routeFraction(track: Track, x: number): number {
 export class RouteProgress {
   readonly element = document.createElement('div');
   private readonly fill: HTMLElement;
-  private readonly value: HTMLOutputElement;
+  private readonly value: HTMLElement;
   private readonly path: SVGPathElement;
   private readonly marker: SVGCircleElement;
   private track?: Track;
@@ -27,11 +27,11 @@ export class RouteProgress {
   constructor() {
     this.element.className = 'route-progress';
     this.element.dataset.mode = this.mode;
-    this.element.innerHTML = `<div class="route-progress-label"><span>${locale === 'ru' ? 'До финиша' : 'To finish'}</span><output>100%</output></div>
-      <div class="route-progress-bar" aria-hidden="true"><i></i><span>⚑</span></div>
+    this.element.innerHTML = `<div class="route-progress-label"><span class="route-caption"></span><span class="route-remaining">100%</span></div>
+      <div class="route-progress-bar" aria-hidden="true"><i></i></div>
       <svg class="route-minimap" viewBox="0 0 320 48" aria-hidden="true"><path/><circle r="4"/></svg>`;
     this.fill = this.element.querySelector('i')!;
-    this.value = this.element.querySelector('output')!;
+    this.value = this.element.querySelector<HTMLElement>('.route-remaining')!;
     this.path = this.element.querySelector('path')!;
     this.marker = this.element.querySelector('circle')!;
     this.element.hidden = true;
@@ -45,6 +45,7 @@ export class RouteProgress {
   setTrack(track: Track): void {
     if (track === this.track) return;
     this.track = track;
+    this.element.querySelector('.route-caption')!.textContent = locale === 'ru' ? 'До финиша' : 'To finish';
     this.percent = -1;
     const start = track.startX ?? track.spawn.x;
     const points = [{ x: start, y: heightAt(track, start) },
@@ -64,7 +65,7 @@ export class RouteProgress {
     if (percent !== this.percent) {
       this.percent = percent;
       this.value.textContent = `${percent}%`;
-      this.fill.style.width = `${fraction * 100}%`;
+      this.fill.style.width = `${percent}%`;
     }
     if (this.mode === 'minimap') {
       // The marker follows route elevation, not the rider's jump height.

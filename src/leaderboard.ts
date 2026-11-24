@@ -20,7 +20,16 @@ function unpack(input: string): string {
   return result;
 }
 type Profile = { nickname?: string; namedAt?: number; token: string; season: string; pending: Record<string, Proof>; confirmed: Record<string, number> };
-type Row = { nickname?: string; rider: string; time: number; own?: boolean };
+export type RankingRow = { nickname?: string; rider: string; time: number; own?: boolean };
+type Row = RankingRow;
+export type TrackRecord = { track: number; row: RankingRow | null };
+const RECORDS_TTL_MS = 30000;
+
+function validRow(value: unknown): value is RankingRow {
+  if (!value || typeof value !== 'object') return false;
+  const row = value as Record<string, unknown>;
+  return typeof row.rider === 'string' && /^[0-9a-f]{12}$/.test(row.rider) && validTime(row.time);
+}
 
 function validTime(time: unknown): time is number {
   return typeof time === 'number' && Number.isSafeInteger(time) && time > 0;
@@ -90,6 +99,9 @@ export class CampaignRanking {
   private store?: SaveStorage;
   private writing?: Promise<void>;
   private retryAfter = 0;
+  private recordsGeneration = 0;
+  private recordCache = new Map<string, { until: number; records: TrackRecord[] }>();
+  private recordReads = new Map<string, Promise<TrackRecord[]>>();
   readonly hadSavedProfile: boolean = false;
   temporaryProofs = false;
 
@@ -129,6 +141,7 @@ export class CampaignRanking {
     if (!response.ok || (await response.json()).nickname !== nickname) throw new Error('Name unavailable');
     profile.nickname = nickname;
     profile.namedAt = Date.now();
+    this.invalidateRecords();
     this.persist();
   }
 
@@ -184,10 +197,76 @@ export class CampaignRanking {
         const result = await response.json();
         if (result.time !== proof.time) throw new Error('Replay time mismatch');
         p.confirmed[id] = Math.min(result.time, p.confirmed[id] ?? Infinity);
+        this.invalidateRecords();
       } else if (response.status !== 422) throw new Error('Ranking unavailable');
       if (p.pending[id] === proof) delete p.pending[id];
       this.persist();
     }
+  }
+
+  private invalidateRecords(): void {
+    this.recordsGeneration++;
+    this.recordCache.clear();
+    this.recordReads.clear();
+  }
+
+  /** Null is an empty verified board; a rejected request means unavailable. */
+  async records(trackIds: readonly number[], options: { refresh?: boolean; retryPending?: boolean } = {}): Promise<TrackRecord[]> {
+    const ids = [...trackIds];
+    if (!ids.length || ids.length > 10 || !ids.every(validTrack) || new Set(ids).size !== ids.length) {
+      throw new Error('Invalid tracks');
+    }
+    await this.flush(options.retryPending);
+    const key = ids.join(',');
+    if (options.refresh) this.recordCache.delete(key);
+    const cached = this.recordCache.get(key);
+    if (cached && cached.until > Date.now()) return this.copyRecords(cached.records);
+    const generation = this.recordsGeneration;
+    let read = this.recordReads.get(key);
+    if (!read) {
+      read = this.readRecords(ids).then(records => {
+        if (generation === this.recordsGeneration) {
+          // At most ten chapter-sized snapshots, including explicit empty boards.
+          if (this.recordCache.size >= 10) this.recordCache.delete(this.recordCache.keys().next().value!);
+          this.recordCache.set(key, { until: Date.now() + RECORDS_TTL_MS, records });
+        }
+        return records;
+      }).finally(() => { if (this.recordReads.get(key) === read) this.recordReads.delete(key); });
+      this.recordReads.set(key, read);
+    }
+    const records = await read;
+    // A rename/confirmation may finish while the older GET is still in flight.
+    if (generation !== this.recordsGeneration) return this.records(ids);
+    return this.copyRecords(records);
+  }
+
+  private copyRecords(records: TrackRecord[]): TrackRecord[] {
+    return records.map(({ track, row }) => ({ track, row: row ? { ...row } : null }));
+  }
+
+  private async readRecords(ids: number[]): Promise<TrackRecord[]> {
+    const response = await fetch(ENDPOINT + '?tracks=' + ids.join(','), {
+      credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error('Ranking unavailable');
+    const result: unknown = await response.json();
+    if (!result || typeof result !== 'object') throw new Error('Invalid ranking response');
+    const payload = result as Record<string, unknown>;
+    if (payload.season !== SEASON || !Array.isArray(payload.records) || payload.records.length !== ids.length) {
+      throw new Error('Invalid ranking response');
+    }
+    const rider = await this.riderId();
+    return payload.records.map((entry: unknown, index: number) => {
+      if (!entry || typeof entry !== 'object') throw new Error('Invalid ranking response');
+      const record = entry as Record<string, unknown>;
+      if (record.track !== ids[index] || (record.row !== null && !validRow(record.row))) {
+        throw new Error('Invalid ranking response');
+      }
+      const row = record.row as RankingRow | null;
+      return { track: ids[index], row: row && {
+        rider: row.rider, time: row.time, nickname: normalizeNickname(row.nickname) ?? defaultNickname(row.rider), own: row.rider === rider,
+      } };
+    });
   }
 
   async rows(trackId: number, options: { retryPending?: boolean } = {}): Promise<Row[]> {

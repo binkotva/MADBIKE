@@ -80,6 +80,10 @@ test('authored effect timing ends dust at 500 ms and loops the flag at 800 ms', 
   for (const draw of sink.draws) close(point(draw.matrix, draw.args[4] + 105, draw.args[5] + 56), [13.25, 27.5]);
   sink.draws.length = 0;
   for (const age of [0, 99, 100, 799, 800]) drawFinish(sink.context, image, 1, 2, 3, age);
-  assert.deepEqual(sink.draws.map(draw => draw.args[0]), [0, 0, 96, 672, 0]);
-  for (const draw of sink.draws) close(point(draw.matrix, draw.args[4] + 24, draw.args[5] + 123), [1, 2]);
+  assert.deepEqual(sink.draws.map(draw => draw.args[0]), [0, 0, 160, 1120, 0]);
+  for (const draw of sink.draws) {
+    close(point(draw.matrix, draw.args[4] + 32, draw.args[5] + 280), [1, 2]);
+    assert.ok(draw.args[5] < -250, 'the flag rises above the 197-pixel rider reference');
+    assert.deepEqual(draw.args.slice(2, 4), [160, 288]);
+  }
 });

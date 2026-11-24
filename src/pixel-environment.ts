@@ -1,5 +1,4 @@
 import type { EnvironmentOptions } from './art.ts';
-import terrainDepth from './scenery/terrain-depth.json' with { type: 'json' };
 
 export type PixelEnvironment = {
   background: HTMLImageElement;
@@ -9,6 +8,7 @@ export type PixelEnvironment = {
   whitewater?: HTMLImageElement;
   edge?: HTMLImageElement;
   soil?: HTMLImageElement;
+  groundMaterial?: HTMLImageElement;
   earth?: string;
   cedar?: HTMLImageElement;
   atmosphere?: { image: HTMLImageElement; theme: string };
@@ -169,54 +169,49 @@ function cityViaduct(ctx: CanvasRenderingContext2D, options: EnvironmentOptions)
   }
 }
 
-// Native Aseprite lower-edge pixels define the rock depth. The solver contact line
-// is never shifted: only the previously opaque region below it becomes open valley.
+// A single enclosed opening in the post-finish hill on course 01. Both abutments
+// remain solid down to the floor. Coordinates are in world units, never camera-relative.
+const forestArch = [[137, 0], [138, 9], [140, 16], [143, 21], [147, 24],
+  [151, 26], [156, 26.5], [161, 25], [165, 22], [169, 17], [171, 10],
+  [172, 1], [166, -1], [158, -2], [149, -1], [142, 0]] as const;
+
+// The original solver contour is the only terrain silhouette. The material fills
+// continuously to the viewport floor; authored ledges describe depth within it.
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  options: EnvironmentOptions, earth?: string): void {
-  const { w, h, scale, contour, ground, terrainOriginX, terrainOriginY, scene } = options;
+  options: EnvironmentOptions, earth: string, authored = false): void {
+  const { w, h, scale, contour, terrainOriginX, terrainOriginY } = options;
   const top = Math.floor(Math.min(...contour.map(p => p.y)));
   if (top >= h) return;
   const texel = Math.max(.6, scale * .155);
-  const sourceY = earth ? 0 : 40;
-  const rows = earth ? atlas.height : 384;
+  const sourceY = authored || atlas.height !== 456 ? 0 : 40;
+  const rows = sourceY ? 384 : atlas.height;
   const width = Math.round(atlas.width * texel);
   const height = Math.round(rows * texel);
   const startX = Math.floor(terrainOriginX) + Math.floor(-terrainOriginX / width) * width;
   const startY = Math.floor(terrainOriginY) + Math.floor((Math.max(0, top) - terrainOriginY) / height) * height;
-  const lower = [];
-  // Sample in world space so camera motion cannot reshape the edge or slide its texture.
-  const step = Math.max(2, 3 * texel);
-  const first = Math.floor((-terrainOriginX - step) / step);
-  const last = Math.ceil((w + step - terrainOriginX) / step);
-  for (let sample = first; sample <= last; sample++) {
-    const x = terrainOriginX + sample * step;
-    const source = Math.floor(sample * step / texel + scene * 137 + 1e-7);
-    const index = ((source % terrainDepth.length) + terrainDepth.length) % terrainDepth.length;
-    lower.push({ x, y: ground(x) + terrainDepth[index] * texel * .74 });
-  }
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(contour[0].x, contour[0].y);
   for (const point of contour.slice(1)) ctx.lineTo(point.x, point.y);
-  for (const point of lower.slice().reverse()) ctx.lineTo(point.x, point.y);
+  ctx.lineTo(contour.at(-1)!.x, Math.max(h, contour.at(-1)!.y));
+  ctx.lineTo(contour[0].x, Math.max(h, contour[0].y));
   ctx.closePath();
-  ctx.clip();
-  if (earth) {
-    ctx.fillStyle = earth;
-    ctx.fillRect(0, 0, w, h);
-    ctx.globalAlpha = .35;
+  if (options.trackId === 1) {
+    for (const [i, [x, y]] of forestArch.entries()) {
+      const sx = terrainOriginX + x * scale, sy = terrainOriginY - y * scale;
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
   }
+  ctx.clip('evenodd');
+  ctx.fillStyle = earth;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalAlpha = authored ? 1 : .35;
   for (let y = startY; y < h; y += height) {
     for (let x = startX; x < w; x += width) {
       ctx.drawImage(atlas, 0, sourceY, atlas.width, rows, x, y, width, height);
     }
   }
-  ctx.globalAlpha = .23;
-  ctx.strokeStyle = '#1c2d35';
-  ctx.lineWidth = Math.max(1, scale * .3);
-  ctx.beginPath();
-  lower.forEach((point, i) => i ? ctx.lineTo(point.x, point.y) : ctx.moveTo(point.x, point.y));
-  ctx.stroke();
   ctx.restore();
 }
 
@@ -291,13 +286,14 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     nightFlight(ctx, options, elapsedMs / 1000);
   } else if (art.cedar) {
     forestBackdrop(ctx, art, options, elapsedMs);
-    naturalSlope(ctx, art.cedar, options);
+    naturalSlope(ctx, art.groundMaterial ?? art.cedar, options, art.earth ?? '#3c453c', !!art.groundMaterial);
     forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
   } else {
     plane(ctx, art.background, w, h, camera * scale * .10, 0);
     if (art.atmosphere) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
     if (art.near) plane(ctx, art.near, w, h, camera * scale * .46, h * .14);
-    if (art.soil) naturalSlope(ctx, art.soil, options, art.earth ?? '#65594e');
+    const material = art.groundMaterial ?? art.soil;
+    if (material) naturalSlope(ctx, material, options, art.earth ?? '#65594e', !!art.groundMaterial);
   }
   trail(ctx, art, options);
   ctx.restore();

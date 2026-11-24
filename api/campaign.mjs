@@ -34,6 +34,34 @@ export function verifyReplay(id, inputs) {
 const throttle = "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n";
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+// One bounded read of verified track indexes and their current public names.
+const firstPlaces = `
+local result = {}
+for i = 2, #KEYS do
+  local first = redis.call('ZRANGE', KEYS[i], 0, 0, 'WITHSCORES')
+  if #first > 0 then
+    first[3] = redis.call('HGET', KEYS[1], first[1]) or ''
+  end
+  result[#result + 1] = first
+end
+return result`;
+
+export async function readTrackRecords(redis, ids) {
+  const records = await redis('EVAL', firstPlaces, ids.length + 1, names, ...ids.map(trackBoard));
+  if (!Array.isArray(records) || records.length !== ids.length) throw new Error('Invalid records');
+  return records.map((record, index) => {
+    if (!Array.isArray(record)) throw new Error('Invalid record');
+    if (!record.length) return { track: ids[index], row: null };
+    const [rider, score, alias] = record;
+    const time = Number(score);
+    if (record.length !== 3 || typeof rider !== 'string' || !/^[0-9a-f]{64}$/.test(rider)
+      || !Number.isSafeInteger(time) || time <= 0) throw new Error('Invalid record');
+    return { track: ids[index], row: {
+      rider: rider.slice(0, 12), time, nickname: normalizeNickname(alias) ?? defaultNickname(rider),
+    } };
+  });
+}
+
 export default async function campaign(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -47,6 +75,13 @@ export default async function campaign(req, res) {
     const redis = redisFromEnv();
     if (req.method === 'GET') {
       const params = new URL(req.url ?? '/', 'http://localhost').searchParams;
+      if (params.has('tracks')) {
+        const tracks = params.get('tracks').split(',');
+        if (params.has('track') || params.getAll('tracks').length !== 1 || tracks.length > 10
+          || !tracks.every(id => /^(?:[1-9][0-9]?|100)$/.test(id))
+          || new Set(tracks).size !== tracks.length) return send(400, { error: 'invalid-tracks' });
+        return send(200, { season: SEASON, records: await readTrackRecords(redis, tracks.map(Number)) });
+      }
       const track = params.get('track');
       if (params.getAll('track').length !== 1 || !/^(?:[1-9][0-9]?|100)$/.test(track)) return send(400, { error: 'invalid-track' });
       const id = Number(track);

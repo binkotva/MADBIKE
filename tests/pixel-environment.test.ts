@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { tracks } from './fixtures/courses.ts';
+import { heightAt } from '../src/tracks.ts';
 import { drawPixelEnvironment, type PixelEnvironment } from '../src/pixel-environment.ts';
 import type { EnvironmentOptions } from '../src/art.ts';
 
@@ -7,12 +10,13 @@ function image(width: number, height: number): HTMLImageElement {
   return { width, height } as HTMLImageElement;
 }
 
-function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string) {
+function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number) {
   const draws: { image: unknown; args: number[] }[] = [];
   const fills: number[][] = [];
   const transforms: number[][] = [];
   const scales: number[][] = [];
   const clips: number[][][] = [];
+  const clipRules: (string | undefined)[] = [];
   let path: number[][] = [];
   let depth = 0;
   const context = {
@@ -21,7 +25,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     translate() {}, scale(...args: number[]) { scales.push(args); },
     beginPath() { path = []; }, moveTo(x: number, y: number) { path.push([x, y]); },
     lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {}, stroke() {},
-    clip() { clips.push(path); },
+    clip(rule?: string) { clips.push(path); clipRules.push(rule); },
     transform(...args: number[]) { transforms.push(args); },
     fillRect(...args: number[]) { fills.push(args); },
     drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args }); },
@@ -32,16 +36,17 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     ...(cedar ? { background: image(710, 470), near: image(1200, 470),
       cedar: image(1024, 456), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road: image(1672, 470) } }
-      : { soil: image(256, 256), earth: '#634737' }),
+      : { soil: image(256, 256), groundMaterial: image(1536, 768), earth: '#634737' }),
   };
   const options: EnvironmentOptions = {
-    w, h, camera, scale: 5, scene: city ? 7 : 0, terrainOriginX: -camera * 5, terrainOriginY: groundY,
-    ground: groundAt ?? (x => groundY + slope * x), contour: [{ x: -4, y: groundY - 4 * slope }, { x: w + 4, y: groundY + (w + 4) * slope }],
+    w, h, camera, trackId, scale: 5, scene: city ? 7 : 0, terrainOriginX: -camera * 5, terrainOriginY: groundY,
+    ground: groundAt ?? (x => groundY + slope * x), contour: groundAt ? Array.from({ length: 41 }, (_, i) => { const x = -4 + (w + 8) * i / 40; return { x, y: groundAt(x) }; })
+      : [{ x: -4, y: groundY - 4 * slope }, { x: w + 4, y: groundY + (w + 4) * slope }],
   };
   drawPixelEnvironment(context as unknown as CanvasRenderingContext2D, art, options, elapsedMs);
   assert.equal(depth, 0);
   assert.equal(context.imageSmoothingEnabled, false);
-  return { draws, fills, transforms, scales, clips, art, options };
+  return { draws, fills, transforms, scales, clips, clipRules, art, options };
 }
 
 test('city covers portrait, landscape, reverse camera and airborne terrain', () => {
@@ -167,53 +172,53 @@ test('forest vegetation moves at the tips while its roots stay fixed on gentle s
   assert.ok(!steep.draws.some(d => d.image === steep.art.cedar && d.args[1] === 440));
 });
 
-test('the forest cut follows the solver contour, with stable rock and a compact soil lip', () => {
-  for (const slope of [-1.7, 0, .85]) {
-    for (const camera of [-71, 0, 103]) {
-      const { draws, art, clips, options, transforms } = render(false, 390, 844, camera, 370, 0, true, slope);
-      const { contour, scale, ground } = options;
+test('natural terrain preserves the solver contour and extends to the viewport floor without a lower ledge', () => {
+  for (const cedar of [true, false]) for (const [w, h] of [[390, 844], [1280, 720], [1920, 1080]]) {
+    for (const slope of [-1.7, 0, .85]) for (const camera of [-71, 0, 103]) {
+      const { draws, art, clips, options, transforms, fills } = render(false, w, h, camera, 370, 0, cedar, slope);
+      const { contour, scale } = options;
       assert.equal(clips.length, 1);
-      assert.deepEqual(clips[0].slice(0, contour.length), contour.map(p => [p.x, p.y]));
-      const lower = clips[0].slice(contour.length);
-      assert.ok(lower.length > 10);
-      for (const [x,y] of lower) {
-        assert.ok(y - ground(x) >= 5 * scale, 'contact edge retains substantial solid rock');
-        assert.ok(y - ground(x) < 13 * scale, 'cutaway leaves the lower valley open');
-      }
-      const rocks = draws.filter(d => d.image === art.cedar && d.args[1] === 40);
-      assert.ok(rocks.length > 0 && rocks.length <= 20);
-      const tread = draws.filter(d => d.image === art.cedar && d.args[1] === 0);
+      assert.deepEqual(clips[0], [...contour.map(p => [p.x, p.y]),
+        [contour.at(-1)!.x, Math.max(h, contour.at(-1)!.y)],
+        [contour[0].x, Math.max(h, contour[0].y)]]);
+      assert.ok(fills.some(rect => JSON.stringify(rect) === JSON.stringify([0, 0, w, h])), 'opaque backing covers the entire clipped earth');
+      const material = draws.filter(d => d.image === art.groundMaterial).map(d => d.args);
+      assert.ok(material.length > 0 && material.length <= 20);
+      assert.ok(material[0][4] <= 0 && material[0][5] <= Math.max(0, Math.min(...contour.map(p => p.y))));
+      assert.ok(material.at(-1)![4] + material.at(-1)![6] >= w);
+      assert.ok(material.at(-1)![5] + material.at(-1)![7] >= h, 'there is no transparent region beneath the hillside');
+      const tread = draws.filter(d => d.image === (cedar ? art.cedar : art.edge));
       assert.ok(tread.length > 0);
-      assert.ok(tread.every(({ args }) => args[5] === 0 && args[7] <= scale * 3));
+      assert.ok(tread.filter(d => d.args[1] !== 440).every(({ args }) => args[7] <= scale * 3));
       assert.deepEqual(transforms, [[1, (contour[1].y - contour[0].y) / (contour[1].x - contour[0].x), 0, 1, contour[0].x, contour[0].y]]);
     }
   }
 });
 
-
-test('the lower cutaway is anchored to the world as a tall shoulder moves across the camera', () => {
-  const floor = (x: number) => Math.min(360, Math.max(200, 200 + (210 - x) * 1.5));
-  const openings = [0, 13].map(camera => {
-    const worldOffset = camera * 5;
-    const ground = (x: number) => floor(x + worldOffset);
-    const { clips } = render(false, 390, 600, camera, 300, 0, true, 0, ground);
-    const opening = clips[0].slice(2);
-    assert.ok(opening.length > 10);
-    for (const [x, y] of opening) assert.ok(y >= ground(x) + 5 * 5);
-    return opening.map(([x, y]) => [Math.round((x + worldOffset) * 1e6) / 1e6, Math.round(y * 1e6) / 1e6]);
-  });
-  const shared = openings[0].filter(([x]) => openings[1].some(([other]) => other === x));
-  assert.ok(shared.length > 100, 'the viewport shares a substantial world-space span');
-  for (const [x,y] of shared) assert.equal(openings[1].find(([other]) => other === x)![1], y);
+test('uneven hills retain every contact point and world-anchored material across camera motion', () => {
+  const floor = (x: number) => 240 + Math.sin(x / 70) * 120;
+  const scenes = [0, 13].map(camera => render(false, 1280, 720, camera, 300, 0, true, 0, x => floor(x + camera * 5)));
+  for (const scene of scenes) {
+    assert.deepEqual(scene.clips[0].slice(0, 41), scene.options.contour.map(p => [p.x, p.y]));
+    assert.equal(scene.clips[0].length, 43, 'only viewport-bottom corners close the polygon');
+  }
+  const tiles = scenes.map(scene => calls(scene, 'groundMaterial').map(a => [a[4] + scene.options.camera * 5, a[5]]));
+  const shared = tiles[0].filter(([x,y]) => tiles[1].some(([xx,yy]) => x === xx && y === yy));
+  assert.ok(shared.length >= 2, 'material planes do not slide along the ground as the camera moves');
 });
 
-test('later natural chapters render their own soil texture under the original contact edge', () => {
-  const { art, draws, clips } = render(false, 667, 375, 80, 200);
-  assert.ok(draws.some(d => d.image === art.soil && d.args[1] === 0));
-  assert.ok(draws.some(d => d.image === art.edge && d.args[1] === 3));
-  assert.equal(clips.length, 1);
+test('nine natural chapters have unique native opaque material exports; city keeps its viaduct', () => {
+  const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'glacier', 'dawn'];
+  const data = names.map(name => readFileSync(new URL(`../src/scenery/redesign/terrain/${name}.png`, import.meta.url)));
+  for (const png of data) {
+    assert.equal(png.readUInt32BE(16), 1536);
+    assert.equal(png.readUInt32BE(20), 768);
+  }
+  assert.equal(new Set(data.map(png => png.toString('base64'))).size, 9);
+  const city = render(true, 1280, 720, 0, 200);
+  assert.equal(city.clips.length, 0, 'natural terrain must never fill the open city bays');
+  assert.ok(city.fills.some(([,y,,height]) => y === 200 && y + height === 720), 'viaduct posts reach the viewport bottom');
 });
-
 
 test('every chapter cycle advances at rest behind the near plane without moving its placement', () => {
   for (const theme of ['canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'glacier', 'dawn']) {
@@ -230,5 +235,21 @@ test('every chapter cycle advances at rest behind the near plane without moving 
       const near = scene.draws.findIndex(draw => draw.image === scene.art.near);
       assert.ok(scene.draws.slice(near).every(draw => draw.image !== scene.art.atmosphere!.image));
     }
+  }
+});
+
+
+test('only course 01 has an enclosed mountain opening with solid roof and two continuous abutments', () => {
+  const ground = (x: number) => 500 - heightAt(tracks[0], x / 5) * 5;
+  const first = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 1);
+  const other = render(false, 1280, 720, 0, 500, 0, true, 0, ground, undefined, 2);
+  assert.deepEqual(first.clips[0].slice(0, 43), other.clips[0]);
+  assert.deepEqual(first.clipRules, ['evenodd']);
+  const opening = first.clips[0].slice(43);
+  assert.equal(opening.length, 16);
+  for (const [x,y] of opening) {
+    assert.ok(y > ground(x) + 6 * 5, 'the original riding contour retains a substantial stone roof');
+    assert.ok(x >= 137 * 5 && x <= 172 * 5, 'opening is local to the post-finish hill');
+    assert.ok(y < 720 - 150, 'stone joins both abutments below the enclosed opening');
   }
 });

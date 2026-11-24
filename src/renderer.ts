@@ -177,7 +177,7 @@ export class Renderer {
       contour.push(this.screen(track.points[i]));
     }
     contour.push({ x: this.width + 4, y: ground(this.width + 4) });
-    drawLocation(this.ctx, this.art, environment, { w: this.width, h: this.height, scene: location,
+    drawLocation(this.ctx, this.art, environment, { w: this.width, h: this.height, scene: location, trackId: track.id,
       camera: this.camera.x, ground, contour, scale: this.scale,
       terrainOriginX: origin.x, terrainOriginY: origin.y }, this.time);
     const finish = this.screen({ x: track.finishX, y: heightAt(track, track.finishX) });

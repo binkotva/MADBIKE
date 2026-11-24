@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { names, pendingName, recordFinish, renameRider, riderTimes, trackBoard } from '../scripts/track-score-store.mjs';
 import { backfillTrackScores } from '../scripts/backfill-track-scores.mjs';
+import { readTrackRecords } from '../api/campaign.mjs';
 
 const exec = promisify(execFile);
 test('per-track scoring against Redis', async t => {
@@ -64,5 +65,24 @@ test('per-track scoring against Redis', async t => {
     await recordFinish(redis, 100, 50, id(12));
     assert.deepEqual(await standings(100), [id(12), ...Array.from({length:9}, (_, i) => id(i + 1))]);
     assert.equal(await redis('ZCARD', trackBoard(100)), 12);
+  });
+
+  await t.test('a chapter batch reads real winners and current names atomically, preserving empty tracks', async () => {
+    let commands = 0;
+    const counted = (...args) => { commands++; return redis(...args); };
+    const records = await readTrackRecords(counted, [2, 1, 99, 100]);
+    assert.equal(commands, 1);
+    assert.deepEqual(records.slice(0, 3), [
+      { track: 2, row: { rider: b.slice(0, 12), time: 800, nickname: 'Fox' } },
+      { track: 1, row: { rider: a.slice(0, 12), time: 900, nickname: 'Бирюза' } },
+      { track: 99, row: null },
+    ]);
+    assert.equal(records[3].row.rider, id(12).slice(0, 12));
+    assert.equal(records[3].row.time, 50);
+    await renameRider(redis, b, 'Cobalt');
+    assert.equal((await readTrackRecords(redis, [2]))[0].row.nickname, 'Cobalt');
+    await recordFinish(redis, 2, 700, a, 'Stale');
+    assert.deepEqual((await readTrackRecords(redis, [2]))[0].row,
+      { rider: a.slice(0, 12), time: 700, nickname: 'Бирюза' });
   });
 });

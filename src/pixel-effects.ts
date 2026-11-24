@@ -6,7 +6,7 @@ export type PixelEffects = {
 };
 export const dustDurationMs = 500;
 
-// Authored frame timing and ground pivots from pixel-v6/effects/anchors.json.
+// Dust uses the original atlas; finish markers use native redesign exports.
 export function drawContact(context: CanvasRenderingContext2D, image: HTMLImageElement,
   x: number, y: number, scale: number, age: number, direction: number): void {
   if (age < 0 || age >= dustDurationMs) return;
@@ -26,7 +26,7 @@ export function drawFinish(context: CanvasRenderingContext2D, image: HTMLImageEl
   context.imageSmoothingEnabled = false;
   context.translate(x, y);
   context.scale(scale * rigPixelSize, scale * rigPixelSize);
-  context.drawImage(image, frame * 96, 0, 96, 128, -24, -123, 96, 128);
+  context.drawImage(image, frame * 160, 0, 160, 288, -32, -280, 160, 288);
   context.restore();
 }
 

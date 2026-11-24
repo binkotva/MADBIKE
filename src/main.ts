@@ -81,11 +81,11 @@ const musicButton = element<HTMLButtonElement>('music');
 const canvas = element<HTMLCanvasElement>('scene');
 const clock = element('clock');
 const routeProgress = new RouteProgress();
-document.querySelector('.hud')!.append(routeProgress.element);
+document.querySelector('.instrument')!.append(routeProgress.element);
 if (import.meta.env.MODE === 'stage' && stage) {
   routeProgress.setMode(location.hash === '#minimap' ? 'minimap' : 'distance');
 }
-const cameraObstacles = [...document.querySelectorAll<HTMLElement>('.hud-brand, .instrument'), routeProgress.element];
+const cameraObstacles = [...document.querySelectorAll<HTMLElement>('.hud-brand, .instrument')];
 const hudGeometry = new HudGeometry(canvas, cameraObstacles);
 const sceneRedraw = new SceneRedraw();
 function invalidateScene(): void {
@@ -145,8 +145,9 @@ let riderOpen = false;
 let menuPage: 'tracks' | RankingView = 'tracks';
 let savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
 let trackReturnAction = 'ranking';
+let rankingOrigin: 'tracks' | 'personal' = 'tracks';
+let rankingReturnTrack: number | undefined;
 let rankingTrackId = 1;
-let lastFinishId = 0;
 const advertising = new Advertising(session, suspensionChanged);
 const hostOwnsEscape = import.meta.env.VITE_PLATFORM === 'playgama';
 const platform = new Platform(() => {
@@ -354,8 +355,8 @@ function restoreTrackPosition(position: ReturnType<typeof trackPosition>): void 
 }
 
 function renderMenu(): void {
-  if (menuPage === 'tracks') renderLevels();
-  else showRanking(menu, ranking, records, menuPage, rankingTrackId);
+  if (menuPage !== 'ranking') renderLevels();
+  else showRanking(menu, ranking, rankingTrackId);
 }
 
 function openMenuPage(destination: typeof menuPage): void {
@@ -370,6 +371,8 @@ function openMenuPage(destination: typeof menuPage): void {
 
 function renderLevels(): void {
   menuRiders.forEach(rider => rider.stop());
+  const recordView = menuPage === 'personal';
+  menu.dataset.records = String(recordView);
   const first = page * 10;
   const range = t('tracks.range', { first: String(first + 1).padStart(2, '0'), last: first + 10 });
   const recommended = nextRide();
@@ -380,22 +383,68 @@ function renderLevels(): void {
     const accessible = t(records.hasCompleted(track.id) ? 'a11y.track_best' : 'a11y.track_new', {
       id: track.id, sourceName: courseName(track.id, locale), time: label,
     });
-    return `<li><button class="level-row" aria-current="${first + offset === recommended}" data-level="${first + offset}" ${available ? '' : 'disabled'} aria-label="${escapeText(accessible)}" title="${escapeText(accessible)}"><span class="level-no">${String(track.id).padStart(2, '0')}</span><span class="level-title">${escapeText(courseName(track.id, locale))}</span><span class="level-time ${records.hasCompleted(track.id) ? '' : 'unplayed'}">${label}</span></button></li>`;
+    const title = `<span class="level-no">${String(track.id).padStart(2, '0')}</span><span class="level-title">${escapeText(courseName(track.id, locale))}</span>`;
+    const leader = `<span class="course-leader-name">…</span><time></time>`;
+    const rankingLabel = escapeText(t('tracks.world') + ' · ' + courseName(track.id, locale));
+    return recordView
+      ? `<li class="course-record" data-track="${track.id}"><button class="course-record-link" data-ranking-track="${track.id}" aria-label="${rankingLabel}"><span class="level-row">${title}</span><span class="course-leader">${leader}</span><time class="course-own">${label}</time></button></li>`
+      : `<li class="course-record" data-track="${track.id}"><button class="level-row" aria-current="${first + offset === recommended}" data-level="${first + offset}" ${available ? '' : 'disabled'} aria-label="${escapeText(accessible)}">${title}</button><button class="course-leader" data-ranking-track="${track.id}" aria-label="${rankingLabel}">${leader}</button></li>`;
   }).join('');
   menu.dataset.resumable = String(canResumeRide());
   menu.innerHTML = `${logo('menu-brand')}<p class="tagline">${t('brand.tagline')}</p>
     <div class="menu-hero">${riderIllustration('menu-illustration')}</div>
     <div class="menu-progress">${riderNameplate()}<p aria-label="${t('tracks.progress', { completed: records.completed })}">${t('tracks.progress_label')} <span class="progress-value">${records.completed} / 100</span></p></div>
-    <div class="level-sheet"><div class="menu-heading"><h2 id="menu-title" tabindex="-1">${t('tracks.title')}</h2></div>
+    <div class="level-sheet"><div class="menu-heading"><h2 id="menu-title" tabindex="-1">${t(recordView ? 'tracks.personal' : 'tracks.title')}</h2>${recordView ? `<button class="control utility" data-action="records-back">${icon('left')}<span>${t('action.back')}</span></button>` : ''}</div>
     <nav class="level-pages" aria-label="${t('a11y.ranges')}">
       <button class="control utility" data-page="${page - 1}" data-page-direction="previous" aria-label="${t('a11y.previous')}" ${page === 0 ? 'disabled' : ''}>${icon('left')}</button>
       <span class="range-label" id="level-range">${range}</span>
       <button class="control utility" data-page="${page + 1}" data-page-direction="next" aria-label="${t('a11y.next')}" ${page === 9 ? 'disabled' : ''}>${icon('right')}</button>
-    </nav><div class="list-head"><span>${t('tracks.column')}</span><span>${t('tracks.best')}</span></div>
+    </nav><div class="list-head"><span>${t('tracks.column')}</span><span>${locale === 'ru' ? 'Лидер' : 'Leader'}</span>${recordView ? `<span>${locale === 'ru' ? 'Моё время' : 'My time'}</span>` : ''}</div>
     <ol class="level-list" start="${first + 1}">${rows}</ol>
-    <div class="menu-bottom">${canResumeRide() ? button(t('tracks.resume'), 'resume', true) : ''}${button(t('tracks.world'), 'ranking')}${button(t('tracks.personal'), 'personal')}${button(t('action.looks'), 'riders')}</div>
+    <div class="menu-bottom">${canResumeRide() ? button(t('tracks.resume'), 'resume', true) : ''}${button(t('tracks.world'), 'ranking')}${recordView ? '' : button(t('tracks.personal'), 'personal')}${button(t('action.looks'), 'riders')}</div>
     <div class="menu-notices"><p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}<div class="menu-tools">${keyboard.enabled ? `<button class="music-credits" data-action="keyboard">${t('layout.entry')}</button>` : ''}<button class="music-credits" data-action="credits">${t('music.credits')}</button></div></div></div>`;
-  bindRiderName(menu, ranking);
+  const leaderList = menu.querySelector<HTMLElement>('.level-list')!;
+  let leaderRequest = 0;
+  const updateLeaders = async () => {
+    const request = ++leaderRequest;
+    menu.querySelector('.course-records-retry')?.remove();
+    leaderList.setAttribute('aria-busy', 'true');
+    try {
+      const leaders = await ranking.records(tracks.slice(first, first + 10).map(track => track.id));
+      if (!leaderList.isConnected || request !== leaderRequest) return;
+      for (const { track, row } of leaders) {
+        const target = leaderList.querySelector<HTMLElement>(`[data-track="${track}"] .course-leader`)!;
+        target.querySelector('.course-leader-name')!.textContent = row
+          ? row.nickname ?? (locale === 'ru' ? 'Гонщик' : 'Rider')
+          : '—';
+        target.querySelector('time')!.textContent = row ? formatTime(row.time) : '';
+        target.title = row ? `${row.nickname ?? ''} · ${formatTime(row.time)}` : '';
+        const control = target.closest('button')!;
+        const own = records.get(track);
+        const leaderDescription = row ? `${row.nickname ?? ''} · ${formatTime(row.time)}` : locale === 'ru' ? 'Пока нет подтверждённых результатов' : 'No confirmed times yet';
+        const personalDescription = recordView ? ` · ${locale === 'ru' ? 'Моё время' : 'My time'}: ${own === undefined ? '—' : formatTime(own)}` : '';
+        control.setAttribute('aria-label', `${t('tracks.world')} · ${courseName(track, locale)} · ${leaderDescription}${personalDescription}`);
+      }
+    } catch {
+      if (!leaderList.isConnected || request !== leaderRequest) return;
+      for (const target of leaderList.querySelectorAll('.course-leader-name')) {
+        target.textContent = '!';
+        const row = target.parentElement!;
+        row.querySelector('time')!.textContent = '';
+        row.title = locale === 'ru' ? 'Результат недоступен' : 'Time unavailable';
+        row.closest('button')!.setAttribute('aria-label', `${t('tracks.world')} · ${row.title}`);
+      }
+      const retry = document.createElement('button');
+      retry.className = 'course-records-retry';
+      retry.textContent = locale === 'ru' ? 'Повторить загрузку рекордов' : 'Retry loading records';
+      retry.onclick = () => { retry.remove(); void updateLeaders(); };
+      leaderList.after(retry);
+    } finally {
+      if (request === leaderRequest) leaderList.setAttribute('aria-busy', 'false');
+    }
+  };
+  bindRiderName(menu, ranking, () => void updateLeaders());
+  void updateLeaders();
   fitTrackTitles();
   const list = menu.querySelector<HTMLElement>('.level-list');
   const current = list?.querySelector('[aria-current="true"]');
@@ -455,6 +504,8 @@ function action(name: string): void {
     savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
     rankingTrackId = tracks[session.level].id;
     trackReturnAction = 'ranking';
+    rankingOrigin = 'tracks';
+    rankingReturnTrack = undefined;
     menuPage = 'ranking';
     renderHud();
     updateMusic();
@@ -464,12 +515,26 @@ function action(name: string): void {
     menu.dataset.returnToFinish = 'false';
     savedTrackPosition = trackPosition();
     trackReturnAction = name;
-    const group = tracks.slice(page * 10, page * 10 + 10);
-    const context = group.find(track => session.hasAttempt && track.id === tracks[session.level].id)
-      ?? group.find(track => track.id === lastFinishId)
-      ?? group.find(track => records.get(track.id) !== undefined);
-    rankingTrackId = (context ?? group[0]).id;
+    rankingReturnTrack = undefined;
+    rankingOrigin = menuPage === 'personal' ? 'personal' : 'tracks';
+    if (name === 'ranking' && Math.floor((rankingTrackId - 1) / 10) !== page) {
+      rankingTrackId = session.hasAttempt && Math.floor(session.level / 10) === page
+        ? tracks[session.level].id : tracks[page * 10].id;
+    }
     openMenuPage(name);
+    return;
+  }
+  if (name === 'rank-tracks' && session.selecting) {
+    menu.dataset.returnToFinish = 'false';
+    page = Math.floor((rankingTrackId - 1) / 10);
+    openMenuPage('personal');
+    menu.querySelector<HTMLButtonElement>(`[data-ranking-track="${rankingTrackId}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  if (name === 'records-back' && session.selecting) {
+    openMenuPage('tracks');
+    restoreTrackPosition(savedTrackPosition);
+    menu.querySelector<HTMLButtonElement>('[data-action="personal"]')?.focus({ preventScroll: true });
     return;
   }
   if (name === 'rank-back' && session.selecting) {
@@ -483,9 +548,9 @@ function action(name: string): void {
       updateMusic();
       return;
     }
-    openMenuPage('tracks');
+    openMenuPage(rankingOrigin);
     restoreTrackPosition(savedTrackPosition);
-    menu.querySelector<HTMLButtonElement>(`[data-action="${trackReturnAction}"]`)?.focus({ preventScroll: true });
+    menu.querySelector<HTMLButtonElement>(rankingReturnTrack === undefined ? `[data-action="${trackReturnAction}"]` : `[data-ranking-track="${rankingReturnTrack}"]`)?.focus({ preventScroll: true });
     return;
   }
   if (name === 'credits' && session.selecting) {
@@ -624,10 +689,9 @@ function renderHud(): void {
   } else if (session.phase === 'finished') {
     const best = records.get(tracks[session.level].id);
     const matchedBest = best !== undefined && session.elapsedMs <= best;
-    const bestLabel = locale === 'ru' ? 'Лучшее на трассе' : 'Track best';
-    const resultLabel = locale === 'ru' ? 'Лучшее время!' : 'Personal best!';
+    const bestLabel = locale === 'ru' ? 'Личный рекорд' : 'Personal best';
     const ready = session.finishReady && !advertising.busy;
-    content = `${heading(t('finish.title'))}<div class="finish-best${matchedBest ? ' is-best' : ''}"><span>${matchedBest ? resultLabel : bestLabel}</span><time>${best === undefined ? '—' : formatTime(best)}</time></div>
+    content = `${heading(t('finish.title'))}<div class="finish-best${matchedBest ? ' is-best' : ''}"><span>${bestLabel}</span><time>${best === undefined ? '—' : formatTime(best)}</time></div>
       ${earned.length ? rewardMarkup() : riderIllustration('dialog-art')}
       ${recordsWarning(records.persistent)}<div class="panel-actions"><button class="control primary" data-action="next" ${ready ? '' : 'disabled'}><span>${t('action.next')}</span></button>
       ${button(t('tracks.finish_ranking'), 'finish-ranking')}
@@ -679,7 +743,6 @@ function frame(now: number): void {
       const finish = session.tick(physics.step(input));
       if (finish) {
         const id = tracks[finish.level].id;
-        lastFinishId = id;
         earned = records.finish(id, finish.time);
         ranking.finish(id, finish.time, replayInputs);
       }
@@ -732,11 +795,21 @@ function mountInput(): void {
     if (!target || target.disabled) return;
     if (target.dataset.action) action(target.dataset.action);
     if (target.dataset.page !== undefined) changePage(Number(target.dataset.page), target.dataset.pageDirection);
+    if (target.dataset.rankingTrack !== undefined && session.selecting) {
+      const track = Number(target.dataset.rankingTrack);
+      if (!Number.isInteger(track) || track < 1 || track > tracks.length) return;
+      menu.dataset.returnToFinish = 'false';
+      savedTrackPosition = trackPosition();
+      rankingOrigin = menuPage === 'personal' ? 'personal' : 'tracks';
+      rankingReturnTrack = rankingTrackId = track;
+      openMenuPage('ranking');
+    }
     if (target.dataset.level !== undefined) {
       if (advertising.busy || session.suspensions.has('platform')) return;
       const level = Number(target.dataset.level);
       if (!Number.isInteger(level) || level < 0 || level >= tracks.length) return;
       if (!records.canPlay(tracks[level].id)) return;
+      rankingTrackId = tracks[level].id;
       transition(() => {
         session.selectLevel(level);
         if (stage && tutorial.introNeeded(level, records.completed)) session.suspensions.add('tutorial');
@@ -771,7 +844,7 @@ function mountInput(): void {
     }
     if (event.code === 'Escape' && !event.repeat) {
       event.preventDefault();
-      action(session.selecting && menu.querySelector('.campaign-ranking') ? 'rank-back' : session.selecting ? (canResumeRide() ? 'resume' : '') : 'pause');
+      action(session.selecting && menuPage === 'ranking' ? 'rank-back' : session.selecting && menuPage === 'personal' ? 'records-back' : session.selecting ? (canResumeRide() ? 'resume' : '') : 'pause');
     } else if (event.code === 'KeyR' && !session.selecting && !event.repeat) {
       event.preventDefault();
       action('retry');

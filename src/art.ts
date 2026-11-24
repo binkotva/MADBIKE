@@ -18,6 +18,7 @@ type RigOptions = {
   rider: { pose: number; motion?: RiderPose };
 };
 export type EnvironmentOptions = {
+  trackId?: number;
   w: number;
   h: number;
   scene: number;

@@ -45,6 +45,7 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     let rankingVisible = false;
     const sandbox = {
       menu: { querySelector: () => rankingVisible ? {} : null },
+      menuPage: 'tracks',
       Element: ElementFixture, HTMLInputElement: ElementFixture,
       target: publicPlatformTarget(mode),
       document: { ...inertNode, hidden: false,
@@ -118,9 +119,15 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     send('keydown', { code: 'Escape' });
     assert.deepEqual(actions, hostOwnsEscape ? ['retry'] : ['retry', 'pause']);
     session.selecting = rankingVisible = true;
+    sandbox.menuPage = 'ranking';
     const previousCount = actions.length;
     send('keydown', { code: 'Escape', key: 'Escape' });
     assert.deepEqual(actions.slice(previousCount), hostOwnsEscape ? [] : ['rank-back']);
+    sandbox.menuPage = 'personal';
+    const recordsCount = actions.length;
+    send('keydown', { code: 'Escape', key: 'Escape' });
+    assert.deepEqual(actions.slice(recordsCount), hostOwnsEscape ? [] : ['records-back']);
+    sandbox.menuPage = 'tracks';
     session.selecting = rankingVisible = false;
     if (!hostOwnsEscape) continue;
     for (const state of ['ride', 'pause', 'menu', 'riders', 'controls', 'credits', 'platform', 'ad']) {
