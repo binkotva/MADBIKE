@@ -44,7 +44,7 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     let canTouchDrive = () => false;
     let rankingVisible = false;
     const sandbox = {
-      menu: { querySelector: () => rankingVisible ? {} : null },
+      menu: { ...inertNode, querySelector: () => null },
       menuPage: 'tracks',
       Element: ElementFixture, HTMLInputElement: ElementFixture,
       target: publicPlatformTarget(mode),
@@ -123,10 +123,6 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     const previousCount = actions.length;
     send('keydown', { code: 'Escape', key: 'Escape' });
     assert.deepEqual(actions.slice(previousCount), hostOwnsEscape ? [] : ['rank-back']);
-    sandbox.menuPage = 'personal';
-    const recordsCount = actions.length;
-    send('keydown', { code: 'Escape', key: 'Escape' });
-    assert.deepEqual(actions.slice(recordsCount), hostOwnsEscape ? [] : ['records-back']);
     sandbox.menuPage = 'tracks';
     session.selecting = rankingVisible = false;
     if (!hostOwnsEscape) continue;

@@ -4,27 +4,24 @@ import { courseName } from './course-names.ts';
 import { formatTime } from './session.ts';
 import { loadDecorativeCity } from './campaign-art.ts';
 import { icon } from './controls.ts';
-import { logo } from './ui.ts';
 import './leaderboard.css';
 
-export type RankingView = 'ranking' | 'personal';
+export type RankingView = 'ranking';
 
-export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initialTrack: number): void {
+export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initialTrack: number, personalBest?: number, returnToFinish = false): void {
   const ru = locale === 'ru';
   const node = document.createElement('section');
   node.className = 'campaign-ranking';
   node.innerHTML = `<div class="rank-scene" aria-hidden="true"></div><div class="rank-wrap">
-    <header class="rank-mast">${logo('rank-brand')}
-      <button class="control utility rank-back" data-action="rank-back">${icon('left')}<span>${t('action.back')}</span></button></header>
-    <div class="rank-heading"><h2 class="rank-title" id="menu-title" tabindex="-1">${t('tracks.world')}</h2>
-      <button class="rank-tracks" data-action="rank-tracks">${t('tracks.personal')}</button></div>
-    <section class="rank-wall">
-      <h3 class="rank-context"></h3>
-        <div class="rank-columns"><span>${ru ? 'Место / Гонщик' : 'Place / Rider'}</span><span>${ru ? 'Время' : 'Time'}</span></div>
-        <div class="rank-scroll"><div class="rank-state" role="status"></div><ol class="rank-rows"></ol></div>
-        <footer class="rank-foot"><button class="rank-refresh" aria-label="${ru ? 'Обновить топ-10' : 'Refresh top 10'}">${icon('retry')}<span>${ru ? 'Обновить' : 'Refresh'}</span></button>
-          <div class="rank-course-actions"><button class="control secondary rank-ride" data-level="${initialTrack - 1}"><span>${ru ? 'На старт' : 'Ride'}</span></button>
-          <button class="control primary rank-next" data-level="${initialTrack}" ${initialTrack === 100 ? 'hidden' : ''}><span>${ru ? 'Дальше' : 'Next'}</span>${icon('right')}</button></div></footer>
+    <nav class="rank-navigation"><button class="rank-tracks" data-action="${returnToFinish ? 'rank-back' : 'rank-tracks'}">${icon('left')}<span>${returnToFinish ? (ru ? 'Результат заезда' : 'Race result') : (ru ? 'Все трассы' : 'All tracks')}</span></button></nav>
+    <h2 class="rank-title" id="menu-title" tabindex="-1"><select id="ranking-course" aria-label="${ru ? 'Сменить трассу' : 'Change track'}"></select></h2>
+    <div class="rank-start"><p class="rank-personal"><span>${ru ? 'Личный рекорд' : 'Personal best'}</span><time>${personalBest === undefined ? '—' : formatTime(personalBest)}</time></p>
+      <button class="control primary rank-ride" data-level="${initialTrack - 1}"><span>${ru ? 'На старт' : 'Ride'} · ${String(initialTrack).padStart(2, '0')}</span>${icon('right')}</button></div>
+    <section class="rank-wall" aria-labelledby="rank-table-title">
+      <div class="rank-table-heading"><h3 id="rank-table-title">${t('tracks.world')}</h3><span>${ru ? 'Подтверждённые заезды' : 'Confirmed races'}</span></div>
+      <div class="rank-columns"><span>${ru ? 'Место / Гонщик' : 'Place / Rider'}</span><span>${ru ? 'Время' : 'Time'}</span></div>
+      <div class="rank-scroll"><div class="rank-state" role="status"></div><ol class="rank-rows"></ol></div>
+      <button class="rank-refresh" hidden>${icon('retry')}<span>${ru ? 'Повторить' : 'Retry'}</span></button>
     </section>
   </div>`;
   menu.replaceChildren(node);
@@ -37,7 +34,15 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initial
   const status = find('.rank-state');
   const list = find('.rank-rows');
   const refresh = find<HTMLButtonElement>('.rank-refresh');
-  find('.rank-context').textContent = (ru ? 'Трасса ' : 'Track ') + String(initialTrack).padStart(2, '0') + ' · ' + courseName(initialTrack, locale);
+  const picker = find<HTMLSelectElement>('#ranking-course');
+  for (let track = 1; track <= 100; track++) {
+    const option = document.createElement('option');
+    option.value = String(track);
+    option.textContent = (ru ? 'Трасса ' : 'Track ') + String(track).padStart(2, '0') + ' · ' + courseName(track, locale);
+    option.selected = track === initialTrack;
+    picker.append(option);
+  }
+  find('.rank-ride').setAttribute('aria-label', (ru ? 'На старт · Трасса ' : 'Ride · Track ') + initialTrack + ' · ' + courseName(initialTrack, locale));
   let request = 0;
   const load = async (retryPending = false) => {
     const version = ++request;
@@ -45,17 +50,19 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initial
     list.replaceChildren();
     list.setAttribute('aria-busy', 'true');
     refresh.disabled = true;
+    refresh.hidden = true;
     status.hidden = false;
     status.textContent = ru ? 'Загрузка результатов…' : 'Loading results…';
     try {
       const rows = await ranking.rows(id, { retryPending });
       if (version !== request || !node.isConnected) return;
       const submission = ranking.submissionState(id);
+      refresh.hidden = submission !== 'pending' && !(submission === 'confirmed' && rows.length === 0);
       status.hidden = rows.length > 0 && submission !== 'pending';
       status.textContent = submission === 'pending'
-        ? (ru ? 'Твой результат ещё не отправлен. Нажми «Обновить», чтобы повторить отправку.' : 'Your result has not been sent yet. Select Refresh to retry sending it.')
+        ? (ru ? 'Твой результат ещё не отправлен. Нажми «Повторить», чтобы повторить отправку.' : 'Your result has not been sent yet. Select Retry to retry sending it.')
         : rows.length ? '' : submission === 'confirmed'
-          ? (ru ? 'Твой результат подтверждён. Таблица ещё обновляется — попробуй обновить её.' : 'Your result is confirmed. The table is still updating — try refreshing it.')
+          ? (ru ? 'Твой результат подтверждён. Таблица ещё обновляется — повтори загрузку.' : 'Your result is confirmed. The table is still updating — retry loading it.')
           : (ru ? 'Пока нет результатов. Финишируй на этой трассе — одного заезда достаточно.' : 'No times yet. Finish this track — one completed run is enough.');
       rows.forEach((row, index) => {
         const line = document.createElement('li');
@@ -67,7 +74,8 @@ export function showRanking(menu: HTMLElement, ranking: CampaignRanking, initial
       });
     } catch {
       if (version !== request || !node.isConnected) return;
-      status.textContent = ru ? 'Не удалось загрузить результаты трассы. Попробуй обновить таблицу.' : 'Could not load the times for this track. Refresh to try again.';
+      refresh.hidden = false;
+      status.textContent = ru ? 'Не удалось загрузить результаты трассы. Повтори загрузку.' : 'Could not load the times for this track. Select Retry to try again.';
     } finally {
       if (version === request) {
         refresh.disabled = false;

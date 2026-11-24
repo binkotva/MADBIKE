@@ -8,12 +8,22 @@
 .rank-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; background-position: top left; background-size: auto 100%; background-repeat: repeat-x; image-rendering: pixelated; }
 .rank-scene::after { content: ''; position: absolute; inset: 0; background: #09151fa8; }
 .rank-wrap { display: flex; flex-direction: column; height: 100%; max-width: 900px; margin: 0 auto; }
-.rank-mast { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; }
-.rank-mast .rank-brand { position: static; width: auto; height: auto; font-size: clamp(44px, 6vw, 64px); }
-.rank-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; }
-.rank-title { margin: 0; font: 400 clamp(30px, 3.4vw, 40px)/1.1 Tiny5, sans-serif; }
+.rank-navigation { flex: none; margin-bottom: 8px; }
+.rank-title { flex: none; margin: 0 0 12px; font: 400 clamp(26px, 3.4vw, 36px)/1.1 Tiny5, sans-serif; overflow-wrap: anywhere; }
+.rank-start { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; margin-bottom: 16px; background: var(--row); border-left: 3px solid var(--yellow); }
+.rank-personal { display: flex; flex-direction: column; gap: 3px; margin: 0; }
+.rank-personal span { font-size: 18px; color: var(--muted-text); }
+.rank-personal time { font-size: 24px; }
+.rank-start .rank-ride { flex: none; min-height: 48px; height: auto; padding: 8px 14px; font: inherit; }
+.campaign-ranking .rank-start .rank-ride { background: var(--paper); color: #09151f; border: 2px solid var(--paper); }
+.campaign-ranking .rank-start .rank-ride .pixel-icon { filter: brightness(0); }
+.campaign-ranking .rank-start .rank-ride:active:not(:disabled) { background: var(--yellow); border-color: var(--yellow); }
+.campaign-ranking .rank-start .rank-ride:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
+.rank-start .pixel-icon { width: 24px; height: 24px; }
 .rank-wall { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.rank-context { margin: 0; padding: 10px 12px; border-left: 3px solid var(--yellow); background: var(--row); font: 400 24px/1.15 Tiny5, sans-serif; overflow-wrap: anywhere; }
+.rank-table-heading { display: flex; flex: none; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rank-table-heading h3 { margin: 0; font: 400 26px/1.1 Tiny5, sans-serif; }
+.rank-table-heading > span { color: var(--muted-text); font-size: 17px; }
 .rank-scroll { min-height: 48px; overflow: auto; overscroll-behavior: contain; scrollbar-color: #6a7c87 var(--row); scrollbar-width: thin; }
 .rank-columns { display: flex; flex: none; justify-content: space-between; gap: 10px; padding: 10px 12px 6px; color: var(--muted-text); }
 .rank-rows { margin: 0; padding: 0; list-style: none; }
@@ -25,36 +35,30 @@
 .rank-own { background: #40596a; box-shadow: inset 3px 0 var(--yellow); }
 .rank-own small { color: var(--paper); }
 .rank-state { padding: 14px 12px; background: var(--row); }
-.rank-foot { display: flex; flex: none; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; }
-.rank-course-actions { display: flex; gap: 8px; }
-.campaign-ranking :is(.rank-back, .rank-tracks, .rank-refresh) { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; height: auto; min-width: 44px; padding: 4px 10px; border: 2px solid #526875; border-radius: 0; background: var(--row); color: var(--paper); font: inherit; }
-.rank-course-actions .control { height: auto; min-height: 44px; padding: 5px 12px; font: inherit; }
-.rank-course-actions [hidden] { display: none; }
-.rank-refresh .icon { width: 20px; height: 20px; }
-.rank-back .pixel-icon, .rank-course-actions .pixel-icon { width: 24px; height: 24px; }
+.campaign-ranking :is(.rank-tracks, .rank-refresh) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; height: auto; min-width: 44px; padding: 4px 10px; border: 1px solid #8194a0; border-radius: 0; background: var(--row); color: var(--paper); font: inherit; }
+.campaign-ranking .rank-refresh { flex: none; margin-top: 8px; }
+.campaign-ranking [hidden] { display: none; }
+.rank-tracks .pixel-icon, .rank-refresh .pixel-icon { width: 24px; height: 24px; }
 .campaign-ranking button:disabled { opacity: .55; }
 .campaign-ranking button:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }
 @media (hover: hover) { .campaign-ranking button:not(:disabled):hover { filter: brightness(1.2); } .rider-nameplate:not(:disabled):hover { background: #263e4d; } }
 @media (max-width: 650px) {
   .campaign-ranking { padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); font-size: 18px; }
-  .rank-heading { margin: 8px 0; }
-  .rank-context { font-size: 22px; }
+  .rank-start { margin-bottom: 12px; padding: 8px; }
+  .rank-start .rank-ride { padding-inline: 10px; }
+  .rank-personal span { font-size: 16px; }
   .rank-line { padding-inline: 8px; gap: 6px; }
   .rank-position { flex-basis: 24px; }
-  .rank-foot { gap: 6px; }
-  .rank-course-actions { gap: 6px; }
-  .rank-course-actions .control { padding-inline: 8px; }
 }
 @media (orientation: landscape) and (max-height: 490px) {
-  .campaign-ranking { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); font-size: 18px; }
-  .rank-mast .rank-brand { font-size: 36px; }
-  .rank-mast { position: absolute; right: max(24px, env(safe-area-inset-right)); top: 6px; }
-  .rank-mast .rank-brand { display: none; }
-  .rank-heading { min-height: 44px; margin: 0 100px 4px 0; }
-  .rank-title { font-size: 30px; }
-  .rank-context { padding: 6px 10px; font-size: 22px; }
+  .campaign-ranking { padding-block: 6px; font-size: 18px; }
+  .rank-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px 12px; }
+  .rank-navigation { position: static; grid-column: 2; grid-row: 1; align-self: center; margin: 0; }
+  .rank-title { grid-column: 1; grid-row: 1; min-width: 0; min-height: 44px; padding: 0; margin: 0; font-size: 26px; }
+  .rank-start { grid-column: 1 / -1; margin: 0; padding-block: 4px; }
+  .rank-wall { grid-column: 1 / -1; }
+  .rank-personal { flex-direction: row; align-items: baseline; gap: 10px; }
   .rank-columns { padding-top: 4px; }
-  .rank-foot { padding-top: 6px; }
 }
 
 .rider-nameplate {
@@ -97,3 +101,6 @@
   color: var(--paper); background: #162633; font: inherit;
 }
 .rank-form button[type='submit'] { background: var(--paper); color: #09151f; }
+
+.rank-title select { display: block; width: 100%; min-height: 48px; padding: 8px 30px 8px 10px; border: 1px solid #8194a0; border-radius: 0; background: #263e4d; color: var(--paper); font: inherit; cursor: pointer; }
+.rank-title select:focus-visible { outline: 3px solid var(--yellow); outline-offset: -3px; }

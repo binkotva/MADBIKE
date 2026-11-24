@@ -10,38 +10,25 @@ function check(condition, message) {
   if (!condition) throw new Error(message);
   assertions += 1;
 }
-function arrow(direction) {
-  return menu.querySelector(`[data-page-direction="${direction}"]`);
-}
 function checkPage(page) {
-  const center = menu.querySelector('#level-range');
-  check(menu.querySelector('select, [role="combobox"], .range-chevron') === null, 'No selector or dropdown affordance');
-  check(center.tagName === 'SPAN' && center.tabIndex === -1 && !center.hasAttribute('role'), 'Center is passive text');
-  check(center.textContent.includes(String(page * 10 + 1).padStart(2, '0')) && center.textContent.includes(String(page * 10 + 10)), 'Localized range matches current page');
-  const rows = [...menu.querySelectorAll('[data-level]')];
-  check(rows.length === 10 && rows.every((row, index) => Number(row.dataset.level) === page * 10 + index), 'Ten matching tracks');
-  check(arrow('previous').disabled === (page === 0), 'Previous boundary');
-  check(arrow('next').disabled === (page === 9), 'Next boundary');
-  const focused = document.activeElement;
-  center.focus();
-  check(document.activeElement === focused, 'Center cannot receive focus');
-  center.click();
-  for (const key of ['Enter', ' ']) center.dispatchEvent(new KeyboardEvent('keydown', { key, code: key === ' ' ? 'Space' : key, bubbles: true }));
-  check(menu.querySelector('#level-range') === center && !menu.hidden && document.getElementById('overlay').hidden, 'Center activation does not navigate or open UI');
+  const picker = menu.querySelector('#level-range');
+  check(picker instanceof HTMLSelectElement && picker.options.length === 10, 'One functional picker covers all ten chapters');
+  check(Number(picker.value) === page, 'Picker reflects current chapter');
+  const label = picker.selectedOptions[0].textContent;
+  check(label.includes(String(page * 10 + 1).padStart(2, '0')) && label.includes(String(page * 10 + 10)), 'Range matches current chapter');
+  const rows = [...menu.querySelectorAll('[data-ranking-track]')];
+  check(rows.length === 10 && rows.every((row, index) => Number(row.dataset.rankingTrack) === page * 10 + index + 1), 'Ten matching course details');
+  check(menu.querySelectorAll('.course-own').length === 10, 'Personal times share the same catalogue');
+  check(menu.querySelectorAll('[data-level], [data-action="personal"], [data-action="ranking"]').length === 0, 'No competing course actions or duplicate catalogue');
 }
-async function move(direction, page) {
-  const list = menu.querySelector('.level-list');
-  menu.scrollTop = 24;
-  list.scrollTop = 35;
-  const scroll = menu.scrollTop;
-  const listScroll = list.scrollTop;
-  arrow(direction).click();
+async function move(page) {
+  const picker = menu.querySelector('#level-range');
+  picker.value = String(page);
+  picker.dispatchEvent(new Event('change', { bubbles: true }));
   await nextFrame();
   checkPage(page);
-  check(menu.scrollTop === scroll && menu.querySelector('.level-list').scrollTop === listScroll, 'Menu and list scroll preserved');
-  const expectedFocus = arrow(direction).disabled ? document.getElementById('menu-title') : arrow(direction);
-  check(document.activeElement === expectedFocus, 'Arrow focus restored with boundary heading fallback');
-  check(menu.nextElementSibling.getAttribute('role') === 'status' && menu.nextElementSibling.textContent === menu.querySelector('#level-range').textContent, 'Current range announced');
+  check(document.activeElement === menu.querySelector('#level-range'), 'Picker retains keyboard focus after rendering');
+  check(menu.querySelector('.level-list').scrollTop === 0, 'New chapter starts at its first course');
 }
 try {
   const deadline = performance.now() + 20000;
@@ -51,14 +38,10 @@ try {
   }
   const saved = JSON.stringify(Object.entries(sessionStorage).filter(([key]) => key.startsWith('mad-bike-update-fixture:')).sort());
   checkPage(0);
-  arrow('previous').click();
-  checkPage(0);
-  for (let page = 1; page < 10; page += 1) await move('next', page);
-  arrow('next').click();
-  checkPage(9);
-  for (let page = 8; page >= 0; page -= 1) await move('previous', page);
+  for (let page = 1; page < 10; page += 1) await move(page);
+  for (let page = 8; page >= 0; page -= 1) await move(page);
   check(saved === JSON.stringify(Object.entries(sessionStorage).filter(([key]) => key.startsWith('mad-bike-update-fixture:')).sort()), 'Paging preserves isolated progress and preferences');
-  report.textContent = `PASS: ${assertions} range assertions; 10 pages both directions; inert center; boundaries, focus, scroll, announcements, saves.`;
+  report.textContent = `PASS: ${assertions} range assertions; 10 chapters both directions; direct picker, one catalogue, personal times, focus and saves.`;
   report.dataset.status = 'pass';
 } catch (error) {
   report.textContent = `FAIL after ${assertions} assertions: ${error.message}`;

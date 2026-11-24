@@ -26,29 +26,34 @@ try {
   await frame();
   const saved = JSON.stringify(Object.entries(sessionStorage).sort());
   check(document.fonts.check('30px Tiny5'), 'Tiny5 loaded');
+  const chooseGroup = group => {
+    const range = menu.querySelector('#level-range');
+    range.value = String(group);
+    range.dispatchEvent(new Event('change', { bubbles: true }));
+  };
   for (let page = 0; page < 10; page += 1) {
+    chooseGroup(page);
     await frame();
-    for (const row of menu.querySelectorAll('.level-row')) {
+    for (const row of menu.querySelectorAll('[data-ranking-track]')) {
       titles += 1;
       const title = row.querySelector('.level-title');
-      const time = row.querySelector('.level-time');
+      const time = row.querySelector('.course-own');
       const tr = title.getBoundingClientRect();
-      const rr = row.getBoundingClientRect();
       const br = time.getBoundingClientRect();
-      const label = `${row.dataset.level}: ${title.textContent}`;
+      const label = `${row.dataset.rankingTrack}: ${title.textContent}`;
       check(title.scrollHeight <= 48, `${label}: more than two lines (${title.scrollHeight}px)`);
       check(title.scrollWidth <= title.clientWidth + 1, `${label}: title horizontal overflow`);
       check(tr.bottom <= br.top + 1 || tr.right <= br.left + 1, `${label}: title overlaps time`);
-      check(Math.abs(br.right - (rr.right - 12)) < 1, `${label}: time not right-aligned`);
+      check(getComputedStyle(time).justifyContent === 'flex-end', `${label}: personal time right-aligned`);
     }
     check(document.documentElement.scrollWidth === innerWidth, 'No viewport horizontal overflow');
-    const footer = menu.querySelector('.menu-bottom').getBoundingClientRect();
-    check(footer.bottom <= innerHeight && footer.top >= 0, 'Footer inside viewport');
-    if (page < 9) menu.querySelector('[data-page-direction="next"]').click();
+    const range = menu.querySelector('#level-range').getBoundingClientRect();
+    check(range.top >= 0 && range.bottom <= innerHeight, 'Group selector inside viewport');
   }
   check(titles === 100, 'All 100 names checked');
   check(saved === JSON.stringify(Object.entries(sessionStorage).sort()), 'Paging preserves isolated storage');
-  for (let page = 9; page > 0; page -= 1) menu.querySelector('[data-page-direction="previous"]').click();
+  chooseGroup(0);
+  menu.querySelector('[data-ranking-track="1"]').click();
   menu.querySelector('[data-level="0"]').click();
   await frame();
   size('.instrument', innerWidth < 379 ? innerWidth - 16 : 360, 68);

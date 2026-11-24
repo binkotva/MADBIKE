@@ -30,22 +30,6 @@ function fixture() {
   return { sandbox, focused, run(name: string) { runInNewContext(`${code}\naction(${JSON.stringify(name)});`, sandbox); } };
 }
 
-test('global Top 10 uses the visible chapter and retains a selected track within it', () => {
-  const { sandbox: s, run } = fixture();
-  s.page = 1;
-  run('ranking');
-  assert.equal(s.rankingTrackId, 11, 'new player browsing chapter 11–20 does not get track 1');
-  s.menuPage = 'tracks';
-  s.rankingTrackId = 17;
-  run('ranking');
-  assert.equal(s.rankingTrackId, 17);
-  s.session.selectLevel(15);
-  s.session.openLevels();
-  s.rankingTrackId = 1;
-  run('ranking');
-  assert.equal(s.rankingTrackId, 16, 'current attempt in chapter supplies the context');
-});
-
 test('first finish opens exactly its track and Back retains the finish and its focus target', () => {
   const { sandbox: s, focused, run } = fixture();
   s.session.selectLevel(10);
@@ -65,49 +49,90 @@ test('first finish opens exactly its track and Back retains the finish and its f
 test('record selector return preserves chapter, scroll and the chosen Top 10 row', () => {
   const { sandbox: s, focused, run } = fixture();
   s.menuPage = 'ranking';
+  s.savedTrackPosition = s.trackPosition();
   s.rankingTrackId = 73;
   s.menu.dataset.returnToFinish = 'true';
   run('rank-tracks');
   assert.equal(s.page, 7);
-  assert.equal(s.menuPage, 'personal');
+  assert.equal(s.menuPage, 'tracks');
   assert.equal(s.menu.dataset.returnToFinish, 'false');
   assert.equal(focused.at(-1), '[data-ranking-track="73"]');
   s.menuPage = 'ranking';
+  s.page = 0;
   s.rankingOrigin = 'personal';
   s.rankingReturnTrack = 73;
   s.savedTrackPosition = s.trackPosition();
   run('rank-back');
-  assert.equal(s.menuPage, 'personal');
+  assert.equal(s.page, 7, 'Escape after an in-detail course switch returns to its chapter');
+  assert.equal(s.menuPage, 'tracks');
   assert.equal(focused.at(-1), '[data-ranking-track="73"]');
 });
 
-test('record table has one header and one ranking control per track; play selector keeps separate actions', async () => {
+test('one catalogue exposes ten course details, personal times and a functional jump across all chapters', async () => {
   const render = parsed.statements.find(node => isFunctionDeclaration(node) && node.name?.text === 'renderLevels')!;
   const renderCode = transpileModule(render.getText(parsed), { compilerOptions: { target: ScriptTarget.ES2022 } }).outputText;
-  for (const mode of ['personal', 'tracks']) {
-    const list = { isConnected: true, setAttribute() {}, querySelector() { return null; } };
-    const menu = { dataset: {}, innerHTML: '', querySelector(selector: string) { return selector === '.level-list' ? list : null; } };
+  for (const language of ['ru', 'en']) for (const failed of [false, true]) {
+    let accessibleName = '';
+    const control = { dataset: { rankingTrack: '11' }, setAttribute(_key: string, value: string) { accessibleName = value; } };
+    const time = { textContent: '' };
+    const leader = { title: '', closest: () => control, querySelector: (selector: string): object => selector === 'time' ? time : name };
+    const name = { textContent: '', parentElement: leader };
+    const list = { isConnected: true, setAttribute() {}, querySelector: () => leader, querySelectorAll: () => [name], after() {} };
+    const menu = { classList: { add() {} }, dataset: {}, innerHTML: '', querySelector(selector: string) { return selector === '.level-list' ? list : null; } };
     const translations: Record<string, string> = { 'tracks.column': 'Трасса', 'tracks.personal': 'Рекорды', 'tracks.world': 'Топ-10' };
     const sandbox = {
-      menu, menuPage: mode, page: 1, menuRiders: [], locale: 'ru',
+      menu, menuPage: 'tracks', page: 1, menuRiders: [], locale: language,
       tracks: Array.from({ length: 100 }, (_, i) => ({ id: i + 1 })), nextRide: () => 10,
-      records: { canPlay: () => true, get: (id: number) => id === 11 ? 25380 : undefined,
+      records: { canPlay: () => true, get: (id: number) => id === 11 ? 26000 : undefined,
         hasCompleted: (id: number) => id === 11, completed: 1, persistent: true, selected: 0 },
-      formatTime: () => '00:25.38', courseName: (id: number) => id === 11 ? 'В помещении' : `Трасса ${id}`,
+      formatTime: (value: number) => value === 26000 ? '00:26.00' : '00:25.38', courseName: (id: number) => id === 11 ? 'В помещении' : `Трасса ${id}`,
       t: (key: string) => translations[key] ?? key, escapeText: (value: string) => value,
       icon: () => '', logo: () => '', riderIllustration: () => '', riderNameplate: () => '',
-      button: () => '', controlsWarning: () => '', canResumeRide: () => false,
+      musicControls: () => '', button: () => '', controlsWarning: () => '', canResumeRide: () => false,
       tutorial: { persistent: true }, platform: { storagePersistent: true }, keyboard: { enabled: false },
-      ranking: { records: async () => [] }, bindRiderName() {}, fitTrackTitles() {},
+      document: { createElement: () => ({ remove() {} }) },
+      ranking: { records: async () => { if (failed) throw new Error('offline'); return [{ track: 11, row: { nickname: 'PolarPuma905', time: 25380 } }]; } }, bindRiderName() {}, fitTrackTitles() {},
       animateRiders: () => [], campaignArt: { riders: new Map() },
     };
     runInNewContext(`${renderCode}\nrenderLevels();`, sandbox);
-    await Promise.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(accessibleName, /11 · В помещении/);
+    assert.match(accessibleName, /00:26\.00/);
+    assert.match(accessibleName, failed ? /недоступен|unavailable/ : /PolarPuma905 · 00:25\.38/);
     assert.equal((menu.innerHTML.match(/data-ranking-track=/g) ?? []).length, 10);
-    assert.equal((menu.innerHTML.match(/data-level=/g) ?? []).length, mode === 'personal' ? 0 : 10);
-    assert.equal((menu.innerHTML.match(/Моё время/g) ?? []).length, mode === 'personal' ? 1 : 0);
-    assert.equal((menu.innerHTML.match(/<span>Лидер<\/span>/g) ?? []).length, 1);
+    assert.equal((menu.innerHTML.match(/data-level=/g) ?? []).length, 0);
+    assert.equal((menu.innerHTML.match(language === 'ru' ? />Моё время<\/span>/g : />My time<\/span>/g) ?? []).length, 1);
+    assert.equal((menu.innerHTML.match(language === 'ru' ? />Лидер<\/span>/g : />Leader<\/span>/g) ?? []).length, 1);
     assert.ok(!menu.innerHTML.includes('Пока нет результатов'));
-    if (mode === 'personal') assert.match(menu.innerHTML, /class="course-own">00:25\.38/);
+    assert.equal((menu.innerHTML.match(/<option /g) ?? []).length, 10);
+    assert.match(menu.innerHTML, /<select id="level-range"/);
+    assert.ok(!/data-action="(personal|ranking)"|data-page=|menu-hero|tagline/.test(menu.innerHTML));
+    assert.match(menu.innerHTML, /class="course-own">00:26\.00/);
   }
+});
+
+test('the detail course picker changes context through track 100 without changing the active attempt', () => {
+  const switcher = parsed.statements.find(node => isFunctionDeclaration(node) && node.name?.text === 'switchRankingTrack')!;
+  const script = transpileModule(switcher.getText(parsed), { compilerOptions: { target: ScriptTarget.ES2022 } }).outputText;
+  const { sandbox: s, focused } = fixture();
+  s.session.selectLevel(10);
+  s.session.phase = 'finished';
+  s.session.openLevels();
+  for (const id of [100, 1, 73]) {
+    s.menu.dataset.returnToFinish = 'true';
+    runInNewContext(`${script}\nswitchRankingTrack(${id});`, s);
+    assert.equal(s.rankingTrackId, id);
+    assert.equal(s.menuPage, 'ranking');
+    assert.equal(s.session.level, 10);
+    assert.equal(s.session.phase, 'finished');
+    assert.equal(s.menu.dataset.returnToFinish, 'false');
+    assert.equal(focused.at(-1), '#ranking-course');
+  }
+  for (const id of [0, 101, 1.5]) {
+    runInNewContext(`${script}\nswitchRankingTrack(${id});`, s);
+    assert.equal(s.rankingTrackId, 73);
+  }
+  s.session.resume();
+  runInNewContext(`${script}\nswitchRankingTrack(2);`, s);
+  assert.equal(s.rankingTrackId, 73, 'hidden menu cannot switch a race');
 });

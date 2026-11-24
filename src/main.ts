@@ -1,6 +1,7 @@
 import { SceneRedraw } from './scene-redraw.ts';
 import './style.css';
 import './pixel-ui.css';
+import './catalogue.css';
 import './control-dialog.css';
 import archiveUrl from './vendor/assets/gd-pro-100.mrg?url';
 import originalUrl from './vendor/assets/levels.mrg?url';
@@ -144,9 +145,6 @@ let earned: LookId[] = [];
 let riderOpen = false;
 let menuPage: 'tracks' | RankingView = 'tracks';
 let savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
-let trackReturnAction = 'ranking';
-let rankingOrigin: 'tracks' | 'personal' = 'tracks';
-let rankingReturnTrack: number | undefined;
 let rankingTrackId = 1;
 const advertising = new Advertising(session, suspensionChanged);
 const hostOwnsEscape = import.meta.env.VITE_PLATFORM === 'playgama';
@@ -254,7 +252,7 @@ function updateMusic(deltaMs = 0): void {
 }
 
 function updateMusicControls(): void {
-  const toggle = panel.querySelector<HTMLButtonElement>('[data-action="music"]');
+  const toggle = (session.selecting ? menu : panel).querySelector<HTMLButtonElement>('[data-action="music"]');
   if (!toggle) return;
   toggle.setAttribute('aria-pressed', String(music.enabled));
   toggle.textContent = t(music.enabled ? 'music.enabled' : 'music.disabled');
@@ -356,7 +354,10 @@ function restoreTrackPosition(position: ReturnType<typeof trackPosition>): void 
 
 function renderMenu(): void {
   if (menuPage !== 'ranking') renderLevels();
-  else showRanking(menu, ranking, rankingTrackId);
+  else {
+    menu.classList.remove('catalogue');
+    showRanking(menu, ranking, rankingTrackId, records.get(rankingTrackId), menu.dataset.returnToFinish === 'true');
+  }
 }
 
 function openMenuPage(destination: typeof menuPage): void {
@@ -369,40 +370,45 @@ function openMenuPage(destination: typeof menuPage): void {
   updateRecordsWarnings();
 }
 
+function switchRankingTrack(id: number): void {
+  if (!session.selecting || !Number.isInteger(id) || id < 1 || id > tracks.length) return;
+  rankingTrackId = id;
+  menu.dataset.returnToFinish = 'false';
+  savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
+  openMenuPage('ranking');
+  menu.querySelector<HTMLSelectElement>('#ranking-course')?.focus();
+}
+
 function renderLevels(): void {
   menuRiders.forEach(rider => rider.stop());
-  const recordView = menuPage === 'personal';
-  menu.dataset.records = String(recordView);
+  menu.classList.add('catalogue');
+  menu.dataset.records = 'true';
+  const ru = locale === 'ru';
   const first = page * 10;
-  const range = t('tracks.range', { first: String(first + 1).padStart(2, '0'), last: first + 10 });
-  const recommended = nextRide();
-  const rows = tracks.slice(first, first + 10).map((track, offset) => {
-    const available = records.canPlay(track.id);
+  const trackLabel = (id: number, leader: string) => {
+    const own = records.get(id);
+    return `${ru ? 'Трасса' : 'Track'} ${id} · ${courseName(id, locale)} · ${ru ? 'Лидер' : 'Leader'}: ${leader} · ${ru ? 'Моё время' : 'My time'}: ${own === undefined ? '—' : formatTime(own)}`;
+  };
+  const rows = tracks.slice(first, first + 10).map(track => {
     const best = records.get(track.id);
     const label = best === undefined ? '—' : formatTime(best);
-    const accessible = t(records.hasCompleted(track.id) ? 'a11y.track_best' : 'a11y.track_new', {
-      id: track.id, sourceName: courseName(track.id, locale), time: label,
-    });
-    const title = `<span class="level-no">${String(track.id).padStart(2, '0')}</span><span class="level-title">${escapeText(courseName(track.id, locale))}</span>`;
-    const leader = `<span class="course-leader-name">…</span><time></time>`;
-    const rankingLabel = escapeText(t('tracks.world') + ' · ' + courseName(track.id, locale));
-    return recordView
-      ? `<li class="course-record" data-track="${track.id}"><button class="course-record-link" data-ranking-track="${track.id}" aria-label="${rankingLabel}"><span class="level-row">${title}</span><span class="course-leader">${leader}</span><time class="course-own">${label}</time></button></li>`
-      : `<li class="course-record" data-track="${track.id}"><button class="level-row" aria-current="${first + offset === recommended}" data-level="${first + offset}" ${available ? '' : 'disabled'} aria-label="${escapeText(accessible)}">${title}</button><button class="course-leader" data-ranking-track="${track.id}" aria-label="${rankingLabel}">${leader}</button></li>`;
+    return `<li class="course-record" data-track="${track.id}"><button class="course-record-link" data-ranking-track="${track.id}" aria-label="${escapeText(trackLabel(track.id, ru ? 'Загрузка' : 'Loading'))}"><span class="level-row"><span class="level-no">${String(track.id).padStart(2, '0')}</span><span class="level-title">${escapeText(courseName(track.id, locale))}</span></span><span class="course-leader"><span class="course-leader-name">…</span><time></time></span><time class="course-own">${label}</time><span class="course-open" aria-hidden="true">›</span></button></li>`;
   }).join('');
-  menu.dataset.resumable = String(canResumeRide());
-  menu.innerHTML = `${logo('menu-brand')}<p class="tagline">${t('brand.tagline')}</p>
-    <div class="menu-hero">${riderIllustration('menu-illustration')}</div>
-    <div class="menu-progress">${riderNameplate()}<p aria-label="${t('tracks.progress', { completed: records.completed })}">${t('tracks.progress_label')} <span class="progress-value">${records.completed} / 100</span></p></div>
-    <div class="level-sheet"><div class="menu-heading"><h2 id="menu-title" tabindex="-1">${t(recordView ? 'tracks.personal' : 'tracks.title')}</h2>${recordView ? `<button class="control utility" data-action="records-back">${icon('left')}<span>${t('action.back')}</span></button>` : ''}</div>
-    <nav class="level-pages" aria-label="${t('a11y.ranges')}">
-      <button class="control utility" data-page="${page - 1}" data-page-direction="previous" aria-label="${t('a11y.previous')}" ${page === 0 ? 'disabled' : ''}>${icon('left')}</button>
-      <span class="range-label" id="level-range">${range}</span>
-      <button class="control utility" data-page="${page + 1}" data-page-direction="next" aria-label="${t('a11y.next')}" ${page === 9 ? 'disabled' : ''}>${icon('right')}</button>
-    </nav><div class="list-head"><span>${t('tracks.column')}</span><span>${locale === 'ru' ? 'Лидер' : 'Leader'}</span>${recordView ? `<span>${locale === 'ru' ? 'Моё время' : 'My time'}</span>` : ''}</div>
-    <ol class="level-list" start="${first + 1}">${rows}</ol>
-    <div class="menu-bottom">${canResumeRide() ? button(t('tracks.resume'), 'resume', true) : ''}${button(t('tracks.world'), 'ranking')}${recordView ? '' : button(t('tracks.personal'), 'personal')}${button(t('action.looks'), 'riders')}</div>
-    <div class="menu-notices"><p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}<div class="menu-tools">${keyboard.enabled ? `<button class="music-credits" data-action="keyboard">${t('layout.entry')}</button>` : ''}<button class="music-credits" data-action="credits">${t('music.credits')}</button></div></div></div>`;
+  const ranges = Array.from({ length: 10 }, (_, group) => `<option value="${group}" ${group === page ? 'selected' : ''}>${String(group * 10 + 1).padStart(2, '0')}–${(group + 1) * 10}</option>`).join('');
+  menu.innerHTML = `<header class="catalogue-header">${logo('catalogue-brand')}
+    <details class="catalogue-menu"><summary>${ru ? 'Меню' : 'Menu'}</summary><div class="catalogue-settings">
+      ${riderNameplate()}<p class="catalogue-completed">${t('tracks.progress_label')} ${records.completed} / 100</p>
+      ${button(t('action.looks'), 'riders')}${musicControls()}
+      ${keyboard.enabled ? `<button class="catalogue-setting" data-action="keyboard">${t('layout.entry')}</button>` : ''}
+      <button class="catalogue-setting" data-action="credits">${t('music.credits')}</button>
+      <p data-progress-retention role="status" ${records.persistent && tutorial.persistent && platform.storagePersistent ? 'hidden' : ''}>${t('tracks.storage_warning')}</p>${controlsWarning()}
+    </div></details></header>
+    <div class="level-sheet"><div class="catalogue-heading"><h2 id="menu-title" tabindex="-1">${ru ? 'Трассы' : 'Tracks'}</h2>
+      <label class="catalogue-range">${ru ? 'Номера' : 'Range'}<select id="level-range" aria-label="${t('a11y.ranges')}">${ranges}</select></label></div>
+      ${canResumeRide() ? `<button class="catalogue-resume" data-action="resume">${t('tracks.resume')} · ${String(session.level + 1).padStart(2, '0')}</button>` : ''}
+      <div class="list-head"><span>${t('tracks.column')}</span><span title="${ru ? 'Лучшее подтверждённое время' : 'Best confirmed time'}">${ru ? 'Лидер' : 'Leader'}</span><span>${ru ? 'Моё время' : 'My time'}</span><span aria-hidden="true"></span></div>
+      <ol class="level-list" start="${first + 1}">${rows}</ol>
+    </div>`;
   const leaderList = menu.querySelector<HTMLElement>('.level-list')!;
   let leaderRequest = 0;
   const updateLeaders = async () => {
@@ -420,10 +426,8 @@ function renderLevels(): void {
         target.querySelector('time')!.textContent = row ? formatTime(row.time) : '';
         target.title = row ? `${row.nickname ?? ''} · ${formatTime(row.time)}` : '';
         const control = target.closest('button')!;
-        const own = records.get(track);
         const leaderDescription = row ? `${row.nickname ?? ''} · ${formatTime(row.time)}` : locale === 'ru' ? 'Пока нет подтверждённых результатов' : 'No confirmed times yet';
-        const personalDescription = recordView ? ` · ${locale === 'ru' ? 'Моё время' : 'My time'}: ${own === undefined ? '—' : formatTime(own)}` : '';
-        control.setAttribute('aria-label', `${t('tracks.world')} · ${courseName(track, locale)} · ${leaderDescription}${personalDescription}`);
+        control.setAttribute('aria-label', trackLabel(track, leaderDescription));
       }
     } catch {
       if (!leaderList.isConnected || request !== leaderRequest) return;
@@ -432,7 +436,8 @@ function renderLevels(): void {
         const row = target.parentElement!;
         row.querySelector('time')!.textContent = '';
         row.title = locale === 'ru' ? 'Результат недоступен' : 'Time unavailable';
-        row.closest('button')!.setAttribute('aria-label', `${t('tracks.world')} · ${row.title}`);
+        const control = row.closest('button')!;
+        control.setAttribute('aria-label', trackLabel(Number(control.dataset.rankingTrack), row.title));
       }
       const retry = document.createElement('button');
       retry.className = 'course-records-retry';
@@ -446,24 +451,14 @@ function renderLevels(): void {
   bindRiderName(menu, ranking, () => void updateLeaders());
   void updateLeaders();
   fitTrackTitles();
-  const list = menu.querySelector<HTMLElement>('.level-list');
-  const current = list?.querySelector('[aria-current="true"]');
-  if (list && current) list.scrollTop += Math.max(0, current.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom);
-  menuRiders = animateRiders(menu, campaignArt.riders.get(records.selected));
+  menuRiders = [];
 }
 
-function changePage(next: number, direction?: string): void {
+function changePage(next: number): void {
   if (!Number.isInteger(next) || next < 0 || next > 9) return;
-  const scroll = menu.scrollTop;
-  const listScroll = menu.querySelector('.level-list')?.scrollTop ?? 0;
   page = next;
   renderLevels();
-  const arrow = direction === 'previous' || direction === 'next'
-    ? menu.querySelector<HTMLButtonElement>(`[data-page-direction="${direction}"]:not(:disabled)`) : null;
-  (arrow ?? element('menu-title')).focus({ preventScroll: true });
-  menu.scrollTop = scroll;
-  const list = menu.querySelector('.level-list');
-  if (list) list.scrollTop = listScroll;
+  menu.querySelector<HTMLSelectElement>('#level-range')?.focus({ preventScroll: true });
   rangeAnnouncement.textContent = t('tracks.range', { first: String(page * 10 + 1).padStart(2, '0'), last: (page + 1) * 10 });
 }
 
@@ -488,7 +483,7 @@ function action(name: string): void {
     renderHud();
     if (session.selecting) {
       restoreTrackPosition(savedTrackPosition);
-      menu.querySelector<HTMLButtonElement>('[data-action="riders"]')?.focus({ preventScroll: true });
+      menu.querySelector<HTMLElement>('.catalogue-menu summary')?.focus({ preventScroll: true });
     }
     return;
   }
@@ -503,38 +498,17 @@ function action(name: string): void {
     page = Math.floor(session.level / 10);
     savedTrackPosition = { menu: 0, sheet: 0, list: 0 };
     rankingTrackId = tracks[session.level].id;
-    trackReturnAction = 'ranking';
-    rankingOrigin = 'tracks';
-    rankingReturnTrack = undefined;
     menuPage = 'ranking';
     renderHud();
     updateMusic();
     return;
   }
-  if ((name === 'ranking' || name === 'personal') && session.selecting) {
-    menu.dataset.returnToFinish = 'false';
-    savedTrackPosition = trackPosition();
-    trackReturnAction = name;
-    rankingReturnTrack = undefined;
-    rankingOrigin = menuPage === 'personal' ? 'personal' : 'tracks';
-    if (name === 'ranking' && Math.floor((rankingTrackId - 1) / 10) !== page) {
-      rankingTrackId = session.hasAttempt && Math.floor(session.level / 10) === page
-        ? tracks[session.level].id : tracks[page * 10].id;
-    }
-    openMenuPage(name);
-    return;
-  }
   if (name === 'rank-tracks' && session.selecting) {
     menu.dataset.returnToFinish = 'false';
     page = Math.floor((rankingTrackId - 1) / 10);
-    openMenuPage('personal');
-    menu.querySelector<HTMLButtonElement>(`[data-ranking-track="${rankingTrackId}"]`)?.focus({ preventScroll: true });
-    return;
-  }
-  if (name === 'records-back' && session.selecting) {
     openMenuPage('tracks');
     restoreTrackPosition(savedTrackPosition);
-    menu.querySelector<HTMLButtonElement>('[data-action="personal"]')?.focus({ preventScroll: true });
+    menu.querySelector<HTMLButtonElement>(`[data-ranking-track="${rankingTrackId}"]`)?.focus();
     return;
   }
   if (name === 'rank-back' && session.selecting) {
@@ -548,9 +522,10 @@ function action(name: string): void {
       updateMusic();
       return;
     }
-    openMenuPage(rankingOrigin);
+    page = Math.floor((rankingTrackId - 1) / 10);
+    openMenuPage('tracks');
     restoreTrackPosition(savedTrackPosition);
-    menu.querySelector<HTMLButtonElement>(rankingReturnTrack === undefined ? `[data-action="${trackReturnAction}"]` : `[data-ranking-track="${rankingReturnTrack}"]`)?.focus({ preventScroll: true });
+    menu.querySelector<HTMLButtonElement>(`[data-ranking-track="${rankingTrackId}"]`)?.focus({ preventScroll: true });
     return;
   }
   if (name === 'credits' && session.selecting) {
@@ -794,14 +769,12 @@ function mountInput(): void {
     const target = event.target.closest<HTMLButtonElement>('button');
     if (!target || target.disabled) return;
     if (target.dataset.action) action(target.dataset.action);
-    if (target.dataset.page !== undefined) changePage(Number(target.dataset.page), target.dataset.pageDirection);
     if (target.dataset.rankingTrack !== undefined && session.selecting) {
       const track = Number(target.dataset.rankingTrack);
       if (!Number.isInteger(track) || track < 1 || track > tracks.length) return;
       menu.dataset.returnToFinish = 'false';
       savedTrackPosition = trackPosition();
-      rankingOrigin = menuPage === 'personal' ? 'personal' : 'tracks';
-      rankingReturnTrack = rankingTrackId = track;
+      rankingTrackId = track;
       openMenuPage('ranking');
     }
     if (target.dataset.level !== undefined) {
@@ -816,7 +789,12 @@ function mountInput(): void {
       });
     }
   });
-  panel.addEventListener('input', event => {
+  menu.addEventListener('change', event => {
+    if (!(event.target instanceof HTMLSelectElement)) return;
+    if (event.target.id === 'level-range') changePage(Number(event.target.value));
+    if (event.target.id === 'ranking-course') switchRankingTrack(Number(event.target.value));
+  });
+  document.addEventListener('input', event => {
     if (!(event.target instanceof HTMLInputElement) || event.target.id !== 'music-volume') return;
     music.setVolume(event.target.valueAsNumber);
     updateMusic();
@@ -844,7 +822,13 @@ function mountInput(): void {
     }
     if (event.code === 'Escape' && !event.repeat) {
       event.preventDefault();
-      action(session.selecting && menuPage === 'ranking' ? 'rank-back' : session.selecting && menuPage === 'personal' ? 'records-back' : session.selecting ? (canResumeRide() ? 'resume' : '') : 'pause');
+      const settings = menu.querySelector<HTMLDetailsElement>('.catalogue-menu[open]');
+      if (session.selecting && settings) {
+        settings.open = false;
+        settings.querySelector<HTMLElement>('summary')?.focus();
+        return;
+      }
+      action(session.selecting && menuPage === 'ranking' ? 'rank-back' : session.selecting ? (canResumeRide() ? 'resume' : '') : 'pause');
     } else if (event.code === 'KeyR' && !session.selecting && !event.repeat) {
       event.preventDefault();
       action('retry');
