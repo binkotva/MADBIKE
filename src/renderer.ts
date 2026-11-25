@@ -1,6 +1,6 @@
-import { drawRig, type Art } from './art.ts';
+import { drawRig, tireRadius, type Art } from './art.ts';
 import { drawLocation, type CampaignArt } from './campaign-art.ts';
-import { drawContact, drawFinish, drawImpact, dustDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
+import { drawContact, drawFinish, drawCrash, contactDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
 import type { Body } from './physics.ts';
 import riderKeys from './scenery/rider-motion.json' with { type: 'json' };
 import type { RiderPose } from './render-motion.ts';
@@ -8,7 +8,31 @@ import { heightAt, type Point, type Track } from './tracks.ts';
 
 export type HudBounds = { left: number; right: number; top: number; bottom: number };
 
-type Particle = Point & { born: number; wheel: number; direction: number };
+type Particle = Point & { born: number; wheel: number; direction: number; size: number; slope: number };
+
+// The point directly below the axle can be far from the tire on a steep bank.
+function tireContact(track: Track, wheel: Point): Point & { slope: number } {
+  const { points } = track;
+  let closest = { x: wheel.x, y: heightAt(track, wheel.x), slope: 0 };
+  let distance = wheel.x < points[0].x || wheel.x > points[points.length - 1].x
+    ? (wheel.y - closest.y) ** 2 : Infinity;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if (b.x < wheel.x - tireRadius) continue;
+    if (a.x > wheel.x + tireRadius) break;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    if (!lengthSquared) continue;
+    const along = Math.max(0, Math.min(1, ((wheel.x - a.x) * dx + (wheel.y - a.y) * dy) / lengthSquared));
+    const x = a.x + along * dx, y = a.y + along * dy;
+    const gap = (wheel.x - x) ** 2 + (wheel.y - y) ** 2;
+    if (gap < distance) {
+      closest = { x, y, slope: -Math.atan2(dy, dx) };
+      distance = gap;
+    }
+  }
+  return closest;
+}
 
 // Cache the texture coordinate at every native vertex once per course.
 const courseDistances = new WeakMap<readonly Point[], Float64Array>();
@@ -99,7 +123,7 @@ export class Renderer {
     if (!active) return;
     this.time += Math.min(delta, 90);
     if (this.impact && this.time - this.impact.born >= impactDurationMs) this.impact = undefined;
-    this.particles = this.particles.filter(particle => this.time - particle.born < dustDurationMs);
+    this.particles = this.particles.filter(particle => this.time - particle.born < contactDurationMs);
   }
 
   observe(bodies: readonly Body[], contactMask: number, track: Track, crashed = false): void {
@@ -117,7 +141,7 @@ export class Renderer {
     }
     if (crashed) {
       if (!this.crashAnimating) {
-        this.impact = { x: center.x, y: center.y, born: this.time, strength: 1, crash: true };
+        this.impact = { x: center.x, y: center.y, born: this.time, crash: true };
       }
       this.airSteps = 0;
       return;
@@ -125,11 +149,11 @@ export class Renderer {
     if (!previous) return;
     if (contactMask & 6) {
       if (this.airSteps >= 5) this.lastLanding = this.time;
-      // Ignore solver contact chatter. Only a sustained flight and measurable fall throw gravel.
+      // Ignore solver contact chatter. Only sustained flight with a measurable drop produces a landing burst.
       const drop = this.apexY - center.y;
       if (this.airSteps >= 8 && drop > .55) {
         const wheel = bodies[(contactMask & 2) ? 1 : 2];
-        this.impact = { x: wheel.x, y: heightAt(track, wheel.x), born: this.time,
+        this.impact = { ...tireContact(track, wheel), born: this.time,
           strength: Math.min(1, .35 + drop / 8), crash: false };
       }
       this.airSteps = 0;
@@ -138,13 +162,20 @@ export class Renderer {
       this.airSteps++;
     }
     for (const wheel of [1, 2]) {
-      if (!(contactMask & (1 << wheel)) || this.time - this.lastEmission[wheel] < 44) continue;
+      if (!(contactMask & (1 << wheel))) continue;
       const dx = bodies[wheel].x - previous[wheel].x;
       const spin = bodies[wheel].angle - previous[wheel].angle;
-      if (Math.abs(dx) < 0.015 && Math.abs(spin) < 0.025) continue;
-      if (this.particles.filter(particle => particle.wheel === wheel).length >= 12) continue;
-      this.particles.push({ x: bodies[wheel].x, y: heightAt(track, bodies[wheel].x),
-        born: this.time, wheel, direction: Math.sign(dx) || 1 });
+      // Coasting throws a little surface material. A spinning drive wheel can spray in place.
+      const driven = wheel === 2;
+      const slip = driven ? Math.abs(spin) * tireRadius : 0;
+      const speed = Math.max(Math.abs(dx), slip);
+      if (speed < .035) continue;
+      const energy = Math.min(1, speed / .48);
+      const interval = driven ? 190 - 85 * energy : 300 - 105 * energy;
+      if (this.time - this.lastEmission[wheel] < interval) continue;
+      const direction = Math.abs(dx) >= .025 ? Math.sign(dx) : -Math.sign(spin);
+      this.particles.push({ ...tireContact(track, bodies[wheel]), born: this.time, wheel, direction,
+        size: driven ? .75 + .55 * energy : .52 + .35 * energy });
       this.lastEmission[wheel] = this.time;
     }
   }
@@ -217,20 +248,22 @@ export class Renderer {
     drawFinish(this.ctx, this.campaign.effects.finish[scene], finish.x, finish.y, this.scale, this.time);
     for (const particle of this.particles) {
       const position = this.screen(particle);
-      drawContact(this.ctx, this.campaign.effects.dust[scene], position.x, position.y,
-        this.scale, this.time - particle.born, particle.direction);
+      drawContact(this.ctx, this.campaign.effects.contact, location, position.x, position.y,
+        this.scale * particle.size, this.time - particle.born, particle.direction, particle.slope);
+    }
+    if (this.impact && !this.impact.crash) {
+      const position = this.screen(this.impact);
+      const age = (this.time - this.impact.born) * contactDurationMs / impactDurationMs;
+      const size = this.scale * (.95 + this.impact.strength * .75);
+      for (const direction of [-1, 1]) {
+        drawContact(this.ctx, this.campaign.effects.contact, location, position.x, position.y,
+          size, age, direction, this.impact.slope);
+      }
     }
     this.motorcycle(bodies, pose);
-    if (this.impact && !this.reducedMotion.matches) {
+    if (this.impact?.crash) {
       const position = this.screen(this.impact);
-      if (!this.impact.crash) {
-        const age = this.time - this.impact.born;
-        const size = this.scale * (1.1 + this.impact.strength);
-        for (const direction of [-1, 1]) {
-          drawContact(this.ctx, this.campaign.effects.dust[scene], position.x, position.y, size, age, direction);
-        }
-      }
-      drawImpact(this.ctx, this.impact, position.x, position.y, this.scale, this.time);
+      drawCrash(this.ctx, this.impact.born, position.x, position.y, this.scale, this.time);
     }
   }
 

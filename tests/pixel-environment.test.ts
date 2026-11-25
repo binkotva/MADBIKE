@@ -15,7 +15,7 @@ function image(width: number, height: number): HTMLImageElement {
 }
 
 function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number) {
-  const draws: { image: unknown; args: number[] }[] = [];
+  const draws: { image: unknown; args: number[]; opacity: number }[] = [];
   const fills: number[][] = [];
   const strokes: { color: string; width: number; path: number[][] }[] = [];
   const transforms: number[][] = [];
@@ -24,16 +24,18 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
   const clipRules: (string | undefined)[] = [];
   let path: number[][] = [];
   let depth = 0;
+  const savedOpacity: number[] = [];
   const context = {
-    imageSmoothingEnabled: true, fillStyle: '', strokeStyle: '', lineWidth: 0,
-    save() { depth++; }, restore() { depth--; },
+    imageSmoothingEnabled: true, fillStyle: '', strokeStyle: '', lineWidth: 0, globalAlpha: 1,
+    save() { depth++; savedOpacity.push(this.globalAlpha); },
+    restore() { depth--; this.globalAlpha = savedOpacity.pop()!; },
     translate() {}, scale(...args: number[]) { scales.push(args); },
     beginPath() { path = []; }, moveTo(x: number, y: number) { path.push([x, y]); },
     lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {}, stroke() { strokes.push({ color: this.strokeStyle, width: this.lineWidth, path: [...path] }); },
     clip(rule?: string) { clips.push(path); clipRules.push(rule); },
     transform(...args: number[]) { transforms.push(args); },
     fillRect(...args: number[]) { fills.push(args); },
-    drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args }); },
+    drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args, opacity: this.globalAlpha }); },
   };
   const art: PixelEnvironment = {
     ...(atmosphereTheme === 'canyon' ? { courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
@@ -104,6 +106,26 @@ test('the canyon uses the pixel sandstone shelf only on course 14', () => {
     const variant = scene.draws.filter(draw => draw.image === scene.art.courseMaterial!.image);
     assert.equal(main.length > 0, trackId !== 14);
     assert.equal(variant.length > 0, trackId === 14);
+  }
+});
+
+test('canyon dust thins on an incline while protruding rock keeps its size at the contact row', () => {
+  for (const [slope, expectedOpacity] of [[0, 1], [.6, .5], [2, 0]]) {
+    const scene = render(false, 360, 800, 0, 160, 0, false, slope, undefined, 'canyon', 14);
+    const surface = scene.draws.filter(draw => draw.image === scene.art.courseMaterial!.image);
+    const chips = surface.filter(draw => draw.args[1] === 48);
+    const dust = surface.filter(draw => draw.args[1] === 0);
+    const texel = scene.options.scale * .22;
+    assert.ok(chips.length > 0 && dust.length > 0);
+    for (const { args, opacity } of chips) {
+      assert.equal(args[7], 48 * texel);
+      assert.equal(args[5], -26 * texel);
+      assert.equal(opacity, 1);
+    }
+    for (const { opacity } of dust) {
+      if (expectedOpacity === .5) assert.ok(opacity > 0 && opacity < 1);
+      else assert.equal(opacity, expectedOpacity);
+    }
   }
 });
 

@@ -47,7 +47,7 @@ function fixture(width: number, height: number) {
       rock: image as HTMLImageElement, soil: image as HTMLImageElement,
       gravel: image as HTMLImageElement, edge: image as HTMLImageElement,
     })),
-    effects: { dust: Array(3).fill(image), finish: Array(3).fill(image) },
+    effects: { contact: image as HTMLImageElement, finish: Array(3).fill(image) },
   });
   return { renderer, canvas };
 }
@@ -236,6 +236,50 @@ test('pixel effects freeze on pause, expire on active time, clear on retry and r
   renderer.reset();
   assert.equal(Reflect.get(renderer, 'time'), 0);
   assert.equal(Reflect.get(renderer, 'previousBodies'), undefined);
+});
+
+test('both tires wait for ground contact and their spray begins on the actual incline in reverse', () => {
+  const { renderer } = fixture(390, 844);
+  const track = { ...tracks[0], points: [{ x: -20, y: -20 }, { x: 20, y: 20 }] };
+  const bodies = new Physics(archive, tracks[0]).bodies.map(body => ({ ...body, x: 0, y: 3 }));
+  renderer.observe(bodies, 6, track);
+  renderer.advance(90, true);
+  renderer.observe(bodies, 6, track);
+  assert.equal(Reflect.get(renderer, 'particles').length, 0, 'stationary tires');
+  const airborne = bodies.map(body => ({ ...body, x: 1, angle: -1 }));
+  renderer.observe(airborne, 0, track);
+  assert.equal(Reflect.get(renderer, 'particles').length, 0, 'spinning in flight');
+  renderer.observe(bodies, 4, track);
+  const [particle] = Reflect.get(renderer, 'particles');
+  assert.equal(Reflect.get(renderer, 'particles').length, 1, 'only the rear is grounded');
+  assert.equal(particle.direction, -1);
+  assert.deepEqual([particle.x, particle.y], [1.5, 1.5]);
+  assert.equal(particle.slope, -Math.PI / 4);
+});
+
+test('native throttle in all ten chapters draws each surface row from the contact atlas', () => {
+  const rows = new Set<number>();
+  const contactSheet = {} as HTMLImageElement;
+  const { renderer } = fixture(1280, 720);
+  Reflect.get(renderer, 'campaign').effects.contact = contactSheet;
+  context.drawImage = (source: unknown, ...args: number[]) => {
+    if (source === contactSheet) rows.add(args[1] / 28);
+  };
+  try {
+    for (let chapter = 0; chapter < 10; chapter++) {
+      const track = tracks[chapter * 10], physics = new Physics(archive, track);
+      renderer.reset();
+      for (let step = 0; step < 500 && !rows.has(chapter); step++) {
+        renderer.advance(15, true);
+        physics.step({ throttle: 1, lean: 0 });
+        renderer.observe(physics.bodies, physics.core.wheelContactMask, track);
+        renderer.draw(track, physics.bodies, 0);
+      }
+      assert.deepEqual([...rows], Array.from({ length: chapter + 1 }, (_, index) => index));
+    }
+  } finally {
+    delete context.drawImage;
+  }
 });
 
 test('airborne landings and crashes produce distinct bounded effects on the active clock', () => {

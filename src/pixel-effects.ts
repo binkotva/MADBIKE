@@ -1,21 +1,23 @@
 import { rigPixelSize } from './art.ts';
 
 export type PixelEffects = {
-  dust: readonly HTMLImageElement[];
+  contact: HTMLImageElement;
   finish: readonly HTMLImageElement[];
 };
-export const dustDurationMs = 500;
+export const contactDurationMs = 480;
 
-// Dust uses the original atlas; finish markers use native redesign exports.
-export function drawContact(context: CanvasRenderingContext2D, image: HTMLImageElement,
-  x: number, y: number, scale: number, age: number, direction: number): void {
-  if (age < 0 || age >= dustDurationMs) return;
-  const frame = Math.min(7, Math.floor(age / 60));
+// One material row per campaign chapter. Each plume starts at the tire contact pixel.
+export function drawContact(context: CanvasRenderingContext2D, image: HTMLImageElement, material: number,
+  x: number, y: number, scale: number, age: number, direction: number, slope: number): void {
+  if (age < 0 || age >= contactDurationMs) return;
+  const frame = Math.floor(age / 60);
+  const pixel = scale * .14;
   context.save();
   context.imageSmoothingEnabled = false;
   context.translate(x, y);
-  context.scale(scale * rigPixelSize * (direction < 0 ? -1 : 1), scale * rigPixelSize);
-  context.drawImage(image, frame * 128, 0, 128, 64, -105, -56, 128, 64);
+  context.rotate(slope);
+  context.scale(pixel * direction, pixel);
+  context.drawImage(image, frame * 48, material * 28, 48, 28, -43, -24, 48, 28);
   context.restore();
 }
 
@@ -30,7 +32,7 @@ export function drawFinish(context: CanvasRenderingContext2D, image: HTMLImageEl
   context.restore();
 }
 
-export type Impact = { x: number; y: number; born: number; strength: number; crash: boolean };
+export type Impact = { x: number; y: number; born: number } & ({ crash: true } | { crash: false; strength: number; slope: number });
 export const impactDurationMs = 420;
 
 // Fixed trajectories keep the burst stable during pause and independent of game RNG.
@@ -39,24 +41,23 @@ const debris = [
   [-.27, 1.7], [.17, 1.9], [-1.6, .48], [1.55, 1.1],
 ];
 
-export function drawImpact(ctx: CanvasRenderingContext2D, impact: Impact,
+export function drawCrash(ctx: CanvasRenderingContext2D, born: number,
   x: number, y: number, scale: number, time: number): void {
-  const t = Math.min(1, Math.max(0, (time - impact.born) / impactDurationMs));
-  const reach = scale * (6 + impact.strength * 7);
+  const t = Math.min(1, Math.max(0, (time - born) / impactDurationMs));
+  const reach = scale * 13;
   const pixel = Math.max(2, Math.round(scale * .3));
-  const count = impact.crash ? debris.length : 4 + Math.round(2 * impact.strength);
   ctx.save();
   ctx.globalAlpha = 1 - t * t;
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < debris.length; i++) {
     const [vx, vy] = debris[i];
     const px = Math.round(x + reach * vx * (.12 + t));
     const py = Math.round(y - reach * Math.max(0, vy * (.13 + t) - 1.28 * t * t));
-    const width = (impact.crash && t < .38 ? 4 : 2) * pixel;
-    ctx.fillStyle = impact.crash ? '#a33728' : '#584334';
+    const width = (t < .38 ? 4 : 2) * pixel;
+    ctx.fillStyle = '#a33728';
     ctx.fillRect(px, py, width, pixel * 2);
-    ctx.fillStyle = impact.crash ? '#ffdc78' : '#dbb989';
+    ctx.fillStyle = '#ffdc78';
     ctx.fillRect(px, py, width - pixel, pixel);
-    if (impact.crash && i % 3 === 0 && t < .5) {
+    if (i % 3 === 0 && t < .5) {
       ctx.fillStyle = '#fff5b4';
       ctx.fillRect(px + pixel, py - pixel, pixel, pixel * 3);
     }

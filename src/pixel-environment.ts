@@ -130,12 +130,14 @@ function benchWidth(ground: EnvironmentOptions['ground'], x: number, radius: num
 }
 
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  options: EnvironmentOptions): void {
+  options: EnvironmentOptions, sandstone = false): void {
   const { w, h, scale, terrainOriginX, terrainOriginY, contour } = options;
   const top = Math.max(0, Math.floor(Math.min(...contour.map(point => point.y))));
   const texel = scale * terrainTexel;
   if (top - contactRow * texel >= h) return;
   const width = atlas.width * texel;
+  // The canyon study splits its shelf band into dust pockets and exposed ribs.
+  const dustRows = sandstone ? shelfRows / 2 : shelfRows;
   const wallRows = atlas.height - shelfRows;
   const height = wallRows * texel;
   ctx.save();
@@ -178,8 +180,9 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
     // the trail turns into a rock wall, while both ends share a vertical join.
     ctx.transform(run / length, rise / length, 0, 1, a.x, a.y);
     const cosine = run / length;
-    const localWidth = (x: number) => Math.min(benchWidth(options.ground, x, scale * 5),
-      1 / (1 + Math.max(0, Math.abs(rise / run) - .48) ** 2 * 4));
+    const maxWidth = sandstone ? 1 : 1 / (1 + Math.max(0, Math.abs(rise / run) - .48) ** 2 * 4);
+    const localWidth = (x: number) => Math.min(benchWidth(options.ground, x, scale * 5), maxWidth);
+    const opacity = ctx.globalAlpha;
     let start = 0;
     let offset = phase;
     while (start < length - 1e-6) {
@@ -190,14 +193,22 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
       const step = middle ? b.x - scale * 5 - x : scale * 2.5;
       const span = Math.min(length - start, width - offset, Math.max(.001, step / cosine));
       const from = localWidth(x), to = localWidth(x + span * cosine);
+      if (sandstone) {
+        // The red rock chips keep their own thickness all the way up the face.
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(atlas, offset / texel, dustRows, span / texel, dustRows,
+          start, -contactRow * texel, span + .35, dustRows * texel);
+      }
       // Vary the apparent width column by column through corners. On long
       // constant grades the original painting is still a single texture draw.
       const pieces = Math.max(1, Math.min(Math.ceil(span / texel), Math.ceil(Math.abs(to - from) * shelfRows)));
       for (let part = 0; part < pieces; part++) {
         const advance = span * part / pieces, partWidth = span / pieces;
-        const cross = texel * (from + (to - from) * (part + .5) / pieces);
-        ctx.drawImage(atlas, (offset + advance) / texel, 0, partWidth / texel, shelfRows,
-          start + advance, -contactRow * cross, partWidth + .35, shelfRows * cross);
+        const depth = from + (to - from) * (part + .5) / pieces;
+        const cross = texel * depth;
+        if (sandstone) ctx.globalAlpha = opacity * Math.min(1, Math.max(0, (depth - .08) / .36));
+        ctx.drawImage(atlas, (offset + advance) / texel, 0, partWidth / texel, dustRows,
+          start + advance, -contactRow * cross, partWidth + .35, dustRows * cross);
       }
       start += span;
       offset = (offset + span) % width;
@@ -319,7 +330,7 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
       ctx.fillRect(0, 0, w, h);
     }
     const material = shelf?.image ?? art.groundMaterial;
-    if (material) naturalSlope(ctx, material, options);
+    if (material) naturalSlope(ctx, material, options, !!shelf);
   }
   trail(ctx, art, options);
   ctx.restore();

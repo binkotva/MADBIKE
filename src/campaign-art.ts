@@ -83,15 +83,15 @@ export async function loadCampaignArt(base: Art, selected: LookId = 0, firstChap
     if (firstChapter !== undefined) environments.fill(undefined);
     environments[index] = art;
   }
-  const [riders, , dust, finish] = await Promise.all([
+  const [riders, , contact, finish] = await Promise.all([
     Promise.all(LOOKS.map(async ({ id }): Promise<[LookId, Art]> =>
       [id, id === selected ? base : await loadRiderArt(id, base)])),
     firstChapter === undefined ? Promise.all(names.map((_, index) => loadChapter(index))) : loadChapter(firstChapter),
-    Promise.all(['earth', 'sand', 'snow'].map(name => loadImage(`pixel-v6/effects/dust-${name}-sheet`))),
+    imageFrom(new URL('./scenery/redesign/wheel-contact.png', import.meta.url).href),
     Promise.all(['forest', 'canyon', 'alpine'].map(name =>
       imageFrom(new URL(`./scenery/redesign/finish-${name}.png`, import.meta.url).href))),
   ]);
-  return { riders: new Map(riders), environments, loadChapter, effects: { dust, finish } };
+  return { riders: new Map(riders), environments, loadChapter, effects: { contact, finish } };
 }
 
 const silhouettes = new WeakMap<Art, Art>();

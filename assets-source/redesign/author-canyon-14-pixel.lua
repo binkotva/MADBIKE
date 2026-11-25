@@ -125,23 +125,37 @@ for x = 0,W-1 do
       light:drawPixel(x,lip+y,ink(capstone,c))
     end
   end
-  -- Keep the compact track line above the ground contact (row 26). Flakes
-  -- below the riding surface are cut by the same grain as the rocky bank.
-  local rim = math.floor(19+1.2*wave(x,W/6,1)+.7*wave(x,W/19,.5))
-  local contact = 25 + math.floor(.9*wave(x,W/9,.1))
-  local foot = math.floor(35+2.4*wave(x,W/5,0)+1.4*wave(x,W/19,1))
-  for y=rim,foot+3 do
-    local sample = at(x*2,80+(y-contact)*2)
-    local benchSample=at(x*2,68)
-    local edge=foot+clamp(math.floor((benchSample-85)/15),-3,3)
-    if y<=edge then
-      local d=(y-contact)/math.max(1,edge-contact)
-      local t=4.5+(sample-90)/22-2.4*d
-      road:drawPixel(x,y,ink(stone,t))
-      if y<contact or (y==contact and sample>90) then
-        local c=6.3+(sample-91)/19+.5*(contact-y)
-        wear:drawPixel(x,y,ink(capstone,c))
+  -- Sand collects in shallow pockets between stripped stone ribs. The cuts
+  -- use the same grain and iron colours as the strata beneath the wheel.
+  local grit=clamp((at(x,64)-84)/45,-1,1)
+  local pocket=clamp(.51+.33*wave(x,W/5,.7)+.24*wave(x,W/13,1.9)+.11*grit,0,1)
+  local contact=26
+  local rim=contact-1-math.floor(4*pocket+grit)
+  local foot=contact+math.floor(2+7*pocket+2.2*grit)
+  for y=rim,foot do
+    local grain=clamp((at(x,68+(y-contact)*2)-87)/40,-1,1)
+    local drip=clamp((at(x+1,65)-81)/28,-1,1)
+    local depth=(y-rim)/math.max(1,foot-rim)
+    if depth<.55 or depth<.77+.16*drip+.14*grain then
+      road:drawPixel(x,y,ink(stone,5.1+grain*1.3-1.4*depth+.8*pocket))
+      if y<=contact and pocket+.22*grain>.39 then
+        local sun=2.2+3.6*pocket+1.65*grain+.5*(1-depth)
+        wear:drawPixel(x,y,ink(capstone,sun))
       end
+    end
+  end
+
+  -- Spaced laminae protrude a little even where the wind has stripped the
+  -- trail bare. This independent atlas band keeps real pixel clusters on
+  -- sharp slopes, where squeezing the upper shelf would leave a hairline.
+  local seam=wave(x,W/19,1.2)+.58*wave(x,W/37,.4)+.29*grit
+  if seam>.34 then
+    local crown=73-math.floor(clamp((seam-.34)*2.6+grit,0,4))
+    local toe=74+math.floor(clamp((seam-.34)*3.7+grit,0,5))
+    for y=crown,toe do
+      local fleck=clamp((at(x,144+2*(y-74))-90)/35,-1,1)
+      local tone=5.9+fleck*1.3+.6*seam-.5*(y-crown)
+      road:drawPixel(x,y,ink(stone,tone))
     end
   end
 end

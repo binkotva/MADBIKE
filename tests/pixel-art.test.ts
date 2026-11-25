@@ -70,14 +70,18 @@ test('pixel rider keeps hand on grip and foot on peg across lean and compression
   }
 });
 
-test('authored effect timing ends dust at 500 ms and loops the flag at 800 ms', () => {
+test('authored effect timing ends tire spray at 480 ms and loops the flag at 800 ms', () => {
   const image = {} as HTMLImageElement;
   const sink = commandSink();
-  for (const age of [-1, 0, 59, 60, 419, 420, 499, 500]) {
-    drawContact(sink.context, image, 13.25, 27.5, 2, age, -1);
+  for (const age of [-1, 0, 59, 60, 419, 420, 479, 480]) {
+    drawContact(sink.context, image, 8, 13.25, 27.5, 2, age, -1, -.38);
   }
-  assert.deepEqual(sink.draws.map(draw => draw.args[0]), [0, 0, 128, 768, 896, 896]);
-  for (const draw of sink.draws) close(point(draw.matrix, draw.args[4] + 105, draw.args[5] + 56), [13.25, 27.5]);
+  assert.deepEqual(sink.draws.map(draw => draw.args[0]), [0, 0, 48, 288, 336, 336]);
+  for (const draw of sink.draws) {
+    close(point(draw.matrix, draw.args[4] + 43, draw.args[5] + 24), [13.25, 27.5]);
+    assert.deepEqual(draw.args.slice(1, 4), [8 * 28, 48, 28]);
+    assert.ok(draw.matrix[0] < 0 && draw.matrix[1] > 0, 'spray reflects and follows the bank');
+  }
   sink.draws.length = 0;
   for (const age of [0, 99, 100, 799, 800]) drawFinish(sink.context, image, 1, 2, 3, age);
   assert.deepEqual(sink.draws.map(draw => draw.args[0]), [0, 0, 160, 1120, 0]);
