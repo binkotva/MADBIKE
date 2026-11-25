@@ -136,7 +136,7 @@ let renderer: Renderer;
 let motion: RenderMotion;
 let archive: ArrayBuffer;
 let generation = -1;
-let previousTime = 0;
+let previousTime = performance.now();
 let overlayKey = '';
 let page = 0;
 let campaignArt: Awaited<ReturnType<typeof loadCampaignArt>>;
@@ -167,7 +167,6 @@ if (import.meta.env.MODE === 'stage' && stage) {
 
 function suspensionChanged(): void {
   clearInput();
-  previousTime = 0;
   updateMusic();
   platform.gameplay(session.simulating);
   if (renderer) renderHud();
@@ -190,11 +189,9 @@ function showControls(firstChoice: boolean): void {
     : '[data-action="keyboard"]';
   session.suspensions.add('controls');
   clearInput();
-  previousTime = 0;
   controlDialog.show(firstChoice, () => {
     clearInput();
     session.suspensions.delete('controls');
-    previousTime = 0;
     overlayKey = '';
     renderHud();
     caller.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
@@ -228,7 +225,6 @@ function transition(destination: () => void): void {
   clearInput();
   advertising.transition(() => {
     destination();
-    previousTime = 0;
     refreshAttempt();
     overlayKey = '';
   });
@@ -282,6 +278,7 @@ function paintInput(): void {
 function clearInput(): void {
   inputState.clear();
   scheduler.reset();
+  previousTime = performance.now();
   if (motion) motion.rebase();
   paintInput();
 }
@@ -309,7 +306,7 @@ function refreshAttempt(): void {
     document.body.prepend(bootScreen);
     void campaignArt.loadChapter(chapter - 1).then(() => {
       session.suspensions.delete('loading');
-      previousTime = 0;
+      previousTime = performance.now();
       overlayKey = '';
       invalidateScene();
       renderHud();
@@ -467,7 +464,6 @@ function action(name: string): void {
   if (session.suspensions.has('tutorial')) {
     if (name !== 'begin') return;
     session.suspensions.delete('tutorial');
-    previousTime = 0;
     overlayKey = '';
     renderHud();
     updateMusic();
@@ -565,7 +561,6 @@ function action(name: string): void {
     session.openLevels();
     page = Math.floor(nextRide() / 10);
   }
-  previousTime = 0;
   refreshAttempt();
   renderHud();
   updateMusic();
@@ -696,8 +691,9 @@ function renderHud(): void {
 }
 
 function frame(now: number): void {
-  const delta = previousTime === 0 ? 0 : Math.max(0, now - previousTime);
-  previousTime = now;
+  const delta = Math.max(0, now - previousTime);
+  // A queued animation callback can carry a timestamp from before activation.
+  previousTime = Math.max(previousTime, now);
   session.present(Math.min(delta, 100));
   refreshAttempt();
   updateMusic(Math.min(delta, 100));
@@ -707,9 +703,9 @@ function frame(now: number): void {
     && !session.suspensions.size && renderer.crashAnimating;
   renderer.advance(delta, (wasSimulating || crashVisible) && !document.hidden);
   if (wasSimulating) {
-    scheduler.advance(delta, () => {
+    scheduler.advance(delta, msBeforeFrame => {
       if (!session.simulating) return;
-      const input = inputState.sample();
+      const input = inputState.sampleAt(now - msBeforeFrame);
       tutorial.observe(input, session.simulating);
       if (replayInputs.length <= MAX_REPLAY_STEPS) replayInputs += encodeStep(input);
       const finish = session.tick(physics.step(input));
@@ -840,13 +836,12 @@ function mountInput(): void {
       }
       if (controlPreferences.active) inputState.setLayout(controlPreferences.active);
       overlayKey = '';
-      previousTime = 0;
       renderHud();
       updateMusic();
       if (!controlPreferences.active) showControls(true);
     } else if (keyboard.enabled && !uiOwned && session.simulating && isDrivingKey(event.code)) {
       event.preventDefault();
-      inputState.keyDown(event.code, event.repeat);
+      inputState.keyDown(event.code, event.repeat, event.timeStamp);
       paintInput();
     }
   });
@@ -858,16 +853,15 @@ function mountInput(): void {
   }
   window.addEventListener('keyup', event => {
     if (hostEscape(event)) return;
-    inputState.keyUp(event.code);
+    inputState.keyUp(event.code, event.timeStamp);
     paintInput();
   });
   bindRideInput(touch, window, inputState, () => !desktopControls && session.simulating, paintInput);
   const loseFocus = () => {
     clearInput();
-    if (session.suspensions.has('tutorial')) { previousTime = 0; return; }
+    if (session.suspensions.has('tutorial')) return;
     if (!advertising.busy && !session.suspensions.has('platform')) session.pauseForFocusLoss();
     updateMusic();
-    previousTime = 0;
   };
   window.addEventListener('blur', loseFocus);
   window.addEventListener('online', () => { void platform.flushStorage(); });
@@ -881,6 +875,7 @@ function mountInput(): void {
       loseFocus();
     } else {
       session.suspensions.delete('hidden');
+      previousTime = performance.now();
       invalidateScene();
       updateMusic();
     }
@@ -1014,6 +1009,7 @@ async function start(): Promise<void> {
     renderHud();
     if (keyboard.enabled && !controlPreferences.active) showControls(true);
     platform.ready();
+    previousTime = performance.now();
     requestAnimationFrame(frame);
     void loadDecorativeCity();
   } catch (error) {

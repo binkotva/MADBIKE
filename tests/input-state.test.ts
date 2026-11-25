@@ -7,6 +7,7 @@ import { InputState } from '../src/input-state.ts';
 import { isDrivingKey } from '../src/control-layout.ts';
 import { KeyboardContext } from '../src/keyboard-context.ts';
 import { Session } from '../src/session.ts';
+import { Scheduler } from '../src/scheduler.ts';
 import { bindRideInput } from '../src/ride-input.ts';
 import { publicPlatformTarget } from '../scripts/build-identity.mjs';
 
@@ -65,6 +66,7 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
         bindRideInput(...args);
       },
       music: { activate: () => effects.push('music') }, advertising: { busy: false }, previousTime: 0,
+      platform: { flushStorage: noOp }, performance: { now: () => 25000 }, invalidateScene: noOp,
       action: (value: string) => actions.push(value), paintInput: () => effects.push('paint'), updateMusic: noOp,
       clearInput: () => input.clear(),
     };
@@ -107,6 +109,14 @@ test('actual main keyboard router uses physical code and preserves UI, blur and 
     send('blur');
     assert.equal(session.paused, true);
     assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
+    sandbox.document.hidden = true;
+    for (const listener of documentListeners.get('visibilitychange') ?? []) listener({});
+    assert.ok(session.suspensions.has('hidden'));
+    sandbox.document.hidden = false;
+    for (const listener of documentListeners.get('visibilitychange') ?? []) listener({});
+    assert.equal(session.suspensions.has('hidden'), false);
+    assert.equal(session.simulating, false, 'restoring a hidden tab preserves the focus-loss pause');
+    assert.equal(sandbox.previousTime, 25000, 'background wall time cannot accumulate on restore');
     session.resume();
     send('keydown', { repeat: true });
     assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
@@ -316,4 +326,66 @@ test('keyboard chords and opposing directions retain existing axis behavior', ()
   assert.deepEqual(input.sample(), { throttle: 0, lean: 0 });
   input.keyUp('ArrowDown'); input.keyUp('ArrowRight');
   assert.deepEqual(input.sample(), { throttle: 1, lean: -1 });
+});
+
+test('clearing a ride discards pending transitions and the last simulated hold', () => {
+  const input = new InputState();
+  input.keyDown('ArrowRight', false, 8);
+  input.pointerDown(3, 'ArrowUp', 21);
+  assert.deepEqual(input.sampleAt(15), { throttle: 0, lean: 1 });
+  input.clear();
+  assert.deepEqual(input.sampleAt(30), { throttle: 0, lean: 0 });
+  input.pointerEnd(3, 31);
+  input.pointerDown(3, 'ArrowUp', 33);
+  assert.deepEqual(input.sampleAt(45), { throttle: 1, lean: 0 });
+});
+
+test('the live frame consumes first-interval input from activation on select, begin, resume and retry', () => {
+  const source = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
+  // Exercise the production entry's clock boundaries and frame, with rendering and storage stubbed.
+  const functions = ['action', 'transition', 'suspensionChanged', 'clearInput', 'frame'].map(name => {
+    const start = source.indexOf(`function ${name}(`);
+    return source.slice(start, source.indexOf('\n}', start) + 2);
+  });
+  const script = transpileModule(functions.join('\n'), { compilerOptions: { target: ScriptTarget.ES2022 } }).outputText;
+  for (const activation of ['select', 'begin', 'resume', 'retry', 'platform']) {
+    const session = new Session(1);
+    const input = new InputState();
+    const applied: number[] = [];
+    const noop = () => {};
+    const bodies = [{ x: 0, y: 0 }];
+    const clock = { now: () => 1000 };
+    const sandbox = {
+      session, inputState: input, previousTime: 100, scheduler: new Scheduler(), performance: clock,
+      advertising: { busy: false, transition: (f: () => void) => f(), observe: noop },
+      musicCredits: undefined, controlDialog: undefined, riderOpen: false,
+      motion: { rebase: noop, capture: noop, sample: () => ({ bodies }), frame: { bodies } },
+      platform: { gameplay: noop }, renderer: { advance: noop, observe: noop },
+      document: { hidden: false }, routeProgress: { setTrack: noop, update: noop },
+      sceneRedraw: { shouldDraw: () => false }, tracks: [{}], replayInputs: '', MAX_REPLAY_STEPS: 100,
+      physics: { step: (input: { lean: number }) => { applied.push(input.lean); return { wheelContact: false, status: 4 }; },
+        bodies, core: {} },
+      overlayKey: '', tutorial: { observe: noop }, encodeStep: () => '', paintInput: noop, refreshAttempt: noop,
+      renderHud: noop, updateMusic: noop, requestAnimationFrame: noop,
+    };
+    runInNewContext(script, sandbox);
+    if (activation !== 'select') session.selectLevel(0);
+    if (activation === 'begin') session.suspensions.add('tutorial');
+    if (activation === 'resume') session.paused = true;
+    if (activation === 'platform') session.suspensions.add('platform');
+    if (activation !== 'retry') {
+      runInNewContext('frame(600)', sandbox);
+      assert.deepEqual(applied, [], 'inactive time must not move the bike');
+    }
+    const activate = activation === 'select' ? 'transition(() => session.selectLevel(0))'
+      : activation === 'platform' ? "session.suspensions.delete('platform'); suspensionChanged()"
+      : `action('${activation}')`;
+    runInNewContext(activate, sandbox);
+    // A queued draw timestamp may precede the event that reactivated the simulation.
+    runInNewContext('frame(996)', sandbox);
+    input.keyDown('ArrowRight', false, 1012);
+    input.keyUp('ArrowRight', 1018);
+    runInNewContext('frame(1034)', sandbox);
+    assert.deepEqual(applied, [1, 0], activation);
+  }
 });

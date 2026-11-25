@@ -29,12 +29,12 @@ let ticks = 0;
 let contact = -1;
 let terminal = 0;
 let automatic = false;
-let previous = 0;
+let previous = performance.now();
 function reset(): void {
   track = tracks[Number(selector.value) - 1];
   physics = new Physics(archive, track);
   motion = new RenderMotion(physics.bodies, physics.core.riderPose);
-  ticks = 0; contact = -1; terminal = 0; previous = 0;
+  ticks = 0; contact = -1; terminal = 0; previous = performance.now();
   scheduler.reset(); renderer.reset(); input.clear();
   replay.disabled = !replayById.get(track.id);
   if (replay.disabled) automatic = false;
@@ -45,22 +45,27 @@ const replay = document.querySelector<HTMLButtonElement>('#replay')!;
 replay.onclick = () => { automatic = true; reset(); };
 window.addEventListener('keydown', event => {
   if (!event.code.startsWith('Arrow')) return;
-  event.preventDefault(); automatic = false; input.keyDown(event.code);
+  event.preventDefault(); automatic = false; input.keyDown(event.code, event.repeat, event.timeStamp);
 });
-window.addEventListener('keyup', event => input.keyUp(event.code));
+window.addEventListener('keyup', event => input.keyUp(event.code, event.timeStamp));
 window.addEventListener('blur', () => input.clear());
+document.addEventListener('visibilitychange', () => {
+  input.clear();
+  scheduler.reset();
+  previous = performance.now();
+});
 function frame(now: number): void {
-  const delta = previous ? now - previous : 0;
-  previous = now;
+  const delta = Math.max(0, now - previous);
+  previous = Math.max(previous, now);
   renderer.advance(delta, !terminal);
-  if (!terminal && !document.hidden) scheduler.advance(delta, () => {
+  if (!terminal && !document.hidden) scheduler.advance(delta, msBeforeFrame => {
     if (terminal) return;
     const recipe = replayById.get(track.id);
     const elapsed = ticks - contact - (recipe?.wait ?? 0);
     const gas = recipe ? elapsed % (recipe.on + recipe.off) < recipe.on : false;
     const controls = contact < 0 || elapsed < 0 ? NEUTRAL
       : { throttle: gas ? 1 : 0, lean: gas ? (recipe?.lean ?? 0) : (recipe?.lo ?? 0) };
-    const observation = physics.step(automatic ? controls : input.sample());
+    const observation = physics.step(automatic ? controls : input.sampleAt(now - msBeforeFrame));
     if (observation.wheelContact && contact < 0) contact = ticks;
     if ([1, 2, 3, 5].includes(observation.status)) terminal = observation.status;
     ticks++;

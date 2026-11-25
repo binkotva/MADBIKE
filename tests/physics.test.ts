@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { Physics, NEUTRAL } from '../src/physics.ts';
+import { Scheduler } from '../src/scheduler.ts';
+import { InputState } from '../src/input-state.ts';
 import { loadSourceTracks, PACK_HASH } from '../src/tracks.ts';
 import { GamePhysics } from '../src/vendor/GamePhysics.ts';
 import { LevelLoader } from '../src/vendor/LevelLoader.ts';
@@ -14,6 +16,38 @@ const bytes = readFileSync(new URL('../src/vendor/assets/gd-pro-100.mrg', import
 const archive = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 const tracks = loadSourceTracks(archive);
 const research = JSON.parse(readFileSync(new URL('./fixtures/native-contours.json', import.meta.url), 'utf8'));
+
+test('a timed lean tap and throttle hold produce identical native steps across render cadences', () => {
+  function ride(frameDuration: number) {
+    const physics = new Physics(archive, campaign[0]);
+    const scheduler = new Scheduler();
+    const input = new InputState();
+    const events = [
+      { at: 11, send: () => input.keyDown('ArrowRight', false, 11) },
+      { at: 21, send: () => input.keyUp('ArrowRight', 21) },
+      { at: 36, send: () => input.pointerDown(5, 'ArrowUp', 36) },
+      { at: 93, send: () => input.pointerEnd(5, 93) },
+    ];
+    const steps = [];
+    for (let previous = 0; previous < 120;) {
+      const now = Math.min(120, previous + frameDuration);
+      while (events.length && events[0].at <= now) events.shift()!.send();
+      scheduler.advance(now - previous, msBeforeFrame => {
+        const controls = input.sampleAt(now - msBeforeFrame);
+        const observation = physics.step(controls);
+        steps.push({ controls, observation, bodies: physics.bodies });
+      });
+      previous = now;
+    }
+    return steps;
+  }
+  const reference = ride(10);
+  assert.deepEqual(reference.map(({ controls }) => [controls.throttle, controls.lean]),
+    [[0, 1], [0, 0], [1, 0], [1, 0], [1, 0], [1, 0], [0, 0], [0, 0]]);
+  for (const frameDuration of [1000 / 144, 1000 / 60, 30, 60]) {
+    assert.deepEqual(ride(frameDuration), reference, `frame interval ${frameDuration} ms`);
+  }
+});
 
 test('selected archive and all 100 decoded native contours match the preserved research', () => {
   assert.equal(createHash('sha256').update(bytes).digest('hex'), PACK_HASH);

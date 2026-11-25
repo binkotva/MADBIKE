@@ -9,11 +9,11 @@ export class Scheduler {
   reset(): void { this.accumulatedMs = 0; }
   get fraction(): number { return this.accumulatedMs / STEP_MS; }
 
-  advance(deltaMs: number, step: () => void, stepComplete?: () => void): void {
+  advance(deltaMs: number, step: (msBeforeFrame: number) => void, stepComplete?: () => void): void {
     this.accumulatedMs += Math.min(Math.max(deltaMs, 0), MAX_CATCH_UP_MS);
     while (this.accumulatedMs >= STEP_MS) {
       this.accumulatedMs -= STEP_MS;
-      step();
+      step(this.accumulatedMs);
       stepComplete?.();
     }
   }

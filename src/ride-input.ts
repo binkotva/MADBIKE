@@ -14,7 +14,7 @@ export function bindRideInput(
     const direction = control?.dataset.input;
     if (!control || !direction) return;
     event.preventDefault();
-    input.pointerDown(event.pointerId, `Arrow${direction[0].toUpperCase()}${direction.slice(1)}`);
+    input.pointerDown(event.pointerId, `Arrow${direction[0].toUpperCase()}${direction.slice(1)}`, event.timeStamp);
     try {
       if (!control.hasPointerCapture(event.pointerId)) {
         control.setPointerCapture(event.pointerId);
@@ -35,7 +35,7 @@ export function bindRideInput(
   root?.addEventListener('dragstart', suppressNativeGesture);
 
   const release = (event: PointerEvent) => {
-    input.pointerEnd(event.pointerId);
+    input.pointerEnd(event.pointerId, event.timeStamp);
     paint();
   };
   eventWindow.addEventListener('pointerup', release, { capture: true });
