@@ -3,6 +3,7 @@ import { drawCityViaduct } from './city-viaduct.ts';
 import { drawForestOpening } from './forest-opening.ts';
 import { chapterPanoramaFrame, drawChapterPanorama } from './chapter-panorama.ts';
 import type { EnvironmentOptions } from './art.ts';
+import { drawEnvironmentLife } from './environment-life.ts';
 
 export type PixelEnvironment = {
   background: HTMLImageElement;
@@ -14,11 +15,13 @@ export type PixelEnvironment = {
   edge?: HTMLImageElement;
   soil?: HTMLImageElement;
   groundMaterial?: HTMLImageElement;
+  groundCover?: 'snow';
   courseMaterial?: { trackId: number; image: HTMLImageElement };
   opening?: HTMLImageElement;
   earth?: string;
   cedar?: HTMLImageElement;
   atmosphere?: { image: HTMLImageElement; theme: string };
+  life?: { image: HTMLImageElement; theme: string };
 };
 
 function tileLeft(offset: number, width: number): number {
@@ -128,8 +131,10 @@ function direction(a: { x: number; y: number }, b: { x: number; y: number }): nu
 }
 
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
-  options: EnvironmentOptions, sandstone = false): void {
+  options: EnvironmentOptions, sandstone = false, snow = false): void {
   const { w, h, scale, terrainOriginX, terrainOriginY, contour } = options;
+  const coverRear = snow ? 8 : dustRear;
+  const coverFace = snow ? 8 : dustFace;
   const top = Math.max(0, Math.floor(Math.min(...contour.map(point => point.y))));
   const texel = scale * terrainTexel;
   if (top - contactRow * texel >= h) return;
@@ -168,7 +173,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
     const length = Math.hypot(run, rise);
     const phase = distance;
     distance += length;
-    const underside = sandstone ? shelfRows / 2 : contactRow + dustFace;
+    const underside = sandstone ? shelfRows / 2 : contactRow + coverFace;
     if (run <= 0 || Math.min(a.y, b.y) - contactRow * texel >= h
       || Math.max(a.y, b.y) + (underside - contactRow) * texel < 0) continue;
 
@@ -238,8 +243,8 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
       // The projecting edge breaks into grains at two different scales.
       // These positions belong to the trail, so a camera crop cannot reseed them.
       const grain = Math.sin(index * .47) * .10 + Math.sin(index * 1.79) * .12;
-      const rear = Math.round(dustRear * (.68 + grain) * coverage);
-      const face = Math.round(dustFace * (.7 - grain * .8) * coverage);
+      const rear = Math.round(coverRear * (snow ? .85 + grain * .6 : .68 + grain) * coverage);
+      const face = Math.round(coverFace * (snow ? .85 - grain * .6 : .7 - grain * .8) * coverage);
       lowerEdge.push(face * texel);
       hasDust ||= rear + face > 0;
       if (index === first) ctx.moveTo(u, -rear * texel);
@@ -251,7 +256,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
       }
       ctx.closePath();
       ctx.clip();
-      paint(contactRow - dustRear, dustRear + dustFace, -dustRear);
+      paint(contactRow - coverRear, coverRear + coverFace, -coverRear);
     }
     ctx.restore();
   }
@@ -361,7 +366,7 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
   } else {
     const sky = art.sky?.frame(elapsedMs);
     drawChapterPanorama(ctx, art.background, options, 'background', sky);
-    if (art.atmosphere) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
+    if (art.atmosphere && (!art.life || art.life.theme === 'coast')) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
     if (art.near) drawChapterPanorama(ctx, art.near, options, 'near');
     const shelf = art.courseMaterial?.trackId === options.trackId ? art.courseMaterial : undefined;
     if (shelf) {
@@ -370,8 +375,9 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
       ctx.fillRect(0, 0, w, h);
     }
     const material = shelf?.image ?? art.groundMaterial;
-    if (material) naturalSlope(ctx, material, options, !!shelf);
+    if (material) naturalSlope(ctx, material, options, !!shelf, art.groundCover === 'snow');
   }
   trail(ctx, art, options);
+  if (art.life) drawEnvironmentLife(ctx, art.life.image, art.life.theme, options, elapsedMs);
   ctx.restore();
 }

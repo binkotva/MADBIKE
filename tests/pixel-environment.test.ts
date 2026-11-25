@@ -14,7 +14,7 @@ function image(width: number, height: number): HTMLImageElement {
   return { width, height } as HTMLImageElement;
 }
 
-function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number, geometry?: Partial<EnvironmentOptions>) {
+function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number, geometry?: Partial<EnvironmentOptions>, life = false) {
   const draws: { image: unknown; args: number[]; opacity: number; transform: number[]; clip: number[][] }[] = [];
   const fills: number[][] = [];
   const strokes: { color: string; width: number; path: number[][] }[] = [];
@@ -41,6 +41,8 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args, opacity: this.globalAlpha, transform, clip: activeClip }); },
   };
   const art: PixelEnvironment = {
+    ...(life && ['alpine', 'glacier'].includes(atmosphereTheme ?? '') ? { groundCover: 'snow' as const } : {}),
+    ...(life && atmosphereTheme ? { life: { image: image(128, 128), theme: atmosphereTheme } } : {}),
     ...(atmosphereTheme === 'canyon' ? { courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
     ...(atmosphereTheme ? { atmosphere: { image: image(64, 1024), theme: atmosphereTheme } } : {}),
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
@@ -129,6 +131,29 @@ test('canyon dust coverage narrows with grade while the underlying contact and i
   }
   assert.ok(thicknesses[0] > thicknesses[1] && thicknesses[1] > 0);
   assert.equal(thicknesses[2], 0, 'sheer rock carries only the mineral lip and its authored chips');
+});
+
+test('snow banks taper to exposed stone on steep grades without moving the contact line', () => {
+  for (const theme of ['alpine', 'glacier']) {
+    const thicknesses: number[] = [];
+    for (const slope of [0, .8, 1.25, 2]) {
+      const scene = render(false, 360, 800, 0, 160, 0, false, slope, undefined, theme, undefined, undefined, true);
+      const surface = scene.draws.filter(draw => draw.image === scene.art.groundMaterial);
+      const core = surface.filter(draw => draw.args[1] === 28);
+      const snow = surface.find(draw => draw.args[1] === 18);
+      const texel = scene.options.scale * .22;
+      assert.ok(core.length);
+      assert.ok(core.every(draw => draw.args[5] === -texel && draw.args[7] === 2 * texel));
+      if (snow) {
+        assert.equal(snow.args[3], 16);
+        assert.equal(snow.args[5], -8 * texel);
+        assert.ok(snow.clip.every(([, y]) => Math.abs(y) <= 8 * texel));
+      }
+      thicknesses.push(snow ? Math.max(...snow.clip.map(p => p[1])) - Math.min(...snow.clip.map(p => p[1])) : 0);
+    }
+    assert.ok(thicknesses[0] > thicknesses[1] && thicknesses[1] > 0);
+    assert.deepEqual(thicknesses.slice(2), [0, 0]);
+  }
 });
 
 test('four upright cloud banks drift independently while the stationary landscape stays fixed', () => {
@@ -270,16 +295,16 @@ test('uneven hills retain every contact point and world-anchored material across
   }
 });
 
-test('stone and the feathered dust footprint stay continuous through a grade change and a camera pan', () => {
+test('stone and the feathered loose cover stay continuous through a grade change and a camera pan', () => {
   const world = (x: number) => 320 - .18 * Math.min(x, 180) - Math.max(0, x - 180) * 1.9;
-  for (const track of [11, 14]) {
+  for (const [theme, track] of [['canyon', 11], ['canyon', 14], ['alpine', 21], ['glacier', 81]] as const) {
     const surfaces = [0, 6.7, 14].map(camera => {
       const offset = camera * 5;
       const ground = (x: number) => world(x + offset);
       const xs = [-4, 180 - offset, 364];
-      const scene = render(false, 360, 800, camera, 320, 0, false, 0, ground, 'canyon', track, {
+      const scene = render(false, 360, 800, camera, 320, 0, false, 0, ground, theme, track, {
         contour: xs.map(x => ({ x, y: ground(x) })), contourDistance: (offset - 4) * Math.hypot(1, .18) / 5,
-      });
+      }, true);
       const atlas = track === 14 ? scene.art.courseMaterial!.image : scene.art.groundMaterial!;
       const layers = scene.draws.filter(d => d.image === atlas);
       return [120, 158, 164, 170, 175, 179, 181, 190, 202].map(x => {
@@ -295,7 +320,7 @@ test('stone and the feathered dust footprint stay continuous through a grade cha
           if (args[1] === (track === 14 ? 26 : 28)) {
             sourceX = Math.round((args[0] + (u - args[4]) * args[2] / args[6]) * 10000);
           }
-          if (args[1] === 22) {
+          if (args[1] === (theme === 'canyon' ? 22 : 18)) {
             const n = clip.length / 2;
             for (let i = 1; i < n; i++) {
               const [u0, top0] = clip[i - 1], [u1, top1] = clip[i];
@@ -333,7 +358,7 @@ test('steep rock faces preserve stone scale along the path and both sides share 
 
 test('nine natural chapters have unique native shelf and geological bed exports; city keeps its viaduct', () => {
   const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'glacier', 'dawn'];
-  const data = names.map(name => readFileSync(new URL(`../src/scenery/redesign/terrain/${name}.png`, import.meta.url)));
+  const data = names.map(name => readFileSync(new URL(`../src/scenery/environment-2026-11-25/${name}.png`, import.meta.url)));
   for (const png of data) {
     assert.equal(png.readUInt32BE(16), 768);
     assert.equal(png.readUInt32BE(20), 480);
@@ -418,4 +443,15 @@ test('city contact face remains visible across steep slopes and is clipped below
     assert.ok(scene.strokes.every(s => s.width <= 12), 'near-vertical segments cannot create huge shear wedges');
     assert.equal(scene.strokes[0].color, '#111b30', 'dark backing separates road from neon facades');
   }
+});
+
+
+test('native weather cells drift in front of scenery without repeating the old patch animation', () => {
+  const scene = render(false, 1280, 720, 0, 600, 500, false, 0, undefined, 'alpine', 21, undefined, true);
+  const weather = scene.draws.filter(draw => draw.image === scene.art.life!.image);
+  assert.ok(weather.length > 20);
+  assert.ok(weather.every(draw => draw.args[2] === 16 && draw.args[3] === 16));
+  const near = scene.draws.findIndex(draw => draw.image === scene.art.near);
+  assert.ok(scene.draws.slice(0, near).every(draw => draw.image !== scene.art.life!.image));
+  assert.equal(scene.draws.filter(draw => draw.image === scene.art.atmosphere!.image).length, 0);
 });

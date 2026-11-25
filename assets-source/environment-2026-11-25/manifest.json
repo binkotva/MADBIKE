@@ -1,0 +1,180 @@
+{
+  "editor": "Aseprite 1.3.18.6",
+  "authoring": "Native scripted layer/cel edits to accepted masters, not manual brush painting. Generated concept used only as visual reference.",
+  "concept": {
+    "file": "concepts/alpine-paintover.png",
+    "tool": "built-in GPT image tool",
+    "input": "docs/qa/campaign-2026-11-25/owner-alpine-152327.png",
+    "accepted": "Cold blue-gray granite, warm facets, irregular snow on upward-facing shelves, compacted blue tread.",
+    "excluded": "Generated changes to rider, pose, contour, pixel scale and HUD were not imported."
+  },
+  "materials": {
+    "names": [
+      "forest",
+      "canyon",
+      "alpine",
+      "coast",
+      "quarry",
+      "volcanic",
+      "autumn",
+      "glacier",
+      "dawn"
+    ],
+    "dimensions": [
+      768,
+      480
+    ],
+    "layers": 7,
+    "frames": 1,
+    "shelfRows": [
+      0,
+      95
+    ],
+    "worldAnchoredWallRows": [
+      96,
+      479
+    ],
+    "contactRow": 26,
+    "quietStoneRows": [
+      28,
+      29
+    ],
+    "compactedSnowRows": [
+      23,
+      27
+    ],
+    "texelWorldUnits": 0.22,
+    "reopen": "All nine reopened in fresh native process by export-materials.lua; dimensions and layer/frame counts asserted."
+  },
+  "ambientLife": {
+    "source": "ambient-life.aseprite",
+    "sourceDimensions": [
+      128,
+      16
+    ],
+    "layers": 8,
+    "frames": 8,
+    "durationMs": 125,
+    "sheetDimensions": [
+      128,
+      128
+    ],
+    "cellSize": [
+      16,
+      16
+    ],
+    "pivot": [
+      8,
+      8
+    ],
+    "columns": [
+      "small-snow",
+      "near-snow",
+      "leaf",
+      "dust",
+      "ash",
+      "midge",
+      "bird",
+      "gull"
+    ],
+    "reopen": "Fresh process export-life.lua asserts source dimensions, layers, frames and each frame duration."
+  },
+  "exports": {
+    "alpine.png": "46518f563df65dc211d3f3cbbf2eff2e8723a1b28a30c37517f5b2b4e692b497",
+    "ambient-life.png": "612e968b7f176d05ec2fb73af125f6490c539feab591d800b72b03636446eede",
+    "autumn.png": "7ab7e00d4f64bd65a379b368f20dd9be5af5dfcb52b5f8f1c93bc498ffeb8684",
+    "canyon.png": "96ebc8197641350c669350a21e04d8b62d3872c9ccd65d496c3baee6b9442a97",
+    "coast.png": "fcf32601e36955e700fe177eea0f0f373d82acc8bdaa9a2fd48c66c9cc942f67",
+    "dawn.png": "e2e459bbd8786112e6edd46a02507b58cec50709efdfd42ba4bc530e75369ac6",
+    "forest.png": "dbe46dce925b61865d0c6ca6cc8c54253dab37daf09c2efa71cc6223130510ab",
+    "glacier.png": "abf126afca5388afbf0152d390db9dbca4370d5f5ad9de849bf99dee8b64e136",
+    "quarry.png": "933448faf491bdc87fd6afc3cc5d68d10a2082a165a5bed5ab43bb6b9ce04d44",
+    "volcanic.png": "a2b5d7d204e261db7d74d6c4bc4cf984d2174c9e7ce6ae1e4927b229d9e2c219"
+  },
+  "runtimeExport": {
+    "method": "Existing accepted Aseprite octree256 quantization, with original fully opaque pixels repaired to opaque palette entries. Color quantization is lossy; native fullRGB masters retained. No exact RGBA equality claimed.",
+    "checks": {
+      "alpine.png": {
+        "bytes": 177213,
+        "mode": "P",
+        "colors": 253,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "forest.png": {
+        "bytes": 159868,
+        "mode": "P",
+        "colors": 252,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "canyon.png": {
+        "bytes": 179206,
+        "mode": "P",
+        "colors": 256,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "quarry.png": {
+        "bytes": 174772,
+        "mode": "P",
+        "colors": 255,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "coast.png": {
+        "bytes": 182091,
+        "mode": "P",
+        "colors": 253,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "dawn.png": {
+        "bytes": 166608,
+        "mode": "P",
+        "colors": 254,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "volcanic.png": {
+        "bytes": 136237,
+        "mode": "P",
+        "colors": 251,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "glacier.png": {
+        "bytes": 201078,
+        "mode": "P",
+        "colors": 254,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      },
+      "autumn.png": {
+        "bytes": 162601,
+        "mode": "P",
+        "colors": 251,
+        "wallOpaque": true,
+        "contactRowOpaque": true,
+        "originalTransparentPixelsPreserved": true,
+        "originalOpaquePixelsPreserved": true
+      }
+    }
+  }
+}

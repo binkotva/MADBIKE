@@ -35,6 +35,12 @@ async function imageFrom(url: string): Promise<HTMLImageElement> {
 }
 
 const skinNames: Record<LookId, string> = { 0: 'classic', 25: 'forest', 50: 'rally', 75: 'burgundy', 100: 'champion' };
+let ambientLife: Promise<HTMLImageElement> | undefined;
+
+function loadAmbientLife(): Promise<HTMLImageElement> {
+  ambientLife ??= imageFrom(new URL('./scenery/environment-2026-11-25/ambient-life.png', import.meta.url).href);
+  return ambientLife;
+}
 
 export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt> {
   const load = (part: typeof bikeParts[number] | typeof riderParts[number]) =>
@@ -51,26 +57,29 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
 async function loadEnvironment(name: string): Promise<PixelEnvironment> {
   const city = name === 'dusk';
   const forest = name === 'forest';
-  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere, skyMask, supports, canyonShelf] = await Promise.all([
+  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere, skyMask, supports, canyonShelf, life] = await Promise.all([
     forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
       : city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${name}-background.webp`, import.meta.url).href),
     forest ? imageFrom(new URL('./scenery/cedar-grove.png', import.meta.url).href)
       : city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-near.webp`, import.meta.url).href),
     city ? loadImage('city-v2/night-road') : undefined,
     forest || city ? undefined : loadImage(`pixel-v6/terrain/${name}-edge-1`),
-    city ? undefined : imageFrom(new URL(`./scenery/redesign/terrain/${name}.png`, import.meta.url).href),
+    city ? undefined : imageFrom(new URL(`./scenery/environment-2026-11-25/${name}.png`, import.meta.url).href),
     forest ? imageFrom(new URL('./scenery/forest-clouds.webp', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/whitewater.png', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/cedar-trail.png', import.meta.url).href) : undefined,
     forest ? imageFrom(new URL('./scenery/redesign/forest-opening.png', import.meta.url).href) : undefined,
-    forest || city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-motion.png`, import.meta.url).href),
+    name === 'coast' ? imageFrom(new URL('./scenery/redesign/coast-motion.png', import.meta.url).href) : undefined,
     imageFrom(new URL(`./scenery/redesign/sky/${name}.png`, import.meta.url).href),
     city ? imageFrom(new URL('./scenery/redesign/city-steel.png', import.meta.url).href) : undefined,
     name === 'canyon' ? imageFrom(new URL('./scenery/redesign/terrain/canyon-14-pixel.png', import.meta.url).href) : undefined,
+    city ? undefined : loadAmbientLife(),
   ]);
   return { sky: createSkyMotion(background, skyMask), background, near, clouds, whitewater, edge, cedar, opening, groundMaterial,
     courseMaterial: canyonShelf ? { trackId: 14, image: canyonShelf } : undefined,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
+    life: life ? { image: life, theme: name } : undefined,
+    groundCover: name === 'alpine' || name === 'glacier' ? 'snow' : undefined,
     earth: groundMaterial ? locations[names.indexOf(name)].earth : undefined,
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road, supports } } : {}) };
 }
