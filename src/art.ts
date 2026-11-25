@@ -26,6 +26,8 @@ export type EnvironmentOptions = {
   scale: number;
   ground: (x: number) => number;
   contour: readonly Point[];
+  /** World distance from the first track vertex to the clipped contour start. */
+  contourDistance: number;
   terrainOriginX: number;
   terrainOriginY: number;
 };

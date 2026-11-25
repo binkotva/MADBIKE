@@ -1,4 +1,5 @@
 import { drawMovingSky, type SkyMotion } from './sky-motion.ts';
+import { drawCityViaduct } from './city-viaduct.ts';
 import { drawForestOpening } from './forest-opening.ts';
 import { drawCoastPanorama } from './coast-panorama.ts';
 import type { EnvironmentOptions } from './art.ts';
@@ -7,7 +8,7 @@ export type PixelEnvironment = {
   background: HTMLImageElement;
   sky?: SkyMotion;
   near?: HTMLImageElement;
-  city?: { opaqueHeight: number; baseColor: string; road?: HTMLImageElement };
+  city?: { opaqueHeight: number; baseColor: string; road?: HTMLImageElement; supports?: HTMLImageElement };
   clouds?: HTMLImageElement;
   whitewater?: HTMLImageElement;
   edge?: HTMLImageElement;
@@ -142,54 +143,30 @@ function nightFlight(ctx: CanvasRenderingContext2D, options: EnvironmentOptions,
   ctx.fillRect(x - dot, y - 2 * dot, dot, dot);
 }
 
-function beam(ctx: CanvasRenderingContext2D, x: number, y: number,
-  endX: number, endY: number, depth: number, color: string): void {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.lineTo(endX, endY);
-  ctx.lineTo(endX, endY + depth);
-  ctx.lineTo(x, y + depth);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function cityViaduct(ctx: CanvasRenderingContext2D, options: EnvironmentOptions): void {
-  const { w, h, scale, ground, terrainOriginX } = options;
-  const pitch = 23 * scale;
-  const post = Math.max(2, Math.round(.83 * scale));
-  const dark = '#202c41';
-  const mid = '#4a607b';
-  for (let i = Math.floor(-terrainOriginX / pitch); ; i++) {
-    const x = Math.round(terrainOriginX + i * pitch);
-    if (x > w + post) break;
-    const y = Math.round(ground(x));
-    const nextY = Math.round(ground(x + pitch));
-    const joint = Math.max(y, nextY) + 5.4 * scale;
-    // Knee braces transfer the deck into the posts and leave the valley visible through each bay.
-    beam(ctx, x, joint, x + pitch * .24, ground(x + pitch * .24), post * .77, mid);
-    beam(ctx, x + pitch * .76, ground(x + pitch * .76), x + pitch, joint, post * .77, mid);
-    if (y >= h) continue;
-    ctx.fillStyle = dark;
-    ctx.fillRect(x - post, y, post * 1.7, h - y);
-    ctx.fillStyle = mid;
-    ctx.fillRect(x - post, y, Math.max(1, post * .48), h - y);
-    ctx.fillStyle = '#84919b';
-    ctx.fillRect(x - post * 1.6, y + post * 1.6, post * 3, post * .55);
-  }
-}
-
 // The upper 96 atlas rows depict the worn rock shelf. The rest is seamless
 // two-axis bedrock. Both are registered in world units, including on resize.
 const shelfRows = 96;
+const contactRow = 26;
 const terrainTexel = .22;
+
+// Soil and loose stones gather on a broad bench. Where the native trail turns
+// into a cliff, expose the fixed rock face all the way up to the wheel line.
+// Look both ways across a few metres so the change begins before a sharp lip.
+function benchWidth(ground: EnvironmentOptions['ground'], x: number, radius: number): number {
+  const y = ground(x);
+  const left = Math.abs(y - ground(x - radius));
+  const right = Math.abs(y - ground(x + radius));
+  const grade = Math.max(left, right) / radius;
+  const steepness = Math.max(0, grade - .13) * 2.8;
+  return .025 + .975 / (1 + steepness * steepness);
+}
 
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   options: EnvironmentOptions): void {
   const { w, h, scale, terrainOriginX, terrainOriginY, contour } = options;
   const top = Math.max(0, Math.floor(Math.min(...contour.map(point => point.y))));
-  if (top >= h) return;
   const texel = scale * terrainTexel;
+  if (top - contactRow * texel >= h) return;
   const width = atlas.width * texel;
   const wallRows = atlas.height - shelfRows;
   const height = wallRows * texel;
@@ -214,28 +191,51 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
     }
   }
 
-  // Sample by world X on both sides of each vertex. Two adjacent segments
-  // then share the same geological feature all the way down their joint.
-  // The fractured lower edge of the painted shelf reveals the bedrock.
+  ctx.restore();
+
+  // The rear shoulder rises above the contact line. Its fractured front edge
+  // overlaps the fixed rock face. Sample along the complete course length so
+  // individual stones keep their size on climbs, including near-vertical faces.
+  let distance = options.contourDistance * scale;
   for (let i = 1; i < contour.length; i++) {
     const a = contour[i - 1], b = contour[i];
-    const run = b.x - a.x;
-    if (run <= 0 || Math.min(a.y, b.y) >= h || Math.max(a.y, b.y) + shelfRows * texel <= 0) continue;
+    const run = b.x - a.x, rise = b.y - a.y;
+    const length = Math.hypot(run, rise);
+    const phase = ((distance % width) + width) % width;
+    distance += length;
+    if (run <= 0 || Math.min(a.y, b.y) - contactRow * texel >= h
+      || Math.max(a.y, b.y) + (shelfRows - contactRow) * texel < 0) continue;
     ctx.save();
-    ctx.transform(1, (b.y - a.y) / run, 0, 1, a.x, a.y);
+    // Keep the painted cross section upright. Its apparent depth narrows as
+    // the trail turns into a rock wall, while both ends share a vertical join.
+    ctx.transform(run / length, rise / length, 0, 1, a.x, a.y);
+    const cosine = run / length;
+    const localWidth = (x: number) => Math.min(benchWidth(options.ground, x, scale * 5),
+      1 / (1 + Math.max(0, Math.abs(rise / run) - .48) ** 2 * 4));
     let start = 0;
-    while (start < run - 1e-6) {
-      const tileX = Math.floor((a.x + start - terrainOriginX) / width + 1e-9);
-      const tileStart = terrainOriginX + tileX * width - a.x;
-      const end = Math.min(run, tileStart + width);
-      const source = Math.max(0, (start - tileStart) / texel);
-      ctx.drawImage(atlas, source, 0, Math.min(atlas.width - source, (end - start) / texel),
-        shelfRows, start, 0, end - start + .35, shelfRows * texel);
-      start = end;
+    let offset = phase;
+    while (start < length - 1e-6) {
+      // More than five world units from either vertex the neighbouring samples
+      // are on this straight, so one draw can cover its entire middle.
+      const x = a.x + start * cosine;
+      const middle = x >= a.x + scale * 5 && x < b.x - scale * 5;
+      const step = middle ? b.x - scale * 5 - x : scale * 2.5;
+      const span = Math.min(length - start, width - offset, Math.max(.001, step / cosine));
+      const from = localWidth(x), to = localWidth(x + span * cosine);
+      // Vary the apparent width column by column through corners. On long
+      // constant grades the original painting is still a single texture draw.
+      const pieces = Math.max(1, Math.min(Math.ceil(span / texel), Math.ceil(Math.abs(to - from) * shelfRows)));
+      for (let part = 0; part < pieces; part++) {
+        const advance = span * part / pieces, partWidth = span / pieces;
+        const cross = texel * (from + (to - from) * (part + .5) / pieces);
+        ctx.drawImage(atlas, (offset + advance) / texel, 0, partWidth / texel, shelfRows,
+          start + advance, -contactRow * cross, partWidth + .35, shelfRows * cross);
+      }
+      start += span;
+      offset = (offset + span) % width;
     }
     ctx.restore();
   }
-  ctx.restore();
 }
 
 const verges = [
@@ -275,7 +275,7 @@ function trail(ctx: CanvasRenderingContext2D, art: PixelEnvironment, options: En
   const top = art.cedar ? 0 : isCity ? 400 : 3;
   const rows = art.cedar ? 24 : isCity ? 13 : 14;
   const lip = art.cedar || isCity ? 0 : 5 * texel;
-  if (isCity) cityViaduct(ctx, options);
+  if (art.city) drawCityViaduct(ctx, options, art.city.supports);
   // Shear one strip per visible track segment. Its contact row shares the solver line.
   for (let i = 1; i < contour.length; i++) {
     const a = contour[i - 1], b = contour[i];
@@ -336,8 +336,8 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     forestBackdrop(ctx, art, options, elapsedMs);
     if (options.trackId === 1 && art.opening) drawForestOpening(ctx, art.opening, options);
     else {
-      if (art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options);
       forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
+      if (art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options);
     }
   } else {
     const sky = art.sky?.frame(elapsedMs);

@@ -34,7 +34,7 @@ try {
         const ground = x => h * .6 + x * .12;
         drawPixelEnvironment(context, {background, near, rock, soil, gravel, edge}, {
           w, h, camera, scale, ground, scene: 0,
-          terrainOriginX: -camera * scale, terrainOriginY: h * .6,
+          contourDistance: camera, terrainOriginX: -camera * scale, terrainOriginY: h * .6,
           contour: [{x: -2, y: ground(-2)}, {x: w + 4, y: ground(w + 4)}],
         });
         const pixels = context.getImageData(0, 0, w, h).data;

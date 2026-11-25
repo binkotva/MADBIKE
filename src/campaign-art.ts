@@ -51,7 +51,7 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
 async function loadEnvironment(name: string): Promise<PixelEnvironment> {
   const city = name === 'dusk';
   const forest = name === 'forest';
-  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere, skyMask] = await Promise.all([
+  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere, skyMask, supports] = await Promise.all([
     forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
       : city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${name}-background.webp`, import.meta.url).href),
     forest ? imageFrom(new URL('./scenery/cedar-grove.png', import.meta.url).href)
@@ -65,11 +65,12 @@ async function loadEnvironment(name: string): Promise<PixelEnvironment> {
     forest ? imageFrom(new URL('./scenery/redesign/forest-opening.png', import.meta.url).href) : undefined,
     forest || city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-motion.png`, import.meta.url).href),
     imageFrom(new URL(`./scenery/redesign/sky/${name}.png`, import.meta.url).href),
+    city ? imageFrom(new URL('./scenery/redesign/city-steel.png', import.meta.url).href) : undefined,
   ]);
   return { sky: createSkyMotion(background, skyMask), background, near, clouds, whitewater, edge, cedar, opening, groundMaterial,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
     earth: groundMaterial ? locations[names.indexOf(name)].earth : undefined,
-    ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road } } : {}) };
+    ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road, supports } } : {}) };
 }
 
 export async function loadCampaignArt(base: Art, selected: LookId = 0, firstChapter?: number) {

@@ -44,7 +44,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
       : { soil: image(256, 256), groundMaterial: image(768, 480), earth: '#634737' }),
   };
   const options: EnvironmentOptions = {
-    w, h, camera, trackId, scale: 5, scene: city ? 7 : 0, terrainOriginX: -camera * 5, terrainOriginY: groundY,
+    w, h, camera, trackId, scale: 5, contourDistance: camera - 4 / 5, scene: city ? 7 : 0, terrainOriginX: -camera * 5, terrainOriginY: groundY,
     ground: groundAt ?? (x => groundY + slope * x), contour: groundAt ? Array.from({ length: 41 }, (_, i) => { const x = -4 + (w + 8) * i / 40; return { x, y: groundAt(x) }; })
       : [{ x: -4, y: groundY - 4 * slope }, { x: w + 4, y: groundY + (w + 4) * slope }],
   };
@@ -85,7 +85,7 @@ test('both city decking and the natural tread follow the solver surface with bou
     for (const { args } of road) {
       assert.ok(args[0] >= 0 && args[0] + args[2] <= image.width + 1e-8);
       assert.equal(args[1], city ? 400 : 0);
-      assert.ok(args[5] === 0, 'authored contact row is on the solver line');
+      assert.ok(Math.abs(args[5] + (city ? 0 : 26 * texel)) < 1e-8, 'the authored wheel row is on the solver line');
       assert.ok(args[7] <= (city ? 2 * options.scale : 96 * texel));
     }
     assert.ok(!fills.some(([x, y, width, height]) => x <= 0 && y > 0 && width >= 1920 && height > options.scale * 2));
@@ -192,12 +192,16 @@ test('natural terrain preserves the solver contour and extends to the viewport f
       const shelf = drawsOnRock.filter(d => d[1] === 0);
       assert.ok(shelf.length > 0 && shelf.length <= 20);
       const run = contour[1].x - contour[0].x;
+      const rise = contour[1].y - contour[0].y;
+      const length = Math.hypot(run, rise);
       assert.equal(shelf[0][4], 0);
-      assert.ok(shelf.at(-1)![4] + shelf.at(-1)![6] >= run);
-      assert.ok(shelf.every(args => args[5] === 0 && Math.abs(args[7] - 96 * scale * .22) < 1e-8));
+      assert.ok(shelf.at(-1)![4] + shelf.at(-1)![6] >= length);
+      assert.ok(shelf.every(args => Math.abs(args[5] + args[7] * 26 / 96) < 1e-8));
+      if (slope === 0) assert.ok(shelf.every(args => Math.abs(args[7] - 96 * scale * .22) < 1e-8));
+      if (Math.abs(slope) > 1.5) assert.ok(shelf.every(args => args[7] < 96 * scale * .22 * .12));
       const oldTread = draws.filter(d => d.image === (cedar ? art.cedar : art.edge) && d.args[1] !== 440);
       assert.equal(oldTread.length, 0, 'only the registered shelf touches the wheel');
-      assert.deepEqual(transforms, [[1, (contour[1].y - contour[0].y) / run, 0, 1, contour[0].x, contour[0].y]]);
+      assert.deepEqual(transforms, [[run / length, rise / length, 0, 1, contour[0].x, contour[0].y]]);
     }
   }
 });
@@ -213,18 +217,33 @@ test('uneven hills retain every contact point and world-anchored material across
     const strips = calls(scene, 'groundMaterial').filter(d => !d[1]);
     const texel = Math.max(1, scene.options.scale * .22);
     const tile = scene.art.groundMaterial!.width * texel;
-    const worldX = scene.options.contour[0].x - scene.options.terrainOriginX;
-    assert.ok(Math.abs(strips[0][0] - ((worldX % tile + tile) % tile) / texel) < 1e-8,
+    let distance = scene.options.contourDistance * scene.options.scale;
+    assert.ok(Math.abs(strips[0][0] - ((distance % tile + tile) % tile) / texel) < 1e-8,
       'source column is world-anchored across camera movement');
     for (let i = 0; i < scene.options.contour.length - 1; i++) {
       const a = scene.options.contour[i], b = scene.options.contour[i + 1];
-      assert.deepEqual(scene.transforms[i], [1, (b.y - a.y) / (b.x - a.x), 0, 1, a.x, a.y]);
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      assert.deepEqual(scene.transforms[i], [dx / length, dy / length, 0, 1, a.x, a.y]);
       // Every vertex must resume sampling the same world-space material.
       const j = strips.findIndex(d => d[4] === 0 && Math.abs(d[0] -
-        (((a.x - scene.options.terrainOriginX) % tile + tile) % tile) / texel) < 1e-7);
+        ((distance % tile + tile) % tile) / texel) < 1e-7);
       assert.ok(j >= 0);
+      distance += length;
     }
   }
+});
+
+test('steep rock faces preserve stone scale along the path and both sides share the contact row', () => {
+  const scene = render(false, 390, 844, 0, 300, 0, false, 0, x => 260 + Math.max(0, 320 - Math.abs(200 - x) * 28));
+  const rows = calls(scene, 'groundMaterial').filter(d => d[1] === 0);
+  assert.ok(rows.length > 0);
+  assert.ok(scene.transforms.some(([cosine]) => cosine < .08), 'fixture includes a native-style near-vertical wall');
+  for (const [cosine, sine, skew, upright] of scene.transforms) {
+    assert.ok(Math.abs(Math.hypot(cosine, sine) - 1) < 1e-8, 'one source texel keeps its length on a sheer face');
+    assert.deepEqual([skew, upright], [0, 1], 'the geology stays upright through a corner');
+  }
+  for (const row of rows) assert.ok(Math.abs(row[5] + row[7] * 26 / 96) < 1e-8);
 });
 
 test('nine natural chapters have unique native shelf and geological bed exports; city keeps its viaduct', () => {

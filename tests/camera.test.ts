@@ -65,7 +65,7 @@ test('flat road sits lower while a visible descent keeps its landing margin', ()
     const flat: Track = { ...tracks[1], points: [{ x: -1000, y: 0 }, { x: 1000, y: 0 }] };
     renderer.draw(flat, bodies, 0);
     const road = projection(renderer, 0, 0);
-    assert.ok(road.y >= height * .78 - 1e-8 && road.y <= height * .80 + 1e-8, 'flat road uses 78–80% of the frame');
+    assert.ok(road.y >= height * .74 - 1e-8 && road.y <= height * .76 + 1e-8, 'all courses share the approved 74–76% composition');
     const scale = Reflect.get(renderer, 'scale') as number;
     const baseline = Reflect.get(renderer, 'anchorY') as number;
     const drop = (height * .89 - baseline) / scale;

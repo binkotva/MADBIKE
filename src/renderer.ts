@@ -10,6 +10,23 @@ export type HudBounds = { left: number; right: number; top: number; bottom: numb
 
 type Particle = Point & { born: number; wheel: number; direction: number };
 
+// Cache the texture coordinate at every native vertex once per course.
+const courseDistances = new WeakMap<readonly Point[], Float64Array>();
+
+function distanceAtContourStart(points: readonly Point[], next: number, x: number, y: number): number {
+  let lengths = courseDistances.get(points);
+  if (!lengths) {
+    lengths = new Float64Array(points.length);
+    for (let i = 1; i < points.length; i++) {
+      lengths[i] = lengths[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+    courseDistances.set(points, lengths);
+  }
+  if (next === 0) return x - points[0].x;
+  const previous = points[next - 1];
+  return lengths[next - 1] + Math.hypot(x - previous.x, y - previous.y);
+}
+
 export class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -144,7 +161,7 @@ export class Renderer {
     // Preserve room behind the bike for reversing while exposing more of the route ahead.
     this.anchorX = this.width * .26;
     const openingTrail = track.id === 1;
-    this.anchorY = this.height * ((openingTrail ? .60 : .74) + .02 * landscape);
+    this.anchorY = this.height * (.60 + .02 * landscape);
     let safeTop = Math.min(160, this.height * .32);
     const riderRadius = 7 * this.scale;
     for (const bounds of hud) {
@@ -179,7 +196,7 @@ export class Renderer {
       if (point.x >= bodies[0].x) landingMargin = Math.min(landingMargin, landingRoom(point.x, point.y));
     }
     // Restore the original 74–76% opening composition wherever the downhill remains visible.
-    const lowerRoad = Math.max(0, Math.min(this.height * (openingTrail ? .14 : .04), landingMargin));
+    const lowerRoad = Math.max(0, Math.min(this.height * .14, landingMargin));
     const targetY = Math.max(localGround + lowerRoad / this.scale, airborneFloor);
     const blend = 1 - Math.exp(-this.frameDelta / 120);
     const followedY = this.cameraReady ? this.camera.y + (targetY - this.camera.y) * blend : targetY;
@@ -194,6 +211,7 @@ export class Renderer {
     contour.push({ x: this.width + 4, y: ground(this.width + 4) });
     drawLocation(this.ctx, this.art, environment, { w: this.width, h: this.height, scene: location, trackId: track.id,
       camera: this.camera.x, ground, contour, scale: this.scale,
+      contourDistance: distanceAtContourStart(track.points, lo, left, heightAt(track, left)),
       terrainOriginX: origin.x, terrainOriginY: origin.y }, this.time);
     const finish = this.screen({ x: track.finishX, y: heightAt(track, track.finishX) });
     drawFinish(this.ctx, this.campaign.effects.finish[scene], finish.x, finish.y, this.scale, this.time);
