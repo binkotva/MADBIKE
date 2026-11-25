@@ -3,6 +3,7 @@ import { drawLocation, type CampaignArt } from './campaign-art.ts';
 import { terrainContourMargin } from './pixel-environment.ts';
 import { drawContact, drawFinish, drawCrash, contactDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
 import type { Body } from './physics.ts';
+import { RoadMotion } from './road-motion.ts';
 import riderKeys from './scenery/rider-motion.json' with { type: 'json' };
 import type { RiderPose } from './render-motion.ts';
 import { heightAt, type Point, type Track } from './tracks.ts';
@@ -17,9 +18,14 @@ function tireContact(track: Track, wheel: Point): Point & { slope: number } {
   let closest = { x: wheel.x, y: heightAt(track, wheel.x), slope: 0 };
   let distance = wheel.x < points[0].x || wheel.x > points[points.length - 1].x
     ? (wheel.y - closest.y) ** 2 : Infinity;
-  for (let i = 1; i < points.length; i++) {
+  let first = 1, end = points.length;
+  while (first < end) {
+    const middle = (first + end) >>> 1;
+    if (points[middle].x < wheel.x - tireRadius) first = middle + 1;
+    else end = middle;
+  }
+  for (let i = first; i < points.length; i++) {
     const a = points[i - 1], b = points[i];
-    if (b.x < wheel.x - tireRadius) continue;
     if (a.x > wheel.x + tireRadius) break;
     const dx = b.x - a.x, dy = b.y - a.y;
     const lengthSquared = dx * dx + dy * dy;
@@ -52,6 +58,17 @@ function distanceAtContourStart(points: readonly Point[], next: number, x: numbe
   return lengths[next - 1] + Math.hypot(x - previous.x, y - previous.y);
 }
 
+// Mean pixel height under a straight terrain segment clipped to the viewport.
+function coveredHeight(a: number, b: number, height: number): number {
+  const low = Math.min(a, b), high = Math.max(a, b);
+  if (high <= 0) return 0;
+  if (low >= height) return height;
+  if (low >= 0 && high <= height) return (low + high) / 2;
+  const bottom = Math.max(0, low), top = Math.min(height, high);
+  const rampArea = (top - bottom) * (top + bottom) / 2;
+  return (rampArea + height * Math.max(0, high - height)) / (high - low);
+}
+
 export class Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
@@ -63,10 +80,12 @@ export class Renderer {
   private scale = 1;
   private camera: Point = { x: 0, y: 0 };
   private cameraReady = false;
+  private bankLift = 0;
   private frameDelta = 0;
   private anchorX = 0;
   private anchorY = 0;
   private time = 0;
+  private readonly roadMotion = new RoadMotion();
   private particles: Particle[] = [];
   private lastEmission = [-Infinity, -Infinity, -Infinity];
   private airSteps = 0;
@@ -95,6 +114,7 @@ export class Renderer {
 
   reset(): void {
     this.time = 0;
+    this.roadMotion.reset();
     this.particles = [];
     this.lastEmission.fill(-Infinity);
     this.previousBodies = undefined;
@@ -117,12 +137,14 @@ export class Renderer {
     this.frameDelta = active ? Math.min(delta, 90) : 0;
     if (this.reducedMotion.matches) {
       this.particles = [];
+      this.roadMotion.reset();
       this.impact = undefined;
       this.airSteps = 0;
       return;
     }
     if (!active) return;
     this.time += Math.min(delta, 90);
+    this.roadMotion.advance(this.time);
     if (this.impact && this.time - this.impact.born >= impactDurationMs) this.impact = undefined;
     this.particles = this.particles.filter(particle => this.time - particle.born < contactDurationMs);
   }
@@ -171,11 +193,13 @@ export class Renderer {
       const slip = driven ? Math.abs(spin) * tireRadius : 0;
       const speed = Math.max(Math.abs(dx), slip);
       if (speed < .035) continue;
+      const contact = tireContact(track, bodies[wheel]);
+      this.roadMotion.pass(track, contact, dx, this.time);
       const energy = Math.min(1, speed / .48);
       const interval = driven ? 190 - 85 * energy : 300 - 105 * energy;
       if (this.time - this.lastEmission[wheel] < interval) continue;
       const direction = Math.abs(dx) >= .025 ? Math.sign(dx) : -Math.sign(spin);
-      this.particles.push({ ...tireContact(track, bodies[wheel]), born: this.time, wheel, direction,
+      this.particles.push({ ...contact, born: this.time, wheel, direction,
         size: driven ? .75 + .55 * energy : .52 + .35 * energy });
       this.lastEmission[wheel] = this.time;
     }
@@ -208,7 +232,7 @@ export class Renderer {
     const airborneFloor = bodies[0].y + 7 - (this.anchorY - safeTop) / this.scale;
     const worldX = (x: number) => bodies[0].x + (x - this.anchorX) / this.scale;
     // A corner outside the viewport can still paint a tilted ledge inside it.
-    const margin = environment.groundMaterial ? Math.ceil(terrainContourMargin * this.scale) : 0;
+    const margin = (environment.roadArt || environment.groundMaterial || environment.courseMaterial) ? Math.ceil(terrainContourMargin * this.scale) : 0;
     const leftPixel = -2 - margin, rightPixel = this.width + 4 + margin;
     const left = worldX(leftPixel);
     const right = worldX(rightPixel);
@@ -226,16 +250,60 @@ export class Renderer {
     const landingRoom = (x: number, ground: number) => this.height * .90 - this.anchorY
       - (localGround - ground) * this.scale + (x - bodies[0].x) * marginSlope;
     let landingMargin = Math.min(landingRoom(bodies[0].x, localGround), landingRoom(ahead, heightAt(track, ahead)));
-    for (let i = lo; i < track.points.length && track.points[i].x < ahead; i++) {
-      const point = track.points[i];
+    let next = lo;
+    for (; next < track.points.length && track.points[next].x < ahead; next++) {
+      const point = track.points[next];
       if (point.x >= bodies[0].x) landingMargin = Math.min(landingMargin, landingRoom(point.x, point.y));
     }
-    // Restore the original 74–76% opening composition wherever the downhill remains visible.
-    const lowerRoad = Math.max(0, Math.min(this.height * .14, landingMargin));
+    const flatOffset = this.height * .14;
+    let bankOffset = 0;
+    if (!environment.city && landingMargin > flatOffset) {
+      // Measure the actual width of a hillside in view. A single narrow tooth
+      // should have little influence even when it reaches the top of the screen.
+      const start = worldX(0), flatDepth = this.height - this.anchorY - flatOffset;
+      const depth = (y: number) => flatDepth + (y - localGround) * this.scale;
+      let previousX = start, previousDepth = depth(heightAt(track, start)), area = 0;
+      const segment = (x: number, y: number) => {
+        const nextDepth = depth(y);
+        area += (x - previousX) * coveredHeight(previousDepth, nextDepth, this.height);
+        previousX = x;
+        previousDepth = nextDepth;
+      };
+      for (let i = lo; i < track.points.length && track.points[i].x < ahead; i++) {
+        const point = track.points[i];
+        if (point.x > start) segment(point.x, point.y);
+      }
+      segment(ahead, heightAt(track, ahead));
+      // Short landscape screens have lean controls directly below the rear wheel.
+      const limit = Math.min(this.height * .085, Math.max(0, this.height * .20 - 66));
+      bankOffset = Math.max(0, Math.min(limit, area / (ahead - start) - this.height * .29));
+    }
+    const lowerRoad = Math.max(0, Math.min(flatOffset, landingMargin));
     const targetY = Math.max(localGround + lowerRoad / this.scale, airborneFloor);
     const blend = 1 - Math.exp(-this.frameDelta / 120);
-    const followedY = this.cameraReady ? this.camera.y + (targetY - this.camera.y) * blend : targetY;
-    this.camera = { x: bodies[0].x, y: Math.max(followedY, airborneFloor) };
+    const previousY = this.camera.y - this.bankLift;
+    const followedY = this.cameraReady ? previousY + (targetY - previousY) * blend : targetY;
+    const baseY = Math.max(followedY, airborneFloor);
+    // Ease the extra lift separately. As a new drop enters the frame its landing
+    // takes precedence, including when the terrain follow camera is still catching up.
+    const liftTarget = Math.max(0, localGround + (lowerRoad + bankOffset) / this.scale - targetY);
+    const lift = this.cameraReady ? this.bankLift + (liftTarget - this.bankLift) * blend : liftTarget;
+    let clearance = Math.max(0, localGround + landingMargin / this.scale - baseY);
+    if (lift > 0 && clearance > 0) {
+      // Anticipate a cliff just outside the right edge. Fade the extra framing
+      // out over its approach instead of snapping when the drop enters view.
+      const preview = this.width * .18 / this.scale, end = ahead + preview;
+      const possibleLift = this.height * .085 / this.scale;
+      const reserve = (x: number, y: number) => {
+        const room = Math.max(0, localGround + landingRoom(x, y) / this.scale - baseY);
+        clearance = Math.min(clearance, room + possibleLift * (x - ahead) / preview);
+      };
+      for (let i = next; i < track.points.length && track.points[i].x < end; i++) {
+        reserve(track.points[i].x, track.points[i].y);
+      }
+    }
+    this.bankLift = Math.min(lift, clearance);
+    this.camera = { x: bodies[0].x, y: baseY + this.bankLift };
     this.cameraReady = true;
     const origin = this.screen({ x: 0, y: 0 });
     const ground = (x: number) => origin.y - heightAt(track, worldX(x)) * this.scale;
@@ -248,6 +316,8 @@ export class Renderer {
       camera: this.camera.x, ground, contour, scale: this.scale,
       contourDistance: distanceAtContourStart(track.points, lo, left, heightAt(track, left)),
       terrainOriginX: origin.x, terrainOriginY: origin.y }, this.time);
+    this.roadMotion.draw(this.ctx, this.campaign.effects.verge, track, worldX(0), worldX(this.width),
+      origin, this.scale, this.time);
     const finish = this.screen({ x: track.finishX, y: heightAt(track, track.finishX) });
     drawFinish(this.ctx, this.campaign.effects.finish[scene], finish.x, finish.y, this.scale, this.time);
     for (const particle of this.particles) {

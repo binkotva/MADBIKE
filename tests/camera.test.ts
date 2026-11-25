@@ -47,7 +47,7 @@ function fixture(width: number, height: number) {
       rock: image as HTMLImageElement, soil: image as HTMLImageElement,
       gravel: image as HTMLImageElement, edge: image as HTMLImageElement,
     })),
-    effects: { contact: image as HTMLImageElement, finish: Array(3).fill(image) },
+    effects: { contact: image as HTMLImageElement, verge: image as HTMLImageElement, finish: Array(3).fill(image) },
   });
   return { renderer, canvas };
 }
@@ -78,6 +78,45 @@ test('flat road sits lower while a visible descent keeps its landing margin', ()
     renderer.reset();
     renderer.draw(narrowDip, bodies, 0);
     assert.ok(projection(renderer, 12, -drop).y <= height * .90 + 1e-8, 'a narrow authored dip cannot be skipped between samples');
+  }
+});
+
+test('a broad hillside reveals more scenery without zooming the bike or hiding an upcoming landing', () => {
+  for (const [width, height] of viewports) {
+    const { renderer } = fixture(width, height);
+    const initial = new Physics(archive, tracks[0]).bodies;
+    const bodies = initial.map(body => ({ ...body, x: body.x - initial[0].x, y: body.y - initial[0].y + 5 }));
+    const flat: Track = { ...tracks[81], points: [{ x: -1000, y: 0 }, { x: 1000, y: 0 }] };
+    renderer.draw(flat, bodies, 0);
+    const road = () => projection(renderer, 0, 0).y;
+    const flatRoad = road(), scale = Reflect.get(renderer, 'scale') as number;
+    const rise = height / scale;
+    const bank = { ...flat, points: [{ x: -1000, y: 0 }, { x: 4, y: 0 }, { x: 12, y: rise }, { x: 1000, y: rise }] };
+    renderer.reset();
+    renderer.draw(bank, bodies, 0);
+    assert.ok(road() > flatRoad + height * .015 && road() <= height * .845 + 1e-8, 'bounded shift on broad hillside');
+    assert.equal(Reflect.get(renderer, 'scale'), scale, 'tire diameter at the same viewport');
+    const dip = (flatRoad - height * .9) / scale;
+    const landing = { ...bank, points: [...bank.points.slice(0, 3), { x: 21.9, y: rise }, { x: 22, y: dip },
+      { x: 22.1, y: rise }, bank.points[3]] };
+    renderer.reset();
+    renderer.draw(landing, bodies, 0);
+    assert.ok(projection(renderer, 22, dip).y <= height * .90 + 1e-8, 'narrow landing limits framing on the entire bank');
+    const tooth = { ...flat, points: [flat.points[0], { x: 11.9, y: 0 }, { x: 12, y: rise * 3 },
+      { x: 12.1, y: 0 }, flat.points[1]] };
+    renderer.reset();
+    renderer.draw(tooth, bodies, 0);
+    assert.equal(road(), flatRoad, 'an isolated peak cannot move the whole frame');
+    const ahead = (width - projection(renderer, 0, 0).x) / scale;
+    const cliff = { ...bank, points: [bank.points[0], { x: 10, y: 0 }, { x: 18, y: rise }, { x: ahead + 2, y: rise },
+      { x: ahead + 5, y: dip }, { x: 1000, y: dip }] };
+    renderer.reset();
+    for (let x = -20; x <= 8; x++) {
+      renderer.advance(15, true);
+      renderer.draw(cliff, bodies.map(body => ({ ...body, x: body.x + x })), 0);
+      if (x >= 5) assert.ok(projection(renderer, ahead + 5, dip).y <= height * .9 + 1e-8,
+        'the vertical follow transition also clears the landing when it first appears');
+    }
   }
 });
 
@@ -381,5 +420,37 @@ test('the opening trail matches the original flat-road framing across orientatio
     renderer.draw(flat, bodies, 0);
     const road = projection(renderer, 0, 0);
     assert.ok(road.y >= height * .74 - 1e-8 && road.y <= height * .76 + 1e-8);
+  }
+});
+
+test('native wheel contact selects verge release frames in each chapter on the gameplay renderer', () => {
+  const atlas = {} as HTMLImageElement;
+  const { renderer } = fixture(390, 844);
+  Reflect.get(renderer, 'campaign').effects.verge = atlas;
+  const releases = new Set<number>();
+  context.drawImage = (image: unknown, sx: number, sy: number) => {
+    if (image === atlas && sy >= 8 * 40) releases.add(Math.floor(sx / 96));
+  };
+  const courses = [1, 11, 21, 31, 42, 51, 61, 71, 82, 91];
+  try {
+    for (const [chapter, id] of courses.entries()) {
+      const track = tracks[id - 1];
+      for (const lean of [0, -1, 1]) {
+        const physics = new Physics(archive, track);
+        renderer.reset();
+        for (let tick = 0; tick < 1000 && !releases.has(chapter); tick++) {
+          const observation = physics.step({ throttle: 1, lean });
+          const crashed = observation.status === 3 || observation.status === 5;
+          renderer.advance(20, true);
+          renderer.observe(physics.bodies, physics.core.wheelContactMask, track, crashed);
+          renderer.draw(track, physics.bodies, 0);
+          if (crashed || observation.status === 1 || observation.status === 2) break;
+        }
+        if (releases.has(chapter)) break;
+      }
+      assert.ok(releases.has(chapter), `native course ${id} drew a material release on the phone canvas`);
+    }
+  } finally {
+    delete context.drawImage;
   }
 });

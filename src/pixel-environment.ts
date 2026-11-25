@@ -1,5 +1,6 @@
 import { drawMovingSky, type SkyMotion } from './sky-motion.ts';
 import { drawCityViaduct } from './city-viaduct.ts';
+import { drawRoadShelf, type RoadArt } from './road-shelf.ts';
 import { drawForestOpening } from './forest-opening.ts';
 import { chapterPanoramaFrame, drawChapterPanorama } from './chapter-panorama.ts';
 import type { EnvironmentOptions } from './art.ts';
@@ -14,6 +15,8 @@ export type PixelEnvironment = {
   whitewater?: HTMLImageElement;
   edge?: HTMLImageElement;
   soil?: HTMLImageElement;
+  roadArt?: RoadArt;
+  paintedSite?: { trackId: number; image: HTMLImageElement; left: number; top: number; width: number; height: number };
   groundMaterial?: HTMLImageElement;
   groundCover?: 'snow';
   courseMaterial?: { trackId: number; image: HTMLImageElement };
@@ -288,7 +291,7 @@ function forestVerge(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
 }
 
 function trail(ctx: CanvasRenderingContext2D, art: PixelEnvironment, options: EnvironmentOptions): void {
-  if (!art.city && art.groundMaterial) return;
+  if (!art.city && (art.roadArt || art.groundMaterial)) return;
   const { contour, scale, terrainOriginX, h } = options;
   const image = art.cedar ?? art.city?.road ?? art.edge;
   if (!image) return;
@@ -361,7 +364,8 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     if (options.trackId === 1 && art.opening) drawForestOpening(ctx, art.opening, options);
     else {
       forestVerge(ctx, art.cedar, options, elapsedMs / 1000);
-      if (art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options);
+      if (art.roadArt) drawRoadShelf(ctx, art.roadArt, options);
+      else if (art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options);
     }
   } else {
     const sky = art.sky?.frame(elapsedMs);
@@ -375,9 +379,19 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
       ctx.fillRect(0, 0, w, h);
     }
     const material = shelf?.image ?? art.groundMaterial;
-    if (material) naturalSlope(ctx, material, options, !!shelf, art.groundCover === 'snow');
+    if (art.roadArt && !shelf) drawRoadShelf(ctx, art.roadArt, options);
+    else if (material) naturalSlope(ctx, material, options, !!shelf, art.groundCover === 'snow');
   }
   trail(ctx, art, options);
+  if (art.city && art.roadArt) drawRoadShelf(ctx, art.roadArt, options);
+  const site = art.paintedSite;
+  if (site && options.trackId === site.trackId) {
+    const x = options.terrainOriginX + site.left * scale;
+    const y = options.terrainOriginY - site.top * scale;
+    if (x < w && x + site.width * scale > 0 && y < h && y + site.height * scale > 0) {
+      ctx.drawImage(site.image, x, y, site.width * scale, site.height * scale);
+    }
+  }
   if (art.life) drawEnvironmentLife(ctx, art.life.image, art.life.theme, options, elapsedMs);
   ctx.restore();
 }

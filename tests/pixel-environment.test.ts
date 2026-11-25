@@ -41,6 +41,8 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args, opacity: this.globalAlpha, transform, clip: activeClip }); },
   };
   const art: PixelEnvironment = {
+    ...(atmosphereTheme === 'coast' ? { paintedSite: { trackId: 37, image: image(1280, 720),
+      left: 20, top: 16, width: 90, height: 50 } } : {}),
     ...(life && ['alpine', 'glacier'].includes(atmosphereTheme ?? '') ? { groundCover: 'snow' as const } : {}),
     ...(life && atmosphereTheme ? { life: { image: image(128, 128), theme: atmosphereTheme } } : {}),
     ...(atmosphereTheme === 'canyon' ? { courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
@@ -104,6 +106,17 @@ test('both city decking and the natural tread follow the solver surface with bou
 function calls(result: ReturnType<typeof render>, key: keyof PixelEnvironment) {
   return result.draws.filter(draw => draw.image === result.art[key]).map(draw => draw.args);
 }
+
+test('a painted outcrop stays at its own course coordinates as the camera passes it', () => {
+  const sample = (track: number, camera: number) => {
+    const scene = render(false, 844, 390, camera, 240, 0, false, 0, undefined, 'coast', track);
+    return scene.draws.filter(draw => draw.image === scene.art.paintedSite!.image).map(draw => draw.args);
+  };
+  assert.deepEqual(sample(37, 0), [[100, 160, 450, 250]]);
+  assert.deepEqual(sample(37, 16), [[20, 160, 450, 250]]);
+  assert.deepEqual(sample(37, 140), []);
+  assert.deepEqual(sample(38, 0), []);
+});
 
 test('the canyon uses the pixel sandstone shelf only on course 14', () => {
   for (const trackId of [13, 14, 15, undefined]) {

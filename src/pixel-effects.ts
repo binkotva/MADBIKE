@@ -2,6 +2,7 @@ import { rigPixelSize } from './art.ts';
 
 export type PixelEffects = {
   contact: HTMLImageElement;
+  verge: HTMLImageElement;
   finish: readonly HTMLImageElement[];
 };
 export const contactDurationMs = 480;

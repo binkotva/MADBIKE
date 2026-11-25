@@ -33,10 +33,10 @@ export function mountStageAudit(options: Options): () => void {
 </style><button class="audit-launch">Осмотр 100 трасс · QA</button><div class="audit-panel" hidden>
 <div class="audit-bar"><strong>Визуальный осмотр · не прохождение</strong><button data-action="close">Вернуться в игру</button></div>
 <p>Настоящие трассы и рендерер. В середине и у финиша байк только перенесён; физика, управление и достижимость здесь не проверяются. Размер — размер кадра, а не доказательство проверки устройства.</p>
-<div class="audit-bar"><label>Трасса <select data-field="track"></select></label><label>Точка <select data-field="position"><option value="start">Старт</option><option value="middle">Середина</option><option value="finish">Финиш</option></select></label><label>Кадр <select data-field="size"><option value="1280x720">1280 × 720</option><option value="1440x900">1440 × 900</option><option value="820x1180">820 × 1180</option><option value="390x844">390 × 844</option><option value="844x390">844 × 390</option></select></label><button data-action="previous">←</button><button data-action="next">Следующий кадр →</button></div>
+<div class="audit-bar"><label>Трасса <select data-field="track"></select></label><label>Точка <select data-field="position"><option value="start">Старт</option><option value="middle">Середина</option><option value="finish">Финиш</option></select></label><label>Кадр <select data-field="size"><option value="1280x720">1280 × 720</option><option value="1440x900">1440 × 900</option><option value="820x1180">820 × 1180</option><option value="390x844">390 × 844</option><option value="566x694">566 × 694</option><option value="844x390">844 × 390</option></select></label><button data-action="previous">←</button><button data-action="next">Следующий кадр →</button></div>
 <div class="audit-bar"><button data-action="png">PNG кадра</button><button data-action="batch">Собрать 300 кадров</button><button data-action="cancel" hidden>Остановить сборку</button><button data-action="html">Скачать галерею HTML</button><button data-action="json">Отчёт JSON</button></div>
 <div class="audit-bar"><button data-action="pass">Осмотрено: без замечаний</button><button data-action="issue">Есть замечание</button><input data-field="note" aria-label="Замечание к кадру" placeholder="Замечание к кадру"><button data-action="motion">Движение окружения: выкл.</button><button data-action="video-audit">Видео окружения</button><button data-action="video-game">Запись настоящего заезда</button></div>
-<p data-field="status" role="status"></p><div class="audit-canvas-wrap"><canvas aria-label="Визуальный образец трассы"></canvas></div><div class="audit-gallery"></div></div><button class="audit-record" hidden>Остановить и скачать видео</button>`;
+<a data-field="recording" style="color:inherit" hidden>Скачать последнюю запись</a><p data-field="status" role="status"></p><div class="audit-canvas-wrap"><canvas aria-label="Визуальный образец трассы"></canvas></div><div class="audit-gallery"></div></div><button class="audit-record" hidden>Остановить и скачать видео</button>`;
   document.body.append(root);
   const find = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
   const button = (action: string) => find<HTMLButtonElement>(`[data-action="${action}"]`);
@@ -49,6 +49,7 @@ export function mountStageAudit(options: Options): () => void {
   const status = find<HTMLParagraphElement>('[data-field="status"]');
   const gallery = find<HTMLDivElement>('.audit-gallery');
   const stopVideo = find<HTMLButtonElement>('.audit-record');
+  const recordingLink = find<HTMLAnchorElement>('[data-field="recording"]');
   options.tracks.forEach(track => { const item = new Option(`${track.id}. ${track.name}`, String(track.id)); trackChoice.add(item); });
   let renderer: Renderer | undefined;
   let preparation: Promise<void> | undefined;
@@ -186,7 +187,12 @@ export function mountStageAudit(options: Options): () => void {
       current.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       current.onstop = () => {
         clearTimeout(recordingTimer); captured.getTracks().forEach(track => track.stop()); stopVideo.hidden = true;
-        download(new Blob(chunks, { type: current.mimeType }), `madbike-${actualRide ? 'actual-ride' : 'environment-preview'}-${Date.now()}.${current.mimeType.includes('mp4') ? 'mp4' : 'webm'}`);
+        if (disposed) return;
+        if (recordingLink.href) URL.revokeObjectURL(recordingLink.href);
+        recordingLink.href = URL.createObjectURL(new Blob(chunks, { type: current.mimeType }));
+        recordingLink.download = `madbike-${actualRide ? 'actual-ride' : 'environment-preview'}-${Date.now()}.${current.mimeType.includes('mp4') ? 'mp4' : 'webm'}`;
+        recordingLink.hidden = false;
+        recordingLink.click();
       };
       current.onerror = () => { status.textContent = 'Ошибка записи видео'; captured.getTracks().forEach(track => track.stop());
         clearTimeout(recordingTimer); stopVideo.hidden = true; };
@@ -200,5 +206,6 @@ export function mountStageAudit(options: Options): () => void {
   stopVideo.onclick = () => { if (recorder?.state === 'recording') recorder.stop(); };
   animation = requestAnimationFrame(animate);
   return () => { disposed = true; cancel = true; ++generation; cancelAnimationFrame(animation); clearTimeout(recordingTimer);
+    if (recordingLink.href) URL.revokeObjectURL(recordingLink.href);
     if (recorder?.state === 'recording') recorder.stop(); root.remove(); };
 }
