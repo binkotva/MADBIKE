@@ -52,6 +52,25 @@ test('snow remains sparse on a phone and never draws through a steep landing fac
   }
 });
 
+test('alpine native snow cores remain visible on a phone without filling the viewport', () => {
+  for (const [w, h, scale] of [[390, 844, 390 / 56], [1280, 720, 1280 / 112]]) {
+    const particles = atmosphereParticles('alpine', { ...view, w, h, scale }, 2300);
+    const clearAir = particles.filter(p => p.y < 400 && p.y > 0);
+    const far = clearAir.filter(p => p.column === 0);
+    const near = clearAir.filter(p => p.column === 1);
+    assert.ok(far.length && near.length);
+    // The native cells have a one-texel distant core and a two-texel near core.
+    assert.ok(far.every(p => p.size / 16 >= 1 && p.opacity >= .75));
+    assert.ok(near.every(p => p.size / 8 >= 2 && p.opacity >= .9));
+    if (w === 390) {
+      assert.ok(far.every(p => p.size / 16 <= 2));
+      assert.ok(near.every(p => p.size / 8 <= 3.5));
+    }
+    const coreArea = particles.reduce((area, p) => area + (p.size / (p.column === 0 ? 16 : 8)) ** 2, 0);
+    assert.ok(coreArea / (w * h) < .002, 'larger cores still leave more than 99.8% of the viewport clear');
+  }
+});
+
 test('chapter particles preserve distinct directions and native motifs instead of universal snowfall', () => {
   for (const [theme, column, direction] of [
     ['forest', 5, -1], ['canyon', 3, 0], ['quarry', 3, 0], ['volcanic', 4, -1],

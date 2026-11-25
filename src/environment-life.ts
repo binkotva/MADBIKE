@@ -23,8 +23,8 @@ type Field = {
 };
 
 const snowFields: readonly Field[] = [
-  { spacingX: 19, spacingY: 17, drift: 1.2, fall: 1.4, parallax: .16, column: 0, opacity: .6, size: 1 },
-  { spacingX: 26, spacingY: 21, drift: 2.1, fall: 3, parallax: .34, column: 1, opacity: .82, size: 1.2 },
+  { spacingX: 19, spacingY: 17, drift: 1.2, fall: 1.4, parallax: .16, column: 0, opacity: .8, size: 2 },
+  { spacingX: 26, spacingY: 21, drift: 2.1, fall: 3, parallax: .34, column: 1, opacity: .95, size: 2.5 },
 ];
 
 // These are art-direction tuning values, in world units per active second.
