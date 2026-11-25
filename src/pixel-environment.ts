@@ -120,8 +120,8 @@ export const terrainContourMargin = 2 * contactRow * terrainTexel;
 
 // A narrow rind crosses the contact line. Deeper rock belongs to the stationary
 // wall. Only the last few source rows blend into it.
-const treadRows = contactRow + 2;
-const featherRows = 4;
+const dustRear = 4;
+const dustFace = 3;
 
 function direction(a: { x: number; y: number }, b: { x: number; y: number }): number {
   return Math.atan2(b.y - a.y, b.x - a.x);
@@ -168,7 +168,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
     const length = Math.hypot(run, rise);
     const phase = distance;
     distance += length;
-    const underside = sandstone ? shelfRows / 2 : treadRows + featherRows;
+    const underside = sandstone ? shelfRows / 2 : contactRow + dustFace;
     if (run <= 0 || Math.min(a.y, b.y) - contactRow * texel >= h
       || Math.max(a.y, b.y) + (underside - contactRow) * texel < 0) continue;
 
@@ -185,7 +185,7 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
     const overlap = contactRow * texel;
     // Limit each painted extension to the thickness of the material. A
     // hairpin's angle bisectors can otherwise project far beyond its tip.
-    let start = i === 1 ? -overlap : Math.max(-overlap, Math.min(leftTop, leftBottom));
+    const start = i === 1 ? -overlap : Math.max(-overlap, Math.min(leftTop, leftBottom));
     const end = i === contour.length - 1 ? length + overlap : Math.min(length + overlap, Math.max(rightTop, rightBottom));
     if (leftJoin || rightJoin) {
       ctx.beginPath();
@@ -197,53 +197,61 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
       ctx.clip();
     }
 
-    const opacity = ctx.globalAlpha;
+    const paint = (row: number, count: number, offsetRows: number) => {
+      for (let x = start; x < end - 1e-6;) {
+        const offset = ((phase + x) % width + width) % width;
+        const span = Math.min(end - x, width - offset);
+        if (span < 1e-6) { x += 1e-6; continue; }
+        ctx.drawImage(atlas, offset / texel, row, span / texel, count,
+          x, offsetRows * texel, span, count * texel);
+        x += span;
+      }
+    };
+
+    if (sandstone) paint(48, 48, -contactRow);
+    // Exposed stone carries the wheel across cuts in the loose material. Use a
+    // quieter mineral row on the wall and retain the same two-texel footprint
+    // around the contact even when there is no sand at all.
+    paint(sandstone ? contactRow : 28, 2, -1);
+
     const cosine = run / length;
-    const grade = Math.abs(rise / run);
     const radius = 3.5 * scale;
-    // Erosion only changes coverage. Sample the neighbouring grade on a grid
-    // fixed to course distance; cropping a segment must not move the fade.
-    const step = 4 * texel;
-    const sample = (distanceAlong: number) => {
-      const x = a.x + distanceAlong * cosine;
-      let incline = grade;
+    const segmentGrade = Math.abs(rise / run);
+    const step = 2 * texel;
+    const first = Math.floor((phase + start) / step);
+    const last = Math.ceil((phase + end) / step);
+    const lowerEdge: number[] = [];
+    let hasDust = false;
+    ctx.beginPath();
+    for (let index = first; index <= last; index++) {
+      const u = index * step - phase;
+      const x = a.x + u * cosine;
+      let grade = segmentGrade;
       if (x < a.x + radius || x > b.x - radius) {
         const y = options.ground(x);
         const gradeAt = (r: number) => Math.max(Math.abs(y - options.ground(x - r)),
           Math.abs(y - options.ground(x + r))) / r;
-        incline = Math.max(gradeAt(radius), gradeAt(scale * .7));
+        grade = Math.max(gradeAt(radius), gradeAt(.7 * scale));
       }
-      const fade = Math.max(0, Math.min(1, (1.2 - incline) / .95));
-      return Math.round(32 * fade * fade * (3 - 2 * fade)) / 32;
-    };
-    while (start < end - 1e-6) {
-      const offset = ((phase + start) % width + width) % width;
-      const tileEnd = Math.min(end, start + width - offset);
-      if (tileEnd - start < 1e-6) { start += 1e-6; continue; }
-      const slot = Math.floor((phase + start) / step + 1e-9);
-      const dustOpacity = sample((slot + .5) * step - phase);
-      // Combine neighbouring samples on constant grades into a single draw.
-      let next = Math.min(tileEnd, (slot + 1) * step - phase);
-      for (let index = slot + 1; next < tileEnd - 1e-6; index++) {
-        if (sample((index + .5) * step - phase) !== dustOpacity) break;
-        next = Math.min(tileEnd, (index + 1) * step - phase);
+      const t = Math.max(0, Math.min(1, (1.25 - grade) / .95));
+      const coverage = t * t * (3 - 2 * t);
+      // The projecting edge breaks into grains at two different scales.
+      // These positions belong to the trail, so a camera crop cannot reseed them.
+      const grain = Math.sin(index * .47) * .10 + Math.sin(index * 1.79) * .12;
+      const rear = Math.round(dustRear * (.68 + grain) * coverage);
+      const face = Math.round(dustFace * (.7 - grain * .8) * coverage);
+      lowerEdge.push(face * texel);
+      hasDust ||= rear + face > 0;
+      if (index === first) ctx.moveTo(u, -rear * texel);
+      else ctx.lineTo(u, -rear * texel);
+    }
+    if (hasDust) {
+      for (let index = last; index >= first; index--) {
+        ctx.lineTo(index * step - phase, lowerEdge[index - first]);
       }
-      const span = next - start;
-      const layer = (row: number, count: number, destinationRow: number, alpha: number) => {
-        if (!alpha) return;
-        ctx.globalAlpha = opacity * alpha;
-        ctx.drawImage(atlas, offset / texel, row, span / texel, count,
-          start, (destinationRow - contactRow) * texel, span, count * texel);
-      };
-      if (sandstone) {
-        layer(48, 48, 0, 1);
-        layer(0, 48, 0, dustOpacity);
-      } else {
-        layer(0, treadRows, 0, dustOpacity);
-        layer(treadRows, 2, treadRows, .64 * dustOpacity);
-        layer(treadRows + 2, 2, treadRows + 2, .3 * dustOpacity);
-      }
-      start = next;
+      ctx.closePath();
+      ctx.clip();
+      paint(contactRow - dustRear, dustRear + dustFace, -dustRear);
     }
     ctx.restore();
   }
