@@ -22,7 +22,7 @@ export type PixelEnvironment = {
   opening?: HTMLImageElement;
   earth?: string;
   cedar?: HTMLImageElement;
-  distantHaze?: string;
+  distantHaze?: { color: string; ramp?: readonly [number, number] };
   atmosphere?: { image: HTMLImageElement; theme: string };
   life?: { image: HTMLImageElement; theme: string };
 };
@@ -145,6 +145,9 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   const wallRows = atlas.height - shelfRows;
   const height = wallRows * texel;
   ctx.save();
+  // The four authored detail layers on course 14 sit over the common canyon.
+  // Soften their deep mineral seams while preserving the opaque riding edge.
+  if (sandstone) ctx.globalAlpha *= .67;
   ctx.beginPath();
   ctx.moveTo(contour[0].x, contour[0].y);
   for (const point of contour.slice(1)) ctx.lineTo(point.x, point.y);
@@ -374,13 +377,20 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     if (art.near) drawChapterPanorama(ctx, art.near, options, 'near');
     const shelf = art.courseMaterial?.trackId === options.trackId ? art.courseMaterial : undefined;
     if (art.distantHaze) {
-      // The distant mesas share the same dusty light throughout the canyon.
-      ctx.fillStyle = art.distantHaze;
+      const { color, ramp } = art.distantHaze;
+      if (ramp) {
+        // Dust gathers over the terraced pit below the sky in the source painting.
+        const frame = chapterPanoramaFrame(art.background, options, 'background');
+        const veil = ctx.createLinearGradient(0, frame.y + frame.height * ramp[0], 0, frame.y + frame.height * ramp[1]);
+        veil.addColorStop(0, 'transparent');
+        veil.addColorStop(1, color);
+        ctx.fillStyle = veil;
+      } else ctx.fillStyle = color;
       ctx.fillRect(0, 0, w, h);
     }
-    const material = shelf?.image ?? art.groundMaterial;
-    if (art.roadArt && !shelf) drawRoadShelf(ctx, art.roadArt, options);
-    else if (material) naturalSlope(ctx, material, options, !!shelf, art.groundCover === 'snow');
+    if (art.roadArt) drawRoadShelf(ctx, art.roadArt, options);
+    if (shelf) naturalSlope(ctx, shelf.image, options, true);
+    else if (!art.roadArt && art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options, false, art.groundCover === 'snow');
   }
   trail(ctx, art, options);
   if (art.city && art.roadArt) drawRoadShelf(ctx, art.roadArt, options);

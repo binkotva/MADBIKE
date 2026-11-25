@@ -35,7 +35,9 @@ test('campaign chapters load matching panoramas, roads, registered landmarks and
     assert.equal(road.site?.trackId, siteTracks[chapter]);
     if (road.site) assert.ok(road.site.image.src.endsWith('/' + name + '-site.png'));
     assert.equal(env.courseMaterial?.trackId, name === 'canyon' ? 14 : undefined);
-    assert.equal(Boolean(env.distantHaze), name === 'canyon');
+    if (env.courseMaterial) assert.ok(env.courseMaterial.image.src.endsWith('/canyon-14-detail.png'));
+    assert.equal(Boolean(env.distantHaze), name === 'canyon' || name === 'quarry');
+    assert.equal(Boolean(env.distantHaze?.ramp), name === 'quarry');
     assert.equal(env.groundCover === 'snow', ['snow-valley', 'alpine', 'glacier'].includes(name));
     if (name === 'city') {
       assert.equal(road.body, undefined);

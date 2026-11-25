@@ -1,6 +1,17 @@
 -- Course 14, dry-cut sandstone. The approved canyon painting supplies the
 -- fracture shapes. Recut beds read horizontally and the same local colour
 -- families used on the near mesas carry up into the riding surface.
+local native = 'assets-source/redesign/shelves/canyon-14-pixel.aseprite'
+local function exportDetail()
+  local master = app.open(native)
+  assert(master.width == 768 and master.height == 480 and #master.layers == 5)
+  assert(master.layers[1].name == '01  Iron-red sediment beds')
+  master.layers[1].isVisible = false
+  for i = 2, 5 do assert(master.layers[i].isVisible) end
+  master:saveCopyAs('src/scenery/redesign/terrain/canyon-14-detail.png')
+  master:close()
+end
+if app.params.exportDetail == 'yes' then exportDetail(); return end
 local W, lip, H = 768, 96, 384
 local source = app.open('assets-source/redesign/exports/terrain/canyon.png')
 local reference = Image(W, lip + H, ColorMode.RGB)
@@ -159,4 +170,6 @@ for x = 0,W-1 do
     end
   end
 end
-sprite:saveAs('assets-source/redesign/shelves/canyon-14-pixel.aseprite')
+sprite:saveAs(native)
+sprite:close()
+exportDetail()

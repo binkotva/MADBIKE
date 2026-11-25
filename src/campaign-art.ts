@@ -79,12 +79,13 @@ export async function loadChapterEnvironment(index: number): Promise<PixelEnviro
     name === 'coast' ? imageFrom(new URL('./scenery/redesign/coast-motion.png', import.meta.url).href) : undefined,
     imageFrom(new URL(`./scenery/redesign/sky/${panorama}.png`, import.meta.url).href),
     city ? imageFrom(new URL('./scenery/redesign/city-steel.png', import.meta.url).href) : undefined,
-    name === 'canyon' ? imageFrom(new URL('./scenery/redesign/terrain/canyon-14-pixel.png', import.meta.url).href) : undefined,
+    name === 'canyon' ? imageFrom(new URL('./scenery/redesign/terrain/canyon-14-detail.png', import.meta.url).href) : undefined,
     city ? undefined : loadAmbientLife(),
     loadPaintedSite(city ? 'city' : name),
   ]);
   return { sky: createSkyMotion(background, skyMask), background, near, roadArt: { body: rock, ledge, site: paintedSite },
-    distantHaze: name === 'canyon' ? 'rgba(206, 173, 162, .18)' : undefined,
+    distantHaze: name === 'canyon' ? { color: 'rgba(206, 173, 162, .18)' }
+      : name === 'quarry' ? { color: 'rgba(179, 179, 184, .27)', ramp: [.32, .66] } : undefined,
     courseMaterial: canyonShelf ? { trackId: 14, image: canyonShelf } : undefined,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
     life: life ? { image: life, theme: panorama } : undefined,

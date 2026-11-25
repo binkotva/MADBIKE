@@ -5,6 +5,7 @@ import { tracks } from './fixtures/courses.ts';
 import { heightAt } from '../src/tracks.ts';
 import { drawPixelEnvironment, type PixelEnvironment } from '../src/pixel-environment.ts';
 import type { EnvironmentOptions } from '../src/art.ts';
+import type { RoadArt } from '../src/road-shelf.ts';
 import opening from '../src/scenery/redesign/forest-opening.json' with { type: 'json' };
 
 const openingPng = readFileSync(new URL('../src/scenery/redesign/forest-opening.png', import.meta.url));
@@ -14,9 +15,11 @@ function image(width: number, height: number): HTMLImageElement {
   return { width, height } as HTMLImageElement;
 }
 
-function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number, geometry?: Partial<EnvironmentOptions>, life = false) {
+function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number, geometry?: Partial<EnvironmentOptions>, life = false, roadArt?: RoadArt) {
   const draws: { image: unknown; args: number[]; opacity: number; transform: number[]; clip: number[][] }[] = [];
   const fills: number[][] = [];
+  const patterns: unknown[] = [];
+  const gradients: { coords: number[]; stops: [number, string][] }[] = [];
   const strokes: { color: string; width: number; path: number[][] }[] = [];
   const transforms: number[][] = [];
   const scales: number[][] = [];
@@ -37,15 +40,23 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {}, stroke() { strokes.push({ color: this.strokeStyle, width: this.lineWidth, path: [...path] }); },
     clip(rule?: string) { clips.push(path); clipRules.push(rule); activeClip = path; },
     transform(...args: number[]) { transforms.push(args); transform = args; },
+    createPattern(source: unknown) { patterns.push(source); return {}; },
+    createLinearGradient(...coords: number[]) {
+      const stops: [number, string][] = [];
+      gradients.push({ coords, stops });
+      return { addColorStop(offset: number, color: string) { stops.push([offset, color]); } };
+    },
     fillRect(...args: number[]) { fills.push(args); },
     drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args, opacity: this.globalAlpha, transform, clip: activeClip }); },
   };
   const art: PixelEnvironment = {
     ...(atmosphereTheme === 'coast' ? { roadArt: { ledge: image(768, 128), site: { trackId: 37, image: image(1280, 720),
       left: 20, top: 16, width: 90, height: 50 } } } : {}),
+    ...(roadArt ? { roadArt } : {}),
+    ...(atmosphereTheme === 'quarry' ? { distantHaze: { color: 'rgba(179, 179, 184, .27)', ramp: [.32, .66] as const } } : {}),
     ...(life && ['alpine', 'glacier'].includes(atmosphereTheme ?? '') ? { groundCover: 'snow' as const } : {}),
     ...(life && atmosphereTheme ? { life: { image: image(128, 128), theme: atmosphereTheme } } : {}),
-    ...(atmosphereTheme === 'canyon' ? { distantHaze: 'rgba(206, 173, 162, .18)', courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
+    ...(atmosphereTheme === 'canyon' ? { distantHaze: { color: 'rgba(206, 173, 162, .18)' }, courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
     ...(atmosphereTheme ? { atmosphere: { image: image(64, 1024), theme: atmosphereTheme } } : {}),
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
     ...(cedar ? { background: image(836, 470), near: image(1200, 470),
@@ -62,7 +73,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
   drawPixelEnvironment(context as unknown as CanvasRenderingContext2D, art, options, elapsedMs);
   assert.equal(depth, 0);
   assert.equal(context.imageSmoothingEnabled, false);
-  return { draws, fills, strokes, transforms, scales, clips, clipRules, art, options };
+  return { draws, fills, patterns, gradients, strokes, transforms, scales, clips, clipRules, art, options };
 }
 
 test('city covers portrait, landscape, reverse camera and airborne terrain', () => {
@@ -133,6 +144,28 @@ test('the canyon uses the pixel sandstone shelf only on course 14', () => {
     assert.equal(main.length > 0, trackId !== 14);
     assert.equal(variant.length > 0, trackId === 14);
   }
+});
+
+test('course 14 shares the full-depth canyon wall and edge; mineral seams and tread wear stay on its own route', () => {
+  const roadArt = { body: image(1536, 960), ledge: image(1024, 128) };
+  for (const id of [13, 14, 15]) {
+    const scene = render(false, 844, 390, 0, 230, 0, false, .16, undefined, 'canyon', id, undefined, true, roadArt);
+    assert.deepEqual(scene.patterns, [roadArt.body]);
+    const ledge = scene.draws.findIndex(d => d.image === roadArt.ledge);
+    assert.ok(ledge >= 0);
+    const mineral = scene.art.courseMaterial!.image;
+    const seams = scene.draws.filter(d => d.image === mineral && d.args[1] === 96);
+    assert.equal(seams.length > 0, id === 14);
+    assert.ok(seams.every(d => scene.draws.indexOf(d) > ledge && d.opacity > .5 && d.opacity < 1));
+  }
+});
+
+test('quarry dust leaves the painted sky clear and settles across the far rock terraces', () => {
+  const scene = render(false, 844, 390, 0, 305, 0, false, 0, undefined, 'quarry', 43);
+  assert.equal(scene.gradients.length, 1);
+  const [{ coords, stops }] = scene.gradients;
+  assert.deepEqual(stops, [[0, 'transparent'], [1, 'rgba(179, 179, 184, .27)']]);
+  assert.ok(coords[1] > 0 && coords[3] < 305);
 });
 
 test('canyon dust coverage narrows with grade while the underlying contact and isolated rocks remain', () => {
