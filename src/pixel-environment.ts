@@ -312,8 +312,13 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     drawChapterPanorama(ctx, art.background, options, 'background', sky);
     if (art.atmosphere) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
     if (art.near) drawChapterPanorama(ctx, art.near, options, 'near');
-    const material = art.courseMaterial && art.courseMaterial.trackId === options.trackId
-      ? art.courseMaterial.image : art.groundMaterial;
+    const shelf = art.courseMaterial?.trackId === options.trackId ? art.courseMaterial : undefined;
+    if (shelf) {
+      // Desert dust softens the distant mesas behind the sunlit riding shelf.
+      ctx.fillStyle = 'rgba(206, 173, 162, .18)';
+      ctx.fillRect(0, 0, w, h);
+    }
+    const material = shelf?.image ?? art.groundMaterial;
     if (material) naturalSlope(ctx, material, options);
   }
   trail(ctx, art, options);
