@@ -1,5 +1,6 @@
 import { drawRig, tireRadius, type Art } from './art.ts';
 import { drawLocation, type CampaignArt } from './campaign-art.ts';
+import { terrainContourMargin } from './pixel-environment.ts';
 import { drawContact, drawFinish, drawCrash, contactDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
 import type { Body } from './physics.ts';
 import riderKeys from './scenery/rider-motion.json' with { type: 'json' };
@@ -206,8 +207,11 @@ export class Renderer {
     // Smooth terrain transitions without delaying the rider's required headroom.
     const airborneFloor = bodies[0].y + 7 - (this.anchorY - safeTop) / this.scale;
     const worldX = (x: number) => bodies[0].x + (x - this.anchorX) / this.scale;
-    const left = worldX(-2);
-    const right = worldX(this.width + 4);
+    // A corner outside the viewport can still paint a tilted ledge inside it.
+    const margin = environment.groundMaterial ? Math.ceil(terrainContourMargin * this.scale) : 0;
+    const leftPixel = -2 - margin, rightPixel = this.width + 4 + margin;
+    const left = worldX(leftPixel);
+    const right = worldX(rightPixel);
     let lo = 0, hi = track.points.length;
     while (lo < hi) {
       const mid = (lo + hi) >>> 1;
@@ -235,11 +239,11 @@ export class Renderer {
     this.cameraReady = true;
     const origin = this.screen({ x: 0, y: 0 });
     const ground = (x: number) => origin.y - heightAt(track, worldX(x)) * this.scale;
-    const contour = [{ x: -2, y: ground(-2) }];
+    const contour = [{ x: leftPixel, y: ground(leftPixel) }];
     for (let i = lo; i < track.points.length && track.points[i].x < right; i++) {
       contour.push(this.screen(track.points[i]));
     }
-    contour.push({ x: this.width + 4, y: ground(this.width + 4) });
+    contour.push({ x: rightPixel, y: ground(rightPixel) });
     drawLocation(this.ctx, this.art, environment, { w: this.width, h: this.height, scene: location, trackId: track.id,
       camera: this.camera.x, ground, contour, scale: this.scale,
       contourDistance: distanceAtContourStart(track.points, lo, left, heightAt(track, left)),

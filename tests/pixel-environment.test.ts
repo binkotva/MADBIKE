@@ -14,8 +14,8 @@ function image(width: number, height: number): HTMLImageElement {
   return { width, height } as HTMLImageElement;
 }
 
-function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number) {
-  const draws: { image: unknown; args: number[]; opacity: number }[] = [];
+function render(city: boolean, w: number, h: number, camera: number, groundY: number, elapsedMs = 0, cedar = false, slope = 0, groundAt?: (x: number) => number, atmosphereTheme?: string, trackId?: number, geometry?: Partial<EnvironmentOptions>) {
+  const draws: { image: unknown; args: number[]; opacity: number; transform: number[] }[] = [];
   const fills: number[][] = [];
   const strokes: { color: string; width: number; path: number[][] }[] = [];
   const transforms: number[][] = [];
@@ -23,6 +23,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
   const clips: number[][][] = [];
   const clipRules: (string | undefined)[] = [];
   let path: number[][] = [];
+  let transform: number[] = [];
   let depth = 0;
   const savedOpacity: number[] = [];
   const context = {
@@ -33,9 +34,9 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     beginPath() { path = []; }, moveTo(x: number, y: number) { path.push([x, y]); },
     lineTo(x: number, y: number) { path.push([x, y]); }, closePath() {}, fill() {}, stroke() { strokes.push({ color: this.strokeStyle, width: this.lineWidth, path: [...path] }); },
     clip(rule?: string) { clips.push(path); clipRules.push(rule); },
-    transform(...args: number[]) { transforms.push(args); },
+    transform(...args: number[]) { transforms.push(args); transform = args; },
     fillRect(...args: number[]) { fills.push(args); },
-    drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args, opacity: this.globalAlpha }); },
+    drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args, opacity: this.globalAlpha, transform }); },
   };
   const art: PixelEnvironment = {
     ...(atmosphereTheme === 'canyon' ? { courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
@@ -50,6 +51,7 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     w, h, camera, trackId, scale: 5, contourDistance: camera - 4 / 5, scene: city ? 7 : 0, terrainOriginX: -camera * 5, terrainOriginY: groundY,
     ground: groundAt ?? (x => groundY + slope * x), contour: groundAt ? Array.from({ length: 41 }, (_, i) => { const x = -4 + (w + 8) * i / 40; return { x, y: groundAt(x) }; })
       : [{ x: -4, y: groundY - 4 * slope }, { x: w + 4, y: groundY + (w + 4) * slope }],
+    ...geometry,
   };
   drawPixelEnvironment(context as unknown as CanvasRenderingContext2D, art, options, elapsedMs);
   assert.equal(depth, 0);
@@ -116,7 +118,8 @@ test('canyon dust thins on an incline while protruding rock keeps its size at th
     const chips = surface.filter(draw => draw.args[1] === 48);
     const dust = surface.filter(draw => draw.args[1] === 0);
     const texel = scene.options.scale * .22;
-    assert.ok(chips.length > 0 && dust.length > 0);
+    assert.ok(chips.length > 0);
+    assert.equal(dust.length > 0, expectedOpacity !== 0);
     for (const { args, opacity } of chips) {
       assert.equal(args[7], 48 * texel);
       assert.equal(args[5], -26 * texel);
@@ -229,18 +232,24 @@ test('natural terrain preserves the solver contour and extends to the viewport f
       const bed = drawsOnRock.filter(d => d[1] === 96);
       assert.ok(bed.some(d => d[5] <= h && d[5] + d[7] >= h), 'mineral beds reach the bottom');
       const shelf = drawsOnRock.filter(d => d[1] === 0);
-      assert.ok(shelf.length > 0 && shelf.length <= 20);
+      assert.equal(shelf.length > 0, Math.abs(slope) < 1.2);
+      assert.ok(shelf.length <= 20);
       const run = contour[1].x - contour[0].x;
       const rise = contour[1].y - contour[0].y;
       const length = Math.hypot(run, rise);
-      assert.equal(shelf[0][4], 0);
-      assert.ok(shelf.at(-1)![4] + shelf.at(-1)![6] >= length);
-      assert.ok(shelf.every(args => Math.abs(args[5] + args[7] * 26 / 96) < 1e-8));
-      if (slope === 0) assert.ok(shelf.every(args => Math.abs(args[7] - 96 * scale * .22) < 1e-8));
-      if (Math.abs(slope) > 1.5) assert.ok(shelf.every(args => args[7] < 96 * scale * .22 * .12));
+      if (shelf.length) {
+        assert.ok(shelf[0][4] <= 0);
+        assert.ok(shelf.at(-1)![4] + shelf.at(-1)![6] >= length);
+      }
+      assert.ok(shelf.every(args => Math.abs(args[5] + 26 * scale * .22) < 1e-8));
+      assert.ok(drawsOnRock.filter(args => args[1] < 96).every(args =>
+        Math.abs(args[6] / args[2] - scale * .22) < 1e-8
+        && Math.abs(args[7] / args[3] - scale * .22) < 1e-8
+        && args[5] + args[7] <= 6 * scale * .22 + 1e-8),
+      'the thin surface has square texels and cannot paint deep into the cliff');
       const oldTread = draws.filter(d => d.image === (cedar ? art.cedar : art.edge) && d.args[1] !== 440);
       assert.equal(oldTread.length, 0, 'only the registered shelf touches the wheel');
-      assert.deepEqual(transforms, [[run / length, rise / length, 0, 1, contour[0].x, contour[0].y]]);
+      assert.deepEqual(transforms, [[run / length, rise / length, rise ? -rise / length : 0, run / length, contour[0].x, contour[0].y]]);
     }
   }
 });
@@ -253,23 +262,45 @@ test('uneven hills retain every contact point and world-anchored material across
     assert.equal(scene.clips[0].length, 43, 'only viewport-bottom corners close the polygon');
   }
   for (const scene of scenes) {
-    const strips = calls(scene, 'groundMaterial').filter(d => !d[1]);
-    const texel = Math.max(1, scene.options.scale * .22);
-    const tile = scene.art.groundMaterial!.width * texel;
-    let distance = scene.options.contourDistance * scene.options.scale;
-    assert.ok(Math.abs(strips[0][0] - ((distance % tile + tile) % tile) / texel) < 1e-8,
-      'source column is world-anchored across camera movement');
     for (let i = 0; i < scene.options.contour.length - 1; i++) {
       const a = scene.options.contour[i], b = scene.options.contour[i + 1];
       const dx = b.x - a.x, dy = b.y - a.y;
       const length = Math.hypot(dx, dy);
-      assert.deepEqual(scene.transforms[i], [dx / length, dy / length, 0, 1, a.x, a.y]);
-      // Every vertex must resume sampling the same world-space material.
-      const j = strips.findIndex(d => d[4] === 0 && Math.abs(d[0] -
-        ((distance % tile + tile) % tile) / texel) < 1e-7);
-      assert.ok(j >= 0);
-      distance += length;
+      assert.deepEqual(scene.transforms[i], [dx / length, dy / length, dy ? -dy / length : 0, dx / length, a.x, a.y]);
     }
+  }
+});
+
+test('the same stones and dust fade stay fixed through a camera pan across a canyon lip', () => {
+  const world = (x: number) => 320 - .18 * Math.min(x, 180) - Math.max(0, x - 180) * 1.9;
+  for (const track of [11, 14]) {
+    const surfaces = [0, 6.7, 14].map(camera => {
+      const offset = camera * 5;
+      const ground = (x: number) => world(x + offset);
+      const xs = [-4, 180 - offset, 364];
+      const scene = render(false, 360, 800, camera, 320, 0, false, 0, ground, 'canyon', track, {
+        contour: xs.map(x => ({ x, y: ground(x) })), contourDistance: (offset - 4) * Math.hypot(1, .18) / 5,
+      });
+      const atlas = track === 14 ? scene.art.courseMaterial!.image : scene.art.groundMaterial!;
+      const veneer = scene.draws.filter(d => d.image === atlas && d.args[1] === 0);
+      return [120, 158, 164, 170, 175, 180, 190, 202].map(x => {
+        const at = x - offset;
+        // Native tangent distance of this contact point from each draw's origin.
+        for (const { args, transform: [cosine, sine, , , tx, ty], opacity } of veneer) {
+          const u = (at - tx) * cosine + (ground(at) - ty) * sine;
+          const v = -(at - tx) * sine + (ground(at) - ty) * cosine;
+          if (Math.abs(v) > 1e-6 || u < args[4] || u >= args[4] + args[6]) continue;
+          return [Math.round((args[0] + (u - args[4]) * args[2] / args[6]) * 10000), opacity];
+        }
+        return [0, 0];
+      });
+    });
+    assert.deepEqual(surfaces[0], surfaces[1]);
+    assert.deepEqual(surfaces[0], surfaces[2]);
+    const alphas = surfaces[0].map(pair => pair[1]);
+    assert.equal(alphas[0], 1);
+    assert.ok(alphas.some(a => a > 0 && a < 1), 'the contact fades before the exposed wall');
+    assert.equal(alphas.at(-1), 0);
   }
 });
 
@@ -280,9 +311,10 @@ test('steep rock faces preserve stone scale along the path and both sides share 
   assert.ok(scene.transforms.some(([cosine]) => cosine < .08), 'fixture includes a native-style near-vertical wall');
   for (const [cosine, sine, skew, upright] of scene.transforms) {
     assert.ok(Math.abs(Math.hypot(cosine, sine) - 1) < 1e-8, 'one source texel keeps its length on a sheer face');
-    assert.deepEqual([skew, upright], [0, 1], 'the geology stays upright through a corner');
+    assert.ok(Math.abs(cosine * skew + sine * upright) < 1e-8);
+    assert.ok(Math.abs(cosine * upright - sine * skew - 1) < 1e-8, 'the two axes form a pure rotation');
   }
-  for (const row of rows) assert.ok(Math.abs(row[5] + row[7] * 26 / 96) < 1e-8);
+  for (const row of rows) assert.ok(Math.abs(row[5] + 26 * scene.options.scale * .22) < 1e-8);
 });
 
 test('nine natural chapters have unique native shelf and geological bed exports; city keeps its viaduct', () => {

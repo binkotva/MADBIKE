@@ -116,17 +116,15 @@ function nightFlight(ctx: CanvasRenderingContext2D, options: EnvironmentOptions,
 const shelfRows = 96;
 const contactRow = 26;
 const terrainTexel = .22;
+export const terrainContourMargin = 2 * contactRow * terrainTexel;
 
-// Soil and loose stones gather on a broad bench. Where the native trail turns
-// into a cliff, expose the fixed rock face all the way up to the wheel line.
-// Look both ways across a few metres so the change begins before a sharp lip.
-function benchWidth(ground: EnvironmentOptions['ground'], x: number, radius: number): number {
-  const y = ground(x);
-  const left = Math.abs(y - ground(x - radius));
-  const right = Math.abs(y - ground(x + radius));
-  const grade = Math.max(left, right) / radius;
-  const steepness = Math.max(0, grade - .13) * 2.8;
-  return .025 + .975 / (1 + steepness * steepness);
+// A narrow rind crosses the contact line. Deeper rock belongs to the stationary
+// wall. Only the last few source rows blend into it.
+const treadRows = contactRow + 2;
+const featherRows = 4;
+
+function direction(a: { x: number; y: number }, b: { x: number; y: number }): number {
+  return Math.atan2(b.y - a.y, b.x - a.x);
 }
 
 function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
@@ -136,8 +134,6 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
   const texel = scale * terrainTexel;
   if (top - contactRow * texel >= h) return;
   const width = atlas.width * texel;
-  // The canyon study splits its shelf band into dust pockets and exposed ribs.
-  const dustRows = sandstone ? shelfRows / 2 : shelfRows;
   const wallRows = atlas.height - shelfRows;
   const height = wallRows * texel;
   ctx.save();
@@ -163,55 +159,91 @@ function naturalSlope(ctx: CanvasRenderingContext2D, atlas: HTMLImageElement,
 
   ctx.restore();
 
-  // The rear shoulder rises above the contact line. Its fractured front edge
-  // overlaps the fixed rock face. Sample along the complete course length so
-  // individual stones keep their size on climbs, including near-vertical faces.
+  // Only the tread turns with the trail. Its tangent and normal form a rigid
+  // frame, so every painted texel stays square even on a vertical climb.
   let distance = options.contourDistance * scale;
   for (let i = 1; i < contour.length; i++) {
     const a = contour[i - 1], b = contour[i];
     const run = b.x - a.x, rise = b.y - a.y;
     const length = Math.hypot(run, rise);
-    const phase = ((distance % width) + width) % width;
+    const phase = distance;
     distance += length;
+    const underside = sandstone ? shelfRows / 2 : treadRows + featherRows;
     if (run <= 0 || Math.min(a.y, b.y) - contactRow * texel >= h
-      || Math.max(a.y, b.y) + (shelfRows - contactRow) * texel < 0) continue;
+      || Math.max(a.y, b.y) + (underside - contactRow) * texel < 0) continue;
+
+    const angle = direction(a, b);
+    // Each pair of adjoining pieces meets on its angle bisector. Extend the
+    // painting to the join and clip it there without remapping its pixels.
+    const leftJoin = i > 1 ? Math.tan((angle - direction(contour[i - 2], a)) / 2) : 0;
+    const rightJoin = i + 1 < contour.length ? Math.tan((angle - direction(b, contour[i + 1])) / 2) : 0;
+    const upper = -contactRow * texel, lower = (underside - contactRow) * texel;
+    const leftTop = leftJoin * upper, leftBottom = leftJoin * lower;
+    const rightTop = length + rightJoin * upper, rightBottom = length + rightJoin * lower;
     ctx.save();
-    // Keep the painted cross section upright. Its apparent depth narrows as
-    // the trail turns into a rock wall, while both ends share a vertical join.
-    ctx.transform(run / length, rise / length, 0, 1, a.x, a.y);
-    const cosine = run / length;
-    const maxWidth = sandstone ? 1 : 1 / (1 + Math.max(0, Math.abs(rise / run) - .48) ** 2 * 4);
-    const localWidth = (x: number) => Math.min(benchWidth(options.ground, x, scale * 5), maxWidth);
+    ctx.transform(run / length, rise / length, rise ? -rise / length : 0, run / length, a.x, a.y);
+    const overlap = contactRow * texel;
+    // Limit each painted extension to the thickness of the material. A
+    // hairpin's angle bisectors can otherwise project far beyond its tip.
+    let start = i === 1 ? -overlap : Math.max(-overlap, Math.min(leftTop, leftBottom));
+    const end = i === contour.length - 1 ? length + overlap : Math.min(length + overlap, Math.max(rightTop, rightBottom));
+    if (leftJoin || rightJoin) {
+      ctx.beginPath();
+      ctx.moveTo(i === 1 ? start : leftTop, upper);
+      ctx.lineTo(i === contour.length - 1 ? end : rightTop, upper);
+      ctx.lineTo(i === contour.length - 1 ? end : rightBottom, lower);
+      ctx.lineTo(i === 1 ? start : leftBottom, lower);
+      ctx.closePath();
+      ctx.clip();
+    }
+
     const opacity = ctx.globalAlpha;
-    let start = 0;
-    let offset = phase;
-    while (start < length - 1e-6) {
-      // More than five world units from either vertex the neighbouring samples
-      // are on this straight, so one draw can cover its entire middle.
-      const x = a.x + start * cosine;
-      const middle = x >= a.x + scale * 5 && x < b.x - scale * 5;
-      const step = middle ? b.x - scale * 5 - x : scale * 2.5;
-      const span = Math.min(length - start, width - offset, Math.max(.001, step / cosine));
-      const from = localWidth(x), to = localWidth(x + span * cosine);
+    const cosine = run / length;
+    const grade = Math.abs(rise / run);
+    const radius = 3.5 * scale;
+    // Erosion only changes coverage. Sample the neighbouring grade on a grid
+    // fixed to course distance; cropping a segment must not move the fade.
+    const step = 4 * texel;
+    const sample = (distanceAlong: number) => {
+      const x = a.x + distanceAlong * cosine;
+      let incline = grade;
+      if (x < a.x + radius || x > b.x - radius) {
+        const y = options.ground(x);
+        const gradeAt = (r: number) => Math.max(Math.abs(y - options.ground(x - r)),
+          Math.abs(y - options.ground(x + r))) / r;
+        incline = Math.max(gradeAt(radius), gradeAt(scale * .7));
+      }
+      const fade = Math.max(0, Math.min(1, (1.2 - incline) / .95));
+      return Math.round(32 * fade * fade * (3 - 2 * fade)) / 32;
+    };
+    while (start < end - 1e-6) {
+      const offset = ((phase + start) % width + width) % width;
+      const tileEnd = Math.min(end, start + width - offset);
+      if (tileEnd - start < 1e-6) { start += 1e-6; continue; }
+      const slot = Math.floor((phase + start) / step + 1e-9);
+      const dustOpacity = sample((slot + .5) * step - phase);
+      // Combine neighbouring samples on constant grades into a single draw.
+      let next = Math.min(tileEnd, (slot + 1) * step - phase);
+      for (let index = slot + 1; next < tileEnd - 1e-6; index++) {
+        if (sample((index + .5) * step - phase) !== dustOpacity) break;
+        next = Math.min(tileEnd, (index + 1) * step - phase);
+      }
+      const span = next - start;
+      const layer = (row: number, count: number, destinationRow: number, alpha: number) => {
+        if (!alpha) return;
+        ctx.globalAlpha = opacity * alpha;
+        ctx.drawImage(atlas, offset / texel, row, span / texel, count,
+          start, (destinationRow - contactRow) * texel, span, count * texel);
+      };
       if (sandstone) {
-        // The red rock chips keep their own thickness all the way up the face.
-        ctx.globalAlpha = opacity;
-        ctx.drawImage(atlas, offset / texel, dustRows, span / texel, dustRows,
-          start, -contactRow * texel, span + .35, dustRows * texel);
+        layer(48, 48, 0, 1);
+        layer(0, 48, 0, dustOpacity);
+      } else {
+        layer(0, treadRows, 0, dustOpacity);
+        layer(treadRows, 2, treadRows, .64 * dustOpacity);
+        layer(treadRows + 2, 2, treadRows + 2, .3 * dustOpacity);
       }
-      // Vary the apparent width column by column through corners. On long
-      // constant grades the original painting is still a single texture draw.
-      const pieces = Math.max(1, Math.min(Math.ceil(span / texel), Math.ceil(Math.abs(to - from) * shelfRows)));
-      for (let part = 0; part < pieces; part++) {
-        const advance = span * part / pieces, partWidth = span / pieces;
-        const depth = from + (to - from) * (part + .5) / pieces;
-        const cross = texel * depth;
-        if (sandstone) ctx.globalAlpha = opacity * Math.min(1, Math.max(0, (depth - .08) / .36));
-        ctx.drawImage(atlas, (offset + advance) / texel, 0, partWidth / texel, dustRows,
-          start + advance, -contactRow * cross, partWidth + .35, dustRows * cross);
-      }
-      start += span;
-      offset = (offset + span) % width;
+      start = next;
     }
     ctx.restore();
   }
