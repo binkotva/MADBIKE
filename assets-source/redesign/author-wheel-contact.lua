@@ -59,6 +59,29 @@ local ash = {
   {"200002"},
 }
 
+-- Powder rolls over itself before it separates. Water leaves a thin, broken
+-- fan with daylight between the droplets even at maximum exposure.
+local powder = {
+  {"00023","02233","12221"},
+  {"00220000","02332000","23333223","01222221"},
+  {"000220000000","002332002200","023333223322","233333233332","012222212211"},
+  {"000222000000000","002333200002200","023332200023320","233332203333322","012221000122211"},
+  {"002220000000000","023332000022000","233322000233200","012210000122202"},
+  {"00222000000002","02332200002200","01221000012100"},
+  {"002200000020","012000000001"},
+  {"020000002"},
+}
+local spray = {
+  {"0003","0232","1211"},
+  {"0300000","0220023","0022231","0002110"},
+  {"03000000000","00200000300","00022000220","00001220012","00000012001"},
+  {"020000000003000","002300000000200","000020002000000","000000200020002","000000010000010"},
+  {"020000000000003","000300000020000","000020000000020"},
+  {"0200000000000","0000020000003","0000000000010"},
+  {"20000000002","00002000000"},
+  {"20000001"},
+}
+
 -- Particle parameters: mask, horizontal travel, arc height and optional delay
 -- in exposures. Light leaves/ash drift after the crest, stone falls promptly.
 local materials = {
@@ -66,9 +89,9 @@ local materials = {
     bits={{'sprig',30,11},{'grit',16,6},{'needle',37,15,1},{'grain',23,4,2}} },
   { name='Powdered sandstone', color={0x974c35,0xdb8a4a,0xf5bb75}, mist={0xa55e45,0xd58c5b,0xf4b879}, haze=.78, plume=sand,
     bits={{'grain',35,8},{'grain',24,12,1},{'grit',13,5},{'grain',30,5,2}} },
-  { name='Pass frost and slate', color={0x485770,0x9fabb3,0xe8eee8}, mist={0x89979f,0xc1cdd0,0xe4e6de}, haze=.3,
+  { name='Pass frost and slate', color={0x405980,0xaccbf0,0xfff6dc}, mist={0x7498c5,0xd2e2f4,0xfff3d5}, haze=.85, drift=2, plume=powder,
     bits={{'shale',27,9},{'flake',33,16,1},{'flake',19,8},{'grain',35,7,2}} },
-  { name='Damp shore sand', color={0x747769,0xadb4a6,0xd5e2da}, mist={0x897559,0xc1a379,0xe1c798}, haze=.47,
+  { name='Saltwater on shore slate', color={0x436873,0x96c6c7,0xe4f6ed}, mist={0x537e8d,0xa6d4d6,0xe8f8ee}, haze=.80, plume=spray,
     bits={{'drop',24,15},{'drop',34,10,1},{'grain',17,6},{'grain',30,5,2}} },
   { name='Quarry chips', color={0x58534e,0xa9a18c,0xe2d6b1}, mist={0x796f64,0xa99e8a,0xcdbda1}, haze=.32,
     bits={{'pebble',23,12},{'shale',31,16,1},{'grit',16,6},{'grain',36,9,2}} },
@@ -76,9 +99,9 @@ local materials = {
     bits={{'cinder',24,13},{'cinder',34,15,1},{'grain',19,7,1},{'cinder',27,10,2}} },
   { name='Dry leaves', color={0x774934,0xc08237,0xf2b255}, mist={0x665142,0x9e7957,0xc2986a}, haze=.24, drift=5,
     bits={{'leaf',29,13},{'grit',15,5},{'leaf',36,17,2}} },
-  { name='Viaduct tyre grit', color={0x1b2432,0x46505a,0x777d85}, mist={0x394455,0x616c7b,0x7e8790}, haze=.25,
-    bits={{'rubber',21,5},{'grain',15,3,2}} },
-  { name='Blue ice', color={0x54788c,0xa8d8e6,0xf2fffc}, mist={0x849eae,0xc0d8dc,0xe9f1eb}, haze=.46,
+  { name='Viaduct tyre grit', color={0x3d485a,0x808995,0xb7b9be}, mist={0x526174,0x8794a4,0xb3bdc7}, haze=.38,
+    bits={{'rubber',21,5},{'grit',16,6,1},{'grain',27,4,2}} },
+  { name='Blue ice', color={0x315c88,0x8fd1ea,0xf2fffc}, mist={0x719fc0,0xaed8e7,0xe3f6f5}, haze=.58,
     bits={{'ice',29,15},{'flake',35,9,1},{'ice',19,10,1},{'grain',25,5,2}} },
   { name='Ridge grass', color={0x67543e,0xa38a50,0xe6c17e}, mist={0x867065,0xb39276,0xdcb990}, haze=.38, drift=2,
     bits={{'seed',31,12},{'lump',17,6},{'needle',36,13,1},{'seed',22,8,2}} },

@@ -16,13 +16,13 @@ export type PixelEnvironment = {
   edge?: HTMLImageElement;
   soil?: HTMLImageElement;
   roadArt?: RoadArt;
-  paintedSite?: { trackId: number; image: HTMLImageElement; left: number; top: number; width: number; height: number };
   groundMaterial?: HTMLImageElement;
   groundCover?: 'snow';
   courseMaterial?: { trackId: number; image: HTMLImageElement };
   opening?: HTMLImageElement;
   earth?: string;
   cedar?: HTMLImageElement;
+  distantHaze?: string;
   atmosphere?: { image: HTMLImageElement; theme: string };
   life?: { image: HTMLImageElement; theme: string };
 };
@@ -373,9 +373,9 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     if (art.atmosphere && (!art.life || art.life.theme === 'coast')) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
     if (art.near) drawChapterPanorama(ctx, art.near, options, 'near');
     const shelf = art.courseMaterial?.trackId === options.trackId ? art.courseMaterial : undefined;
-    if (shelf) {
-      // Desert dust softens the distant mesas behind the sunlit riding shelf.
-      ctx.fillStyle = 'rgba(206, 173, 162, .18)';
+    if (art.distantHaze) {
+      // The distant mesas share the same dusty light throughout the canyon.
+      ctx.fillStyle = art.distantHaze;
       ctx.fillRect(0, 0, w, h);
     }
     const material = shelf?.image ?? art.groundMaterial;
@@ -384,14 +384,6 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
   }
   trail(ctx, art, options);
   if (art.city && art.roadArt) drawRoadShelf(ctx, art.roadArt, options);
-  const site = art.paintedSite;
-  if (site && options.trackId === site.trackId) {
-    const x = options.terrainOriginX + site.left * scale;
-    const y = options.terrainOriginY - site.top * scale;
-    if (x < w && x + site.width * scale > 0 && y < h && y + site.height * scale > 0) {
-      ctx.drawImage(site.image, x, y, site.width * scale, site.height * scale);
-    }
-  }
   if (art.life) drawEnvironmentLife(ctx, art.life.image, art.life.theme, options, elapsedMs);
   ctx.restore();
 }

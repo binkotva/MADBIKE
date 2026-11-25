@@ -3,6 +3,7 @@ import paintedSites from './scenery/road-living/sites.json' with { type: 'json' 
 import { drawRig, bikeParts, riderParts, type Art, type RigArt, type EnvironmentOptions, tireRadius } from './art.ts';
 import { drawPixelEnvironment, type PixelEnvironment } from './pixel-environment.ts';
 import { createSkyMotion } from './sky-motion.ts';
+import type { PaintedSite } from './road-shelf.ts';
 import type { PixelEffects } from './pixel-effects.ts';
 import { LOOKS, type LookId } from './records.ts';
 
@@ -14,7 +15,7 @@ export const locations = [
   ['Каменный карьер', 'Ясный день', '#c6c6b8', '#625c50'],
   ['Пепельная кальдера', 'Вулканическое плато', '#aeb2b0', '#343939'],
   ['Осенняя долина', 'Золотая листва', '#c7c6ac', '#574d37'],
-  ['Медный каньон', 'Сумерки', '#9ca8b6', '#664b40'],
+  ['Ночной виадук', 'Городские огни', '#192943', '#344b58'],
   ['Ледяной разлом', 'Голубой ледник', '#b5c9d0', '#53646a'],
   ['Верхний хребет', 'Рассвет', '#e1d3bd', '#666259'],
 ].map(([name, climate, sky, earth]) => ({ name, climate, sky, earth }));
@@ -22,7 +23,7 @@ export const locations = [
 export type CampaignArt = { riders: ReadonlyMap<LookId, Art>; environments: readonly (PixelEnvironment | undefined)[]; effects: PixelEffects };
 const names = ['snow-valley', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'dusk', 'glacier', 'dawn'];
 
-async function loadPaintedSite(theme: string): Promise<PixelEnvironment['paintedSite']> {
+async function loadPaintedSite(theme: string): Promise<PaintedSite | undefined> {
   type Site = { theme: string; left: number; top: number; width: number; height: number };
   const entries: [string, Site][] = Object.entries(paintedSites);
   const entry = entries.find(([, site]) => site.theme === theme);
@@ -35,7 +36,7 @@ async function loadPaintedSite(theme: string): Promise<PixelEnvironment['painted
 export async function loadImage(name: string): Promise<HTMLImageElement> {
   const source = `art/${name}.png`;
   const assets: Readonly<Record<string, string>> = productionAssets;
-  return imageFrom(`${import.meta.env.BASE_URL}${import.meta.env.PROD ? assets[source] ?? source : source}`);
+  return imageFrom(`${import.meta.env?.BASE_URL ?? '/'}${import.meta.env?.PROD ? assets[source] ?? source : source}`);
 }
 
 async function imageFrom(url: string): Promise<HTMLImageElement> {
@@ -82,7 +83,8 @@ export async function loadChapterEnvironment(index: number): Promise<PixelEnviro
     city ? undefined : loadAmbientLife(),
     loadPaintedSite(city ? 'city' : name),
   ]);
-  return { sky: createSkyMotion(background, skyMask), background, near, paintedSite, roadArt: { body: rock, ledge },
+  return { sky: createSkyMotion(background, skyMask), background, near, roadArt: { body: rock, ledge, site: paintedSite },
+    distantHaze: name === 'canyon' ? 'rgba(206, 173, 162, .18)' : undefined,
     courseMaterial: canyonShelf ? { trackId: 14, image: canyonShelf } : undefined,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
     life: life ? { image: life, theme: panorama } : undefined,

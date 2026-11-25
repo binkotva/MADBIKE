@@ -1,6 +1,7 @@
 import type { EnvironmentOptions } from './art.ts';
 
-export type RoadArt = { body?: HTMLImageElement; ledge: HTMLImageElement };
+export type PaintedSite = { trackId: number; image: HTMLImageElement; left: number; top: number; width: number; height: number };
+export type RoadArt = { body?: HTMLImageElement; ledge: HTMLImageElement; site?: PaintedSite };
 
 // Seven world units separate the wheel hubs. At this scale the 768-pixel
 // ledge strip spans four motorcycles, the ratio in the owner's foreground study.
@@ -39,6 +40,17 @@ export function drawRoadShelf(ctx: CanvasRenderingContext2D, art: RoadArt, optio
   const texel = rockPixel * scale;
   const origin = terrainOriginX - ((trackId * 179) % art.ledge.width) * texel;
   if (art.body) drawRock(ctx, art.body, options, texel, origin);
+
+  // A registered outcrop belongs to these world coordinates on its original
+  // course. Its rock face sits under the same riding surface as the rest of the chapter.
+  const site = art.site;
+  if (site && site.trackId === trackId) {
+    const x = terrainOriginX + site.left * scale;
+    const y = options.terrainOriginY - site.top * scale;
+    if (x < w && x + site.width * scale > 0 && y < h && y + site.height * scale > 0) {
+      ctx.drawImage(site.image, x, y, site.width * scale, site.height * scale);
+    }
+  }
 
   // Only the outer shelf bends with the trail. The terrace faces and isolated
   // outcrops beneath it are painted once in world space. At sheer cuts the

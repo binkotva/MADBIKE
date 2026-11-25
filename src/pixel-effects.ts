@@ -7,6 +7,13 @@ export type PixelEffects = {
 };
 export const contactDurationMs = 480;
 
+// The finish atlas ships with three stone sockets. Choose the socket by the
+// chapter's ground: wet slate and city steel use the same cool grey as granite.
+const soil = 0, sandstone = 1, slate = 2;
+export const finishPaletteByChapter = [
+  slate, sandstone, slate, slate, sandstone, slate, soil, slate, slate, sandstone,
+] as const;
+
 // Both winter mountain chapters use the frost-and-slate row of the contact
 // atlas and the matching pair of snowbrush/cornice columns on the verge atlas.
 export function surfaceEffectRow(chapter: number): number {

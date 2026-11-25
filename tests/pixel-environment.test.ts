@@ -41,11 +41,11 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args, opacity: this.globalAlpha, transform, clip: activeClip }); },
   };
   const art: PixelEnvironment = {
-    ...(atmosphereTheme === 'coast' ? { paintedSite: { trackId: 37, image: image(1280, 720),
-      left: 20, top: 16, width: 90, height: 50 } } : {}),
+    ...(atmosphereTheme === 'coast' ? { roadArt: { ledge: image(768, 128), site: { trackId: 37, image: image(1280, 720),
+      left: 20, top: 16, width: 90, height: 50 } } } : {}),
     ...(life && ['alpine', 'glacier'].includes(atmosphereTheme ?? '') ? { groundCover: 'snow' as const } : {}),
     ...(life && atmosphereTheme ? { life: { image: image(128, 128), theme: atmosphereTheme } } : {}),
-    ...(atmosphereTheme === 'canyon' ? { courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
+    ...(atmosphereTheme === 'canyon' ? { distantHaze: 'rgba(206, 173, 162, .18)', courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
     ...(atmosphereTheme ? { atmosphere: { image: image(64, 1024), theme: atmosphereTheme } } : {}),
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
     ...(cedar ? { background: image(836, 470), near: image(1200, 470),
@@ -110,7 +110,12 @@ function calls(result: ReturnType<typeof render>, key: keyof PixelEnvironment) {
 test('a painted outcrop stays at its own course coordinates as the camera passes it', () => {
   const sample = (track: number, camera: number) => {
     const scene = render(false, 844, 390, camera, 240, 0, false, 0, undefined, 'coast', track);
-    return scene.draws.filter(draw => draw.image === scene.art.paintedSite!.image).map(draw => draw.args);
+    const { ledge, site } = scene.art.roadArt!;
+    const outcrop = scene.draws.filter(draw => draw.image === site!.image);
+    if (outcrop.length) {
+      assert.ok(scene.draws.indexOf(outcrop[0]) < scene.draws.findIndex(draw => draw.image === ledge));
+    }
+    return outcrop.map(draw => draw.args);
   };
   assert.deepEqual(sample(37, 0), [[100, 160, 450, 250]]);
   assert.deepEqual(sample(37, 16), [[20, 160, 450, 250]]);
@@ -121,6 +126,8 @@ test('a painted outcrop stays at its own course coordinates as the camera passes
 test('the canyon uses the pixel sandstone shelf only on course 14', () => {
   for (const trackId of [13, 14, 15, undefined]) {
     const scene = render(false, 1280, 720, 0, 500, 0, false, .18, undefined, 'canyon', trackId);
+    assert.ok(scene.fills.some(([x, y, w, h]) => x === 0 && y === 0 && w === 1280 && h === 720),
+      'the dusty light belongs to the chapter');
     const main = calls(scene, 'groundMaterial');
     const variant = scene.draws.filter(draw => draw.image === scene.art.courseMaterial!.image);
     assert.equal(main.length > 0, trackId !== 14);

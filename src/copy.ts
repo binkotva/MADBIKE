@@ -536,12 +536,12 @@ export const copy = {
     "en": "Golden leaves"
   },
   "location.8.name": {
-    "ru": "Медный каньон",
-    "en": "Copper Canyon"
+    "ru": "Ночной виадук",
+    "en": "Night Viaduct"
   },
   "location.8.atmosphere": {
-    "ru": "Сумерки",
-    "en": "Dusk"
+    "ru": "Городские огни",
+    "en": "City lights"
   },
   "location.9.name": {
     "ru": "Ледяной разлом",
