@@ -480,12 +480,12 @@ export const copy = {
     "en": "{lookName} look. {lookState}."
   },
   "location.1.name": {
-    "ru": "Кедровая долина",
-    "en": "Cedar Valley"
+    "ru": "Снежная долина",
+    "en": "Snow Valley"
   },
   "location.1.atmosphere": {
-    "ru": "Утренний туман",
-    "en": "Morning mist"
+    "ru": "Лёгкий снег",
+    "en": "Light snow"
   },
   "location.2.name": {
     "ru": "Янтарный каньон",

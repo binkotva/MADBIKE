@@ -1,4 +1,5 @@
 import { heightAt, type Point, type Track } from './tracks.ts';
+import { surfaceEffectRow } from './pixel-effects.ts';
 
 const spacing = 19;
 const frameCount = 8;
@@ -27,6 +28,7 @@ export function vergeLayout(track: Track): ReadonlyMap<number, VergeSite> {
   if (cached) return cached;
   const sites = new Map<number, VergeSite>();
   const chapter = Math.floor((track.id - 1) / 10);
+  const material = surfaceEffectRow(chapter);
   const firstX = track.points[0].x;
   const lastX = track.points[track.points.length - 1].x;
   const seed = track.id * 5;
@@ -44,7 +46,7 @@ export function vergeLayout(track: Track): ReadonlyMap<number, VergeSite> {
     const variation = noise(slot, seed + 1);
     sites.set(slot, {
       x, y, angle: -Math.atan((leftSlope + rightSlope) / 2),
-      column: chapter * 2 + Math.floor(variation * 2),
+      column: material * 2 + Math.floor(variation * 2),
       phaseMs: Math.floor(noise(slot, seed + 2) * frameCount * idleFrameMs),
       pixelWorldSize: .115 + .065 * noise(slot, seed + 3),
       facing: noise(slot, seed + 4) < .5 ? -1 : 1,

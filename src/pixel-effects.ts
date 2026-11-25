@@ -7,7 +7,13 @@ export type PixelEffects = {
 };
 export const contactDurationMs = 480;
 
-// One material row per campaign chapter. Each plume starts at the tire contact pixel.
+// Both winter mountain chapters use the frost-and-slate row of the contact
+// atlas and the matching pair of snowbrush/cornice columns on the verge atlas.
+export function surfaceEffectRow(chapter: number): number {
+  return chapter === 0 ? 2 : chapter;
+}
+
+// Each plume starts at the tire contact pixel.
 export function drawContact(context: CanvasRenderingContext2D, image: HTMLImageElement, material: number,
   x: number, y: number, scale: number, age: number, direction: number, slope: number): void {
   if (age < 0 || age >= contactDurationMs) return;

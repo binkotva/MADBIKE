@@ -296,7 +296,7 @@ test('both tires wait for ground contact and their spray begins on the actual in
   assert.equal(particle.slope, -Math.PI / 4);
 });
 
-test('native throttle in all ten chapters draws each surface row from the contact atlas', () => {
+test('native throttle in each chapter draws its surface material from the contact atlas', () => {
   const rows = new Set<number>();
   const contactSheet = {} as HTMLImageElement;
   const { renderer } = fixture(1280, 720);
@@ -308,13 +308,14 @@ test('native throttle in all ten chapters draws each surface row from the contac
     for (let chapter = 0; chapter < 10; chapter++) {
       const track = tracks[chapter * 10], physics = new Physics(archive, track);
       renderer.reset();
-      for (let step = 0; step < 500 && !rows.has(chapter); step++) {
+      rows.clear();
+      for (let step = 0; step < 500 && rows.size === 0; step++) {
         renderer.advance(15, true);
         physics.step({ throttle: 1, lean: 0 });
         renderer.observe(physics.bodies, physics.core.wheelContactMask, track);
         renderer.draw(track, physics.bodies, 0);
       }
-      assert.deepEqual([...rows], Array.from({ length: chapter + 1 }, (_, index) => index));
+      assert.deepEqual([...rows], [chapter === 0 ? 2 : chapter]);
     }
   } finally {
     delete context.drawImage;
@@ -435,10 +436,12 @@ test('native wheel contact selects verge release frames in each chapter on the g
   try {
     for (const [chapter, id] of courses.entries()) {
       const track = tracks[id - 1];
+      const material = chapter === 0 ? 2 : chapter;
+      releases.clear();
       for (const lean of [0, -1, 1]) {
         const physics = new Physics(archive, track);
         renderer.reset();
-        for (let tick = 0; tick < 1000 && !releases.has(chapter); tick++) {
+        for (let tick = 0; tick < 1000 && !releases.has(material); tick++) {
           const observation = physics.step({ throttle: 1, lean });
           const crashed = observation.status === 3 || observation.status === 5;
           renderer.advance(20, true);
@@ -446,9 +449,9 @@ test('native wheel contact selects verge release frames in each chapter on the g
           renderer.draw(track, physics.bodies, 0);
           if (crashed || observation.status === 1 || observation.status === 2) break;
         }
-        if (releases.has(chapter)) break;
+        if (releases.has(material)) break;
       }
-      assert.ok(releases.has(chapter), `native course ${id} drew a material release on the phone canvas`);
+      assert.ok(releases.has(material), `native course ${id} drew a material release on the phone canvas`);
     }
   } finally {
     delete context.drawImage;

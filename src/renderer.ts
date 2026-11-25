@@ -1,7 +1,7 @@
 import { drawRig, tireRadius, type Art } from './art.ts';
 import { drawLocation, type CampaignArt } from './campaign-art.ts';
 import { terrainContourMargin } from './pixel-environment.ts';
-import { drawContact, drawFinish, drawCrash, contactDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
+import { drawContact, drawFinish, drawCrash, surfaceEffectRow, contactDurationMs, impactDurationMs, type Impact } from './pixel-effects.ts';
 import type { Body } from './physics.ts';
 import { RoadMotion } from './road-motion.ts';
 import riderKeys from './scenery/rider-motion.json' with { type: 'json' };
@@ -210,7 +210,8 @@ export class Renderer {
     const location = Math.floor((track.id - 1) / 10);
     const environment = this.campaign.environments[location];
     if (!environment) return;
-    const scene = [0, 1, 2, 0, 1, 1, 0, 1, 2, 2][location];
+    const surfaceRow = surfaceEffectRow(location);
+    const finishPalette = [0, 1, 2, 0, 1, 1, 0, 1, 2, 2][surfaceRow];
     // Blend portrait and landscape framing continuously through rotation/resizing.
     const landscape = Math.max(0, Math.min(1, (this.width / this.height - .75) / 1.03));
     this.scale = Math.min(this.width / (56 + 56 * landscape), this.height / 58);
@@ -319,10 +320,10 @@ export class Renderer {
     this.roadMotion.draw(this.ctx, this.campaign.effects.verge, track, worldX(0), worldX(this.width),
       origin, this.scale, this.time);
     const finish = this.screen({ x: track.finishX, y: heightAt(track, track.finishX) });
-    drawFinish(this.ctx, this.campaign.effects.finish[scene], finish.x, finish.y, this.scale, this.time);
+    drawFinish(this.ctx, this.campaign.effects.finish[finishPalette], finish.x, finish.y, this.scale, this.time);
     for (const particle of this.particles) {
       const position = this.screen(particle);
-      drawContact(this.ctx, this.campaign.effects.contact, location, position.x, position.y,
+      drawContact(this.ctx, this.campaign.effects.contact, surfaceRow, position.x, position.y,
         this.scale * particle.size, this.time - particle.born, particle.direction, particle.slope);
     }
     if (this.impact && !this.impact.crash) {
@@ -330,7 +331,7 @@ export class Renderer {
       const age = (this.time - this.impact.born) * contactDurationMs / impactDurationMs;
       const size = this.scale * (.95 + this.impact.strength * .75);
       for (const direction of [-1, 1]) {
-        drawContact(this.ctx, this.campaign.effects.contact, location, position.x, position.y,
+        drawContact(this.ctx, this.campaign.effects.contact, surfaceRow, position.x, position.y,
           size, age, direction, this.impact.slope);
       }
     }

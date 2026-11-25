@@ -5,19 +5,20 @@ import { heightAt } from '../src/tracks.ts';
 import { tracks } from './fixtures/courses.ts';
 
 test('all 100 native courses carry supported verge sites and each chapter uses both motifs', () => {
-  const columns = new Set<number>();
+  const motifsByChapter = Array.from({ length: 10 }, () => new Set<number>());
   for (const track of tracks) {
     const sites = [...vergeLayout(track).values()].filter(site => site.x > track.spawn.x && site.x < track.finishX);
     assert.ok(sites.length >= 1, `course ${track.id} has a site before its finish`);
     assert.equal(vergeLayout(track), vergeLayout(track));
+    const chapter = Math.floor((track.id - 1) / 10);
     for (const site of sites) {
-      columns.add(site.column);
+      motifsByChapter[chapter].add(site.column);
       assert.equal(site.y, heightAt(track, site.x));
-      assert.equal(Math.floor(site.column / 2), Math.floor((track.id - 1) / 10));
+      assert.equal(Math.floor(site.column / 2), chapter === 0 ? 2 : chapter);
       assert.ok(Math.abs(site.x - track.finishX) >= 4);
     }
   }
-  assert.equal(columns.size, 20);
+  assert.ok(motifsByChapter.every(columns => columns.size === 2));
 });
 
 test('a local wheel pass disturbs a site once, freezes on the active clock, settles and resets', () => {

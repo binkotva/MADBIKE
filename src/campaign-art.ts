@@ -7,7 +7,7 @@ import type { PixelEffects } from './pixel-effects.ts';
 import { LOOKS, type LookId } from './records.ts';
 
 export const locations = [
-  ['Кедровая долина', 'Утренний туман', '#bbc6bc', '#263633'],
+  ['Снежная долина', 'Лёгкий снег', '#a1b1c2', '#344556'],
   ['Янтарный каньон', 'Тёплый день', '#e2bd83', '#634737'],
   ['Синий перевал', 'Холодный день', '#a1b1c2', '#344556'],
   ['Морской берег', 'Пасмурный день', '#aab6bb', '#41443f'],
@@ -20,7 +20,7 @@ export const locations = [
 ].map(([name, climate, sky, earth]) => ({ name, climate, sky, earth }));
 
 export type CampaignArt = { riders: ReadonlyMap<LookId, Art>; environments: readonly (PixelEnvironment | undefined)[]; effects: PixelEffects };
-const names = ['forest', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'dusk', 'glacier', 'dawn'];
+const names = ['snow-valley', 'canyon', 'alpine', 'coast', 'quarry', 'volcanic', 'autumn', 'dusk', 'glacier', 'dawn'];
 
 async function loadPaintedSite(theme: string): Promise<PixelEnvironment['paintedSite']> {
   type Site = { theme: string; left: number; top: number; width: number; height: number };
@@ -65,34 +65,29 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
     thigh, shin, torso, 'upper-arm': upperArm, forearm, helmet };
 }
 
-async function loadEnvironment(name: string): Promise<PixelEnvironment> {
+export async function loadChapterEnvironment(index: number): Promise<PixelEnvironment> {
+  const name = names[index];
   const city = name === 'dusk';
-  const forest = name === 'forest';
-  const [background, near, road, rock, ledge, clouds, whitewater, cedar, opening, atmosphere, skyMask, supports, canyonShelf, life, paintedSite] = await Promise.all([
-    forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
-      : city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${name}-background.webp`, import.meta.url).href),
-    forest ? imageFrom(new URL('./scenery/cedar-grove.png', import.meta.url).href)
-      : city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-near.webp`, import.meta.url).href),
+  const panorama = name === 'snow-valley' ? 'alpine' : name;
+  const [background, near, road, rock, ledge, atmosphere, skyMask, supports, canyonShelf, life, paintedSite] = await Promise.all([
+    city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${panorama}-background.webp`, import.meta.url).href),
+    city ? undefined : imageFrom(new URL(`./scenery/redesign/${panorama}-near.webp`, import.meta.url).href),
     city ? loadImage('city-v2/night-road') : undefined,
     city ? undefined : imageFrom(new URL(`./scenery/road-living/${name}-body.png`, import.meta.url).href),
     imageFrom(new URL(`./scenery/road-living/${city ? 'city' : name}-ledge.png`, import.meta.url).href),
-    forest ? imageFrom(new URL('./scenery/forest-clouds.webp', import.meta.url).href) : undefined,
-    forest ? imageFrom(new URL('./scenery/whitewater.png', import.meta.url).href) : undefined,
-    forest ? imageFrom(new URL('./scenery/cedar-trail.png', import.meta.url).href) : undefined,
-    forest ? imageFrom(new URL('./scenery/redesign/forest-opening.png', import.meta.url).href) : undefined,
     name === 'coast' ? imageFrom(new URL('./scenery/redesign/coast-motion.png', import.meta.url).href) : undefined,
-    imageFrom(new URL(`./scenery/redesign/sky/${name}.png`, import.meta.url).href),
+    imageFrom(new URL(`./scenery/redesign/sky/${panorama}.png`, import.meta.url).href),
     city ? imageFrom(new URL('./scenery/redesign/city-steel.png', import.meta.url).href) : undefined,
     name === 'canyon' ? imageFrom(new URL('./scenery/redesign/terrain/canyon-14-pixel.png', import.meta.url).href) : undefined,
     city ? undefined : loadAmbientLife(),
     loadPaintedSite(city ? 'city' : name),
   ]);
-  return { sky: createSkyMotion(background, skyMask), background, near, clouds, whitewater, cedar, opening, paintedSite, roadArt: { body: rock, ledge },
+  return { sky: createSkyMotion(background, skyMask), background, near, paintedSite, roadArt: { body: rock, ledge },
     courseMaterial: canyonShelf ? { trackId: 14, image: canyonShelf } : undefined,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
-    life: life ? { image: life, theme: name } : undefined,
-    groundCover: name === 'alpine' || name === 'glacier' ? 'snow' : undefined,
-    earth: rock ? locations[names.indexOf(name)].earth : undefined,
+    life: life ? { image: life, theme: panorama } : undefined,
+    groundCover: panorama === 'alpine' || panorama === 'glacier' ? 'snow' : undefined,
+    earth: rock ? locations[index].earth : undefined,
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road, supports } } : {}) };
 }
 
@@ -100,7 +95,7 @@ export async function loadCampaignArt(base: Art, selected: LookId = 0, firstChap
   const environments: (PixelEnvironment | undefined)[] = [];
   async function loadChapter(index: number) {
     if (environments[index]) return;
-    const art = await loadEnvironment(names[index]);
+    const art = await loadChapterEnvironment(index);
     if (firstChapter !== undefined) environments.fill(undefined);
     environments[index] = art;
   }
