@@ -1,40 +1,16 @@
--- Native Aseprite seam painting. Original pixels remain on a separate base layer.
--- A smooth premultiplied overlap joins the two edges without reflected trees.
+-- Each plane is an uncut painting. The camera pans within its native borders.
 local root='assets-source/redesign/'
 local names={'canyon','alpine','coast','quarry','volcanic','autumn','glacier','dawn'}
 local pc=app.pixelColor
 for _,name in ipairs(names) do for _,part in ipairs({'background','near'}) do
  if not app.params.plane or app.params.plane==name..'-'..part then
   local original=app.open('public/art/pixel-v6/environments/'..name..'-'..part..'.png')
-  local src=Image(original.width,original.height,ColorMode.RGB)
-  src:drawSprite(original,1)
-  -- The sea horizon is a single bounded camera pan, so it retains the uncut painting.
-  local coastPan=name=='coast' and part=='background'
-  local overlap=coastPan and 0 or math.floor(original.width*.16)
-  local width=original.width-overlap
-  local s=Sprite(width,original.height,ColorMode.RGB)
-  local base=s.layers[1];base.name='Original unreflected '..part
-  local image=Image(width,s.height,ColorMode.RGB)
-  for y=0,s.height-1 do for x=overlap,width-1 do image:drawPixel(x,y,src:getPixel(x,y)) end end
-  s:newCel(base,1,image,Point(0,0))
-  if overlap>0 then
-   local seam=s:newLayer();seam.name='Painted transition - no reflected continuation'
-   local patch=Image(overlap,s.height,ColorMode.RGB)
-   for y=0,s.height-1 do for x=0,overlap-1 do
-    local t=x/(overlap-1)
-    t=t*t*(3-2*t)
-    local a=src:getPixel(width+x,y);local b=src:getPixel(x,y)
-    local aa=pc.rgbaA(a)*(1-t);local ba=pc.rgbaA(b)*t;local alpha=aa+ba
-    local function mix(channel) return alpha>0 and math.floor((channel(a)*aa+channel(b)*ba)/alpha+.5) or 0 end
-    local pixel=pc.rgba(mix(pc.rgbaR),mix(pc.rgbaG),mix(pc.rgbaB),math.floor(alpha+.5))
-    patch:drawPixel(x,y,pixel)
-   end end
-   s:newCel(seam,1,patch,Point(0,0))
-  end
-  s:saveAs(root..'environments/'..name..'-'..part..'.aseprite');s:close();original:close()
+  original.layers[1].name='Continuous '..part..' panorama'
+  original:saveAs(root..'environments/'..name..'-'..part..'.aseprite')
+  original:close()
  end
 end end
-if app.params.plane then return end
+if app.params.plane or app.params.panoramas then return end
 -- Discrete sprite cycles are deliberately sparse and belong behind the rideable edge.
 for index,name in ipairs(names) do
  local s=Sprite(64,64,ColorMode.RGB);local l=s.layers[1];l.name=name..' ambient cycle'

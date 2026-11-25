@@ -1,7 +1,7 @@
 import { drawMovingSky, type SkyMotion } from './sky-motion.ts';
 import { drawCityViaduct } from './city-viaduct.ts';
 import { drawForestOpening } from './forest-opening.ts';
-import { drawCoastPanorama } from './coast-panorama.ts';
+import { chapterPanoramaFrame, drawChapterPanorama } from './chapter-panorama.ts';
 import type { EnvironmentOptions } from './art.ts';
 
 export type PixelEnvironment = {
@@ -14,79 +14,47 @@ export type PixelEnvironment = {
   edge?: HTMLImageElement;
   soil?: HTMLImageElement;
   groundMaterial?: HTMLImageElement;
+  courseMaterial?: { trackId: number; image: HTMLImageElement };
   opening?: HTMLImageElement;
   earth?: string;
   cedar?: HTMLImageElement;
   atmosphere?: { image: HTMLImageElement; theme: string };
 };
 
-function plane(context: CanvasRenderingContext2D, image: HTMLImageElement,
-  w: number, h: number, offset: number, top: number, sky?: HTMLCanvasElement): void {
-  const height = Math.ceil(Math.max(h, w * image.height / image.width));
-  const width = Math.ceil(height * image.width / image.height);
-  // Repeat authored orientation; mirroring creates obvious paired trees at the seam.
-  const first = Math.floor(offset / width);
-  for (let index = first; index <= Math.ceil((offset + w) / width); index++) {
-    context.save();
-    context.translate(Math.round(index * width - offset), Math.round(top));
-    context.drawImage(image, 0, 0, width, height);
-    drawMovingSky(context, sky, 0, 0, width, height / image.height);
-    context.restore();
-  }
-}
-
-function groveSize(image: HTMLImageElement, { w, h }: EnvironmentOptions) {
-  const unit = Math.max(w / Math.min(836, image.width), h / 470);
-  return { width: Math.round(image.width * unit), height: Math.round(image.height * unit) };
-}
-
 function tileLeft(offset: number, width: number): number {
   return -((offset % width + width) % width);
 }
 
-// In panorama source pixels, one anchor per atlas column. Each frame is a row.
-const waterfallAnchors = [[60, 215], [300, 296], [386, 246], [644, 203]] as const;
+// Each atlas column is a distinct 40 × 100 waterfall on the full ravine painting.
+const waterfallAnchors = [[186, 215], [426, 296], [512, 246], [60, 203]] as const;
+const forestCloudBanks = [[24, 28, 225, 58, 3.4], [286, 14, 110, 34, 2.1],
+  [442, 61, 110, 34, 4.2], [592, 99, 92, 33, 2.8]] as const;
 
 function forestBackdrop(ctx: CanvasRenderingContext2D, art: PixelEnvironment,
   options: EnvironmentOptions, elapsedMs: number): void {
-  const { w, h, camera, scale } = options;
-  const { width, height } = groveSize(art.background, options);
+  const { x, y, width, height } = chapterPanoramaFrame(art.background, options, 'background');
   const sx = width / art.background.width, sy = height / art.background.height;
-  const offset = Math.round(camera * scale * .10);
-  const frame = Math.floor(elapsedMs / 80) % 16;
-  const sky = art.sky?.frame(elapsedMs);
-  for (let tileX = tileLeft(offset, width); tileX < w; tileX += width) {
-    ctx.drawImage(art.background, tileX, 0, width, height);
-    drawMovingSky(ctx, sky, tileX, 0, width, sy);
-    if (!art.whitewater) continue;
-    for (let i = 0; i < waterfallAnchors.length; i++) {
-      const [ax, ay] = waterfallAnchors[i];
-      const x = tileX + ax * sx, y = ay * sy;
-      if (x + 40 * sx <= 0 || x >= w || y >= h) continue;
-      ctx.drawImage(art.whitewater, i * 40, frame * 100, 40, 100, x, y, 40 * sx, 100 * sy);
+  drawChapterPanorama(ctx, art.background, options, 'background', art.sky?.frame(elapsedMs));
+
+  if (art.whitewater) {
+    const frame = Math.floor(elapsedMs / 80) % 16;
+    for (const [column, [ax, ay]] of waterfallAnchors.entries()) {
+      const left = x + ax * sx, top = y + ay * sy;
+      if (left + 40 * sx <= 0 || left >= options.w || top + 100 * sy <= 0 || top >= options.h) continue;
+      ctx.drawImage(art.whitewater, column * 40, frame * 100, 40, 100, left, top, 40 * sx, 100 * sy);
     }
   }
 
   if (art.clouds) {
-    // Each native layer has its own drift, so the sky stays alive while the bike rests.
-    const banks = [[24, 28, 225, 58, 3.4], [286, 14, 110, 34, 2.1],
-      [442, 61, 110, 34, 4.2], [592, 99, 92, 33, 2.8]] as const;
-    for (const [bx, by, bw, bh, speed] of banks) {
-      const drift = elapsedMs / 1000 * speed * sx;
-      for (let x = tileLeft(offset - drift - bx * sx, width); x < w; x += width) {
-        ctx.drawImage(art.clouds, bx, by, bw, bh,
-          Math.round(x), Math.round(by * sy), bw * sx, bh * sy);
-      }
+    // The cloud atlas starts 126 source pixels inside the original painting.
+    for (const [bx, by, bw, bh, speed] of forestCloudBanks) {
+      const drift = 24 * Math.sin(elapsedMs / 1000 * speed / 24);
+      ctx.drawImage(art.clouds, bx, by, bw, bh,
+        Math.round(x + (126 + bx + drift) * sx), Math.round(y + by * sy), bw * sx, bh * sy);
     }
   }
 
-  if (art.near) {
-    const grove = groveSize(art.near, options);
-    const first = tileLeft(Math.round(camera * scale * .46), grove.width);
-    for (let x = first; x < w; x += grove.width) {
-      ctx.drawImage(art.near, x, Math.round(h * .12), grove.width, grove.height);
-    }
-  }
+  if (art.near) drawChapterPanorama(ctx, art.near, options, 'near');
 }
 
 function cityPlane(context: CanvasRenderingContext2D, art: PixelEnvironment,
@@ -341,11 +309,12 @@ export function drawPixelEnvironment(ctx: CanvasRenderingContext2D, art: PixelEn
     }
   } else {
     const sky = art.sky?.frame(elapsedMs);
-    if (art.atmosphere?.theme === 'coast') drawCoastPanorama(ctx, art.background, options, sky);
-    else plane(ctx, art.background, w, h, camera * scale * .10, 0, sky);
+    drawChapterPanorama(ctx, art.background, options, 'background', sky);
     if (art.atmosphere) chapterAtmosphere(ctx, art.atmosphere, options, elapsedMs);
-    if (art.near) plane(ctx, art.near, w, h, camera * scale * .46, h * .14);
-    if (art.groundMaterial) naturalSlope(ctx, art.groundMaterial, options);
+    if (art.near) drawChapterPanorama(ctx, art.near, options, 'near');
+    const material = art.courseMaterial && art.courseMaterial.trackId === options.trackId
+      ? art.courseMaterial.image : art.groundMaterial;
+    if (material) naturalSlope(ctx, material, options);
   }
   trail(ctx, art, options);
   ctx.restore();

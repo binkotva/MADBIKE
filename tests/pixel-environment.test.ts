@@ -36,9 +36,10 @@ function render(city: boolean, w: number, h: number, camera: number, groundY: nu
     drawImage(source: unknown, ...args: number[]) { draws.push({ image: source, args }); },
   };
   const art: PixelEnvironment = {
+    ...(atmosphereTheme === 'canyon' ? { courseMaterial: { trackId: 14, image: image(768, 480) } } : {}),
     ...(atmosphereTheme ? { atmosphere: { image: image(64, 1024), theme: atmosphereTheme } } : {}),
     background: image(1672, 470), near: image(512, 256), edge: image(256, 32),
-    ...(cedar ? { background: image(710, 470), near: image(1200, 470),
+    ...(cedar ? { background: image(836, 470), near: image(1200, 470),
       cedar: image(1024, 456), opening: image(openingWidth, openingHeight), clouds: image(710, 150), whitewater: image(160, 1600) } : {}),
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road: image(1672, 470) } }
       : { soil: image(256, 256), groundMaterial: image(768, 480), earth: '#634737' }),
@@ -96,6 +97,16 @@ function calls(result: ReturnType<typeof render>, key: keyof PixelEnvironment) {
   return result.draws.filter(draw => draw.image === result.art[key]).map(draw => draw.args);
 }
 
+test('the canyon uses the pixel sandstone shelf only on course 14', () => {
+  for (const trackId of [13, 14, 15, undefined]) {
+    const scene = render(false, 1280, 720, 0, 500, 0, false, .18, undefined, 'canyon', trackId);
+    const main = calls(scene, 'groundMaterial');
+    const variant = scene.draws.filter(draw => draw.image === scene.art.courseMaterial!.image);
+    assert.equal(main.length > 0, trackId !== 14);
+    assert.equal(variant.length > 0, trackId === 14);
+  }
+});
+
 test('four upright cloud banks drift independently while the stationary landscape stays fixed', () => {
   for (const [w, h] of [[390, 844], [844, 390], [1920, 1080]]) {
     for (const camera of [-2210, 0, 5530]) {
@@ -103,20 +114,20 @@ test('four upright cloud banks drift independently while the stationary landscap
       const later = render(false, w, h, camera, h, 6000, true);
       const back = calls(still, 'background');
       const clouds = calls(still, 'clouds');
-      const groups = [...new Set(clouds.map(c => c[0]))];
-      assert.equal(groups.length, 4);
+      const [left, top, width, height] = back[0];
+      const sx = width / 836, sy = height / 470;
       assert.deepEqual(still.scales, []);
-      const width = back[0][2];
+      assert.deepEqual(clouds.map(c => c.slice(0, 4)), [[24, 28, 225, 58], [286, 14, 110, 34],
+        [442, 61, 110, 34], [592, 99, 92, 33]]);
       const moved = calls(later, 'clouds');
-      const drifts = groups.map(group => {
-        const before = clouds.filter(c => c[0] === group);
-        const after = moved.filter(c => c[0] === group);
-        assert.ok(after.length >= 1 && after.length <= Math.ceil(w / width) + 1);
-        assert.deepEqual(before[0].slice(0, 4), after[0].slice(0, 4), 'the authored bank is not reshaped');
-        assert.equal(after[0][5], before[0][5], 'bank height stays stable');
-        assert.ok(Math.abs(after[0][6] / after[0][2] - width / 710) < 1e-10, 'source pixel scale matches the panorama');
-        for (let i = 1; i < after.length; i++) assert.ok(Math.abs(after[i][4] - after[i-1][4] - width) <= 1);
-        return ((after[0][4] - before[0][4]) % width + width) % width;
+      assert.equal(moved.length, clouds.length);
+      const drifts = clouds.map((before, index) => {
+        const after = moved[index];
+        const [bx, by, bw, bh] = before;
+        assert.deepEqual(before.slice(4), [Math.round(left + (126 + bx) * sx), Math.round(top + by * sy), bw * sx, bh * sy]);
+        assert.deepEqual(after.slice(0, 4), before.slice(0, 4));
+        assert.deepEqual(after.slice(5), before.slice(5));
+        return after[4] - before[4];
       });
       assert.ok(drifts.every(d => d > 0 && d < width * .1), 'all four banks drift at rest');
       assert.equal(new Set(drifts).size, 4, 'banks do not move as one rigid panorama');
@@ -126,18 +137,18 @@ test('four upright cloud banks drift independently while the stationary landscap
   }
 });
 
-test('water flows on each visible painted cliff behind the grove across crop and wrap', () => {
-  const anchors = [[60, 215], [300, 296], [386, 246], [644, 203]];
+test('water flows on each visible painted cliff behind the grove across camera crops', () => {
+  const anchors = [[186, 215], [426, 296], [512, 246], [60, 203]];
   for (const [w, h] of [[710, 470], [390, 844], [844, 390], [1920, 1080]]) {
     for (const camera of [-1010, 0, 3973]) {
       const scene = render(false, w, h, camera, h, 80, true);
       const falls = calls(scene, 'whitewater');
       const expected = [];
       for (const [tileX, tileY, width, height] of calls(scene, 'background')) {
-        const sx = width / 710, sy = height / 470;
+        const sx = width / 836, sy = height / 470;
         for (const [column, [ax, ay]] of anchors.entries()) {
           const x = tileX + ax * sx, y = tileY + ay * sy;
-          if (x + 40 * sx > 0 && x < w && y < h) expected.push([column * 40, 100, 40, 100, x, y, 40 * sx, 100 * sy]);
+          if (x + 40 * sx > 0 && x < w && y + 100 * sy > 0 && y < h) expected.push([column * 40, 100, 40, 100, x, y, 40 * sx, 100 * sy]);
         }
       }
       assert.deepEqual(falls, expected);
@@ -149,20 +160,26 @@ test('water flows on each visible painted cliff behind the grove across crop and
 
 test('water advances on game-time frame boundaries and wraps without a duplicate frame', () => {
   for (const [time, frame] of [[0, 0], [79, 0], [80, 1], [1200, 15], [1279, 15], [1280, 0]]) {
-    const falls = calls(render(false, 710, 470, 0, 440, time, true), 'whitewater');
+    const falls = calls(render(false, 836, 470, 0, 440, time, true), 'whitewater');
     assert.deepEqual(falls.map(args => args[1]), Array(4).fill(frame * 100));
   }
 });
 
-test('both forest layers cover their wrap in either direction with upright, adjacent copies', () => {
-  for (const camera of [-1200, -601, -600, -1, 0, 1, 599, 600, 601, 1200]) {
-    const { draws, art, scales } = render(false, 960, 540, camera, 350, 0, true);
-    assert.deepEqual(scales, []);
-    for (const image of [art.background, art.near]) {
-      const tiles = draws.filter(draw => draw.image === image).map(draw => draw.args);
-      assert.ok(tiles[0][0] <= 0);
-      assert.ok(tiles.at(-1)![0] + tiles.at(-1)![2] >= 960);
-      for (let i = 1; i < tiles.length; i++) assert.equal(tiles[i][0], tiles[i - 1][0] + tiles[i - 1][2]);
+test('one upright forest panorama and one grove cover each camera crop', () => {
+  for (const [w, h] of [[390, 844], [844, 390], [960, 540]]) {
+    const scenes = [-5000, 0, 5000].map(camera => render(false, w, h, camera, h, 0, true));
+    for (const plane of ['background', 'near'] as const) {
+      const positions = scenes.map(scene => {
+        const layer = calls(scene, plane);
+        assert.equal(layer.length, 1);
+        assert.deepEqual(scene.scales, []);
+        const [left, top, width, height] = layer[0];
+        assert.ok(left <= 0 && left + width >= w);
+        assert.ok(top + height >= h);
+        if (plane === 'background') assert.ok(top <= 0);
+        return left;
+      });
+      assert.ok(positions[0] > positions[1] && positions[1] > positions[2]);
     }
   }
 });

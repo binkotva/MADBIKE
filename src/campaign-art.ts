@@ -51,7 +51,7 @@ export async function loadRiderArt(id: LookId, shared?: RigArt): Promise<RigArt>
 async function loadEnvironment(name: string): Promise<PixelEnvironment> {
   const city = name === 'dusk';
   const forest = name === 'forest';
-  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere, skyMask, supports] = await Promise.all([
+  const [background, near, road, edge, groundMaterial, clouds, whitewater, cedar, opening, atmosphere, skyMask, supports, canyonShelf] = await Promise.all([
     forest ? imageFrom(new URL('./scenery/forest-sky.webp', import.meta.url).href)
       : city ? loadImage('city-v2/night-backdrop') : imageFrom(new URL(`./scenery/redesign/${name}-background.webp`, import.meta.url).href),
     forest ? imageFrom(new URL('./scenery/cedar-grove.png', import.meta.url).href)
@@ -66,8 +66,10 @@ async function loadEnvironment(name: string): Promise<PixelEnvironment> {
     forest || city ? undefined : imageFrom(new URL(`./scenery/redesign/${name}-motion.png`, import.meta.url).href),
     imageFrom(new URL(`./scenery/redesign/sky/${name}.png`, import.meta.url).href),
     city ? imageFrom(new URL('./scenery/redesign/city-steel.png', import.meta.url).href) : undefined,
+    name === 'canyon' ? imageFrom(new URL('./scenery/redesign/terrain/canyon-14-pixel.png', import.meta.url).href) : undefined,
   ]);
   return { sky: createSkyMotion(background, skyMask), background, near, clouds, whitewater, edge, cedar, opening, groundMaterial,
+    courseMaterial: canyonShelf ? { trackId: 14, image: canyonShelf } : undefined,
     atmosphere: atmosphere ? { image: atmosphere, theme: name } : undefined,
     earth: groundMaterial ? locations[names.indexOf(name)].earth : undefined,
     ...(city ? { city: { opaqueHeight: 400, baseColor: '#111c32', road, supports } } : {}) };
